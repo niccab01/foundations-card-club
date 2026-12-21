@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont
 from mock import cell
 from convert import build, RECIPE
 names=['white','blue','black','red','green','celeste','nox','knight']
-faces=json.load(open('faces.json'))
+faces=json.load(open('faces.json', encoding='utf-8'))
 f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',14)
 Z=3; out=Image.new('RGB',(8*(64*Z+16)+16, 64*Z+34*Z+70),(32,32,40)); d=ImageDraw.Draw(out)
 for i,nm in enumerate(names):

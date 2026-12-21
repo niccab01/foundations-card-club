@@ -31,12 +31,12 @@ def parse(path):
     return e
 if __name__ == '__main__':
     import re
-    src, info = sys.argv[1], json.load(open(sys.argv[2]))
+    src, info = sys.argv[1], json.load(open(sys.argv[2], encoding='utf-8'))
     nums = {}
     for num, rar, name in info['main']: nums.setdefault(name, (num, rar))
     out = {}
     for n in info['missing']:
         f = re.sub(r'[^a-z0-9]+', '_', n.lower().replace("'", '').replace(',', '')).strip('_')
         e = parse(os.path.join(src, f + '.txt')); e['num'], e['rarity'] = nums[n]; out[n] = e
-    json.dump(out, open(sys.argv[3], 'w'), indent=0)
+    json.dump(out, open(sys.argv[3], 'w', encoding='utf-8'), indent=0)
     print(len(out), 'cards')
