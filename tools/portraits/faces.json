@@ -1,21 +1,17 @@
 {
- "white": [
+ "player_white": [
   0.48,
   0.46
  ],
- "blue": [
+ "player_blue": [
   0.5,
   0.47
  ],
- "black": [
+ "player_black": [
   0.5,
   0.46
  ],
- "red": [
-  0.5,
-  0.5
- ],
- "green": [
+ "player_green": [
   0.5,
   0.48
  ],
@@ -27,8 +23,16 @@
   0.5,
   0.48
  ],
- "knight": [
+ "sir_roland": [
   0.55,
   0.47
+ ],
+ "player_red": [
+  0.48,
+  0.45
+ ],
+ "marin": [
+  0.5,
+  0.44
  ]
 }

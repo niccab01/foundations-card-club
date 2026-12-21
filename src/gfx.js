@@ -292,22 +292,6 @@ function pixelize(img, w, h, opts = {}) {
   return out;
 }
 
-// placeholder art in GBC style (used until real art loads, or if offline)
-function placeholderArt(card, w, h) {
-  const c = mkCanvas(w, h), x = c.getContext('2d');
-  x.imageSmoothingEnabled = false;
-  const cols = card.cost ? ['W', 'U', 'B', 'R', 'G'].filter(k => card.cost[k]) : [];
-  const key = card.types.includes('Land') ? 'L' : (cols[0] || 'C');
-  const [a, b] = CARD_COL[key];
-  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
-    const t = yy / h + (BAYER4[(yy & 3) * 4 + (xx & 3)] / 16 - 0.5) * 0.35;
-    x.fillStyle = t < 0.55 ? a : b; x.fillRect(xx, yy, 1, 1);
-  }
-  const letter = card.name[0];
-  if (w >= 32) { x.save(); x.scale(3, 3); drawText(x, letter, Math.round(w / 6 - 2.5), Math.round(h / 6 - 4), PAL.ink); x.restore(); }
-  else drawText(x, letter, Math.round(w / 2 - 2.5), Math.round(h / 2 - 4), PAL.ink);
-  return c;
-}
 
 // ---------------- pixelizer v2: edge-preserving simplification + outlines (GBC TCG look) ----------------
 function integral(arr, w, h) {
@@ -501,147 +485,133 @@ const ART_STYLES = {
   classic: { label: 'CLASSIC', big: (img, sat, w = ART_W, h = ART_H) => pixelize(img, w, h, { colors: 24 }), thumb: (img) => pixelize(img, THUMB, THUMB, { colors: 10, dither: 14 }) },
 };
 
-// placeholder art in GBC style (used until real art loads, or if offline)
+// placeholder art in GBC style (shown until the real art is loaded or baked). Drawn into ImageData: cheap.
 function placeholderArt(card, w, h) {
   const c = mkCanvas(w, h), x = c.getContext('2d');
-  x.imageSmoothingEnabled = false;
   const cols = card.cost ? ['W', 'U', 'B', 'R', 'G'].filter(k => card.cost[k]) : [];
   const key = card.types.includes('Land') ? 'L' : (cols[0] || 'C');
-  const [a, b] = CARD_COL[key];
+  const [a, b] = CARD_COL[key].map(hexRGB);
+  const id = x.createImageData(w, h), d = id.data;
   for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) {
-    const t = yy / h + (BAYER4[(yy & 3) * 4 + (xx & 3)] / 16 - 0.5) * 0.35;
-    x.fillStyle = t < 0.55 ? a : b; x.fillRect(xx, yy, 1, 1);
+    const t = yy / h + (BAYER4[(yy & 3) * 4 + (xx & 3)] / 16 - 0.5) * 0.35, col = t < 0.55 ? a : b, i = (yy * w + xx) * 4;
+    d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
   }
-  const letter = card.name[0];
+  x.putImageData(id, 0, 0);
+  x.imageSmoothingEnabled = false;
   const sc = Math.max(1, Math.floor(Math.min(w / 12, h / 16)));
-  x.save(); x.scale(sc, sc); drawText(x, letter, Math.round(w / sc / 2 - 2.5), Math.round(h / sc / 2 - 4), PAL.ink); x.restore();
+  x.save(); x.scale(sc, sc); drawText(x, card.name[0], Math.round(w / sc / 2 - 2.5), Math.round(h / sc / 2 - 4), PAL.ink); x.restore();
   return c;
 }
+function hexRGB(h) { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(ch => ch + ch).join(''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
 
-// ---------------- art store: embedded art (add_art.py) or Scryfall at runtime; processed per style ----------------
-// ---- IndexedDB art cache (localStorage only holds ~5 MB, too small for the full card pool) ----
-const ArtDB = {
-  db: null, failed: false,
-  open() {
-    if (this.db || this.failed) return Promise.resolve(this.db);
-    return new Promise(res => {
-      try {
-        const rq = indexedDB.open('fcc_art', 1);
-        rq.onupgradeneeded = () => rq.result.createObjectStore('art');
-        rq.onsuccess = () => { this.db = rq.result; res(this.db); };
-        rq.onerror = rq.onblocked = () => { this.failed = true; res(null); };
-      } catch (e) { this.failed = true; res(null); }
-    });
-  },
-  async getMany(keys) {
-    const db = await this.open(), out = {};
-    if (!db) return out;
-    return new Promise(res => {
-      try {
-        const st = db.transaction('art', 'readonly').objectStore('art'); let left = keys.length;
-        if (!left) return res(out);
-        for (const k of keys) { const r = st.get(k); r.onsuccess = () => { if (r.result) out[k] = r.result; if (--left === 0) res(out); }; r.onerror = () => { if (--left === 0) res(out); }; }
-      } catch (e) { res(out); }
-    });
-  },
-  async put(k, v) { const db = await this.open(); if (!db) return; try { db.transaction('art', 'readwrite').objectStore('art').put(v, k); } catch (e) { } },
-  clearOldLocal() { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith('gbcart')) localStorage.removeItem(k); } } catch (e) { } },
-};
+// ---------------- card art: downloaded once, baked once into pixel-art PNGs, loaded on demand ----------------
+// Baked style (decided 2026-12-21): 10 colors + strong ordered dither, saturation 1.15.
+// Changing the recipe means a new ART_STYLE_ID: the game then re-bakes into a new folder from the cached sources.
+const ART_STYLE_ID = 'd10';
+const ART_SAT = 1.15;
+const ART_SIZES = { big: [ART_W, ART_H], mid: [MID_W, MID_H], thumb: [THUMB, THUMB], full: [FULL_W, FULL_H] };
+function bakeArt(img, size) {
+  if (size === 'thumb') return pixelizeV2(img, THUMB, THUMB, { zoom: 1.35, ybias: -0.05, colors: 10, edgeQ: 0.93, sat: ART_SAT });
+  const [w, h] = ART_SIZES[size];
+  return pixelizeV2(img, w, h, { focus: false, colors: 10, dither: 40, edgeQ: 0.9, sat: ART_SAT });
+}
+// file name for a card's art; same names add_art.py used, so an old art_cache folder can be copied into art/src
+function artKey(name, card) {
+  return card.set ? `${card.set}_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}` : `fdn_${card.num}`;
+}
+function canvasPNG(c) { return new Promise(res => c.toBlob(b => b.arrayBuffer().then(buf => res(new Uint8Array(buf))), 'image/png')); }
+
 const ArtStore = {
-  big: {}, mid: {}, thumb: {}, src: {}, status: {}, queue: [], busy: false, loaded: 0, failed: 0, total: 0, offline: false, embedded: false,
-  style: 'detailed', sat: 1, data: null, version: 5, full: {},
-  init(data, style, sat) {
-    this.data = data; this.style = ART_STYLES[style] ? style : 'detailed'; this.sat = SAT_LEVELS[sat] !== undefined ? sat : 1;
-    const names = Object.keys(data.cards);
-    this.total = names.length;
-    const embed = window.ART_EMBED || null;
-    this.embedded = !!embed;
-    for (const n of names) {
-      this.big[n] = placeholderArt(data.cards[n], ART_W, ART_H);
-      this.thumb[n] = placeholderArt(data.cards[n], THUMB, THUMB);
-    }
-    this.processAll();
+  data: null, total: 0, baked: null, mem: { big: {}, mid: {}, thumb: {}, full: {} }, ph: {}, req: {},
+  queue: [], busy: false, failed: 0, offline: false, waiters: {}, current: '',
+  init(data) {
+    this.data = data;
+    this.total = Object.keys(data.cards).length;
+    this.baked = new Set(Platform.listArt(`baked/${ART_STYLE_ID}/big`).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)));
   },
-  // art lookups with fallbacks (tokens have no printed art: generated placeholder)
-  thumbOf(c) { const n = typeof c === 'string' ? c : c.name; if (this.thumb[n] && !(c.isToken)) return this.thumb[n]; return this.tokenArt(c, THUMB, THUMB, 't'); },
-  midOf(c) { const n = typeof c === 'string' ? c : c.name; return (!c.isToken && this.mid[n]) || null; },
-  bigOf(c) { const n = typeof c === 'string' ? c : c.name; if (this.big[n] && !(c.isToken)) return this.big[n]; return this.tokenArt(c, ART_W, ART_H, 'b'); },
+  get loaded() { return this.baked ? this.baked.size : 0; },
+  missing() { return Object.keys(this.data.cards).filter(n => !this.baked.has(artKey(n, this.data.cards[n]))); },
+  url(rel) { return `${Platform.artBase}/${rel}`; },
+  // lookups used by the UI: return the art if it's in memory, otherwise start loading it and return a placeholder
+  thumbOf(c) { return this.lookup(c, 'thumb') || this.placeholder(c, 'thumb'); },
+  bigOf(c) { return this.lookup(c, 'big') || this.placeholder(c, 'big'); },
+  midOf(c) { return this.lookup(c, 'mid'); },
+  lookup(c, size) {
+    const n = typeof c === 'string' ? c : c.name;
+    if (c.isToken || !this.data.cards[n]) return null;
+    const got = this.mem[size][n]; if (got) return got;
+    this.request(n, size);
+    return null;
+  },
+  placeholder(c, size) {
+    const n = typeof c === 'string' ? c : c.name;
+    const [w, h] = ART_SIZES[size];
+    if (c.isToken || !this.data.cards[n]) return this.tokenArt(c, w, h, size[0]);
+    const k = size + ':' + n;
+    return this.ph[k] || (this.ph[k] = placeholderArt(this.data.cards[n], w, h));
+  },
   tokenArt(c, w, h, k) {
     this._tok = this._tok || {};
     const key = (c.name || c) + k;
     if (!this._tok[key]) this._tok[key] = tokenPicture(c.def || { name: String(c), types: ['Creature'], colors: [] }, w, h);
     return this._tok[key];
   },
-  cacheKey(n) { return `gbcart${this.version}:${this.style}:${this.sat}:${n}`; },
-  setStyle(style, sat = this.sat) {
-    if (!ART_STYLES[style] || (style === this.style && sat === this.sat)) return;
-    this.style = style; this.sat = sat; this.loaded = 0; this.failed = 0; this.offline = false; this.full = {}; this.mid = {};
-    this.processAll();
+  request(n, size) {
+    if (!Platform.artBase) return;
+    const rk = size + ':' + n; if (this.req[rk]) return; this.req[rk] = true;
+    const key = artKey(n, this.data.cards[n]);
+    if (!this.baked.has(key)) { this.enqueue(n, true); return; }
+    loadImage(this.url(`baked/${ART_STYLE_ID}/${size}/${key}.png`), true)
+      .then(img => { this.mem[size][n] = img; this.wake(n); })
+      .catch(() => { this.baked.delete(key); this.enqueue(n, true); });
   },
-  // full-screen version, made on demand and kept in memory
-  async getFull(n) {
-    const key = this.style + this.sat;
-    if (this.full[n] && this.full[n].key === key) return this.full[n].c;
-    let img = this.src[n];
-    const embed = window.ART_EMBED || {};
-    if (!img && embed[n]) img = this.src[n] = await loadImage(embed[n], false);
-    if (!img && !this.offline) { try { img = this.src[n] = await this.fetchArt(n); } catch (e) { } }
-    const c = img ? ART_STYLES[this.style].big(img, SAT_LEVELS[this.sat], FULL_W, FULL_H) : placeholderArt(this.data.cards[n], FULL_W, FULL_H);
-    this.full[n] = { key, c };
-    return c;
+  // full-screen version (card detail view); resolves once it's loaded or baked
+  getFull(n) {
+    const card = this.data.cards[n];
+    if (!card) return Promise.resolve(this.tokenArt(n, FULL_W, FULL_H, 'f'));
+    if (this.mem.full[n]) return Promise.resolve(this.mem.full[n]);
+    if (!Platform.artBase) return Promise.resolve(placeholderArt(card, FULL_W, FULL_H));
+    return new Promise(res => { (this.waiters[n] = this.waiters[n] || []).push(() => res(this.mem.full[n] || placeholderArt(card, FULL_W, FULL_H))); this.request(n, 'full'); });
   },
-  async processAll() {
-    const token = this.token = {};
-    const names = Object.keys(this.data.cards);
-    const embed = window.ART_EMBED || {};
-    const pending = [];
-    ArtDB.clearOldLocal();
-    const got = await ArtDB.getMany(names.map(n => this.cacheKey(n)));
-    if (this.token !== token) return;
-    for (const n of names) {
-      const cached = got[this.cacheKey(n)];
-      if (cached) { this.loadCached(n, cached); this.loaded++; continue; }
-      pending.push(n);
-    }
-    for (const n of pending) {
-      if (this.token !== token) return;
-      try {
-        let img = this.src[n];
-        if (!img && embed[n]) img = await loadImage(embed[n], false);
-        if (!img && !this.offline) { img = await this.fetchArt(n); await sleep(110); }
-        if (!img) { this.failed++; continue; }
-        this.src[n] = img;
-        if (this.token !== token) return;
-        const st = ART_STYLES[this.style];
-        const sat = SAT_LEVELS[this.sat];
-        // each size is pixelized natively from the source (downscaling pixel art destroys it)
-        const big = st.big(img, sat), mid = st.big(img, sat, MID_W, MID_H), thumb = st.thumb(img, sat);
-        this.big[n] = big; this.mid[n] = mid; this.thumb[n] = thumb; this.loaded++;
-        ArtDB.put(this.cacheKey(n), { big: big.toDataURL(), mid: mid.toDataURL(), thumb: thumb.toDataURL() });
-      } catch (e) {
-        this.failed++; console.warn('art failed', n, e);
-        if (!this.embedded && this.failed >= 4 && this.loaded === 0) this.offline = true;
-      }
+  wake(n) { const w = this.waiters[n]; if (w && this.mem.full[n]) { delete this.waiters[n]; w.forEach(f => f()); } },
+  enqueue(n, urgent) {
+    if (this.queue.includes(n)) { if (urgent) { this.queue.splice(this.queue.indexOf(n), 1); this.queue.unshift(n); } }
+    else if (urgent) this.queue.unshift(n); else this.queue.push(n);
+    if (!this.busy) this.pump();
+  },
+  async pump() {
+    this.busy = true;
+    while (this.queue.length) {
+      const n = this.queue.shift();
+      try { await this.bake(n); } catch (e) { this.failed++; console.warn('art failed', n, e); const w = this.waiters[n]; if (w) { delete this.waiters[n]; w.forEach(f => f()); } }
       await sleep(0);
     }
+    this.busy = false; this.current = '';
   },
-  loadCached(n, cached) {
-    const b = new Image(), t = new Image();
-    b.onload = () => { const c = mkCanvas(ART_W, ART_H); c.getContext('2d').drawImage(b, 0, 0); this.big[n] = c; };
-    t.onload = () => { const c = mkCanvas(THUMB, THUMB); c.getContext('2d').drawImage(t, 0, 0); this.thumb[n] = c; };
-    if (cached.mid) { const m = new Image(); m.onload = () => { const c = mkCanvas(MID_W, MID_H); c.getContext('2d').drawImage(m, 0, 0); this.mid[n] = c; }; m.src = cached.mid; }
-    b.src = cached.big; t.src = cached.thumb;
+  // source JPEG (downloading it the first time) -> 4 pixel-art PNGs on disk + in memory
+  async bake(n) {
+    const card = this.data.cards[n], key = artKey(n, card);
+    this.current = n;
+    let img;
+    try { img = await loadImage(this.url(`src/${key}.jpg`), true); }
+    catch (e) {
+      if (this.offline) throw new Error('offline');
+      try { await Platform.fetchArt({ name: n, set: card.set || null, num: card.num, key }); this.dlFails = 0; }
+      catch (err) { if (++this.dlFails >= 5) this.offline = true; throw err; } // 5 failures in a row: stop trying until next launch
+      img = await loadImage(this.url(`src/${key}.jpg`) + '?' + Date.now(), true);
+    }
+    for (const size of ['big', 'mid', 'thumb', 'full']) {
+      const c = bakeArt(img, size);
+      this.mem[size][n] = c;
+      await Platform.writeArt(`baked/${ART_STYLE_ID}/${size}/${key}.png`, await canvasPNG(c));
+      await sleep(0);
+    }
+    this.baked.add(key);
+    this.wake(n);
   },
-  async fetchArt(n) {
-    const card = this.data.cards[n];
-    const url = card.set ? `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(n)}&set=${card.set}` : `https://api.scryfall.com/cards/fdn/${card.num}`;
-    const r = await fetch(url);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json();
-    const uri = (j.image_uris || (j.card_faces && j.card_faces[0].image_uris) || {}).art_crop;
-    if (!uri) throw new Error('no art');
-    return loadImage(uri, true);
-  },
+  dlFails: 0,
+  // bakes everything that's missing (first launch); onTick is called after each card
+  prepareAll() { for (const n of this.missing()) this.enqueue(n, false); },
 };
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 function loadImage(src, cors) { return new Promise((res, rej) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = src; }); }

@@ -10,7 +10,7 @@ S=[('1 TCG CLASSIC',{'eyes':A,'ramp':2}),('2 TCG GLOSSY',{'eyes':B}),('3 GBC STR
 S[2]=('3 GBC STRICT',{'eyes':A,'ramp':2,'post':'gbc4'})
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--allow-file-access-from-files'])
         pg=await b.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
         await pg.goto('file:///home/claude/mtg/dist/Foundations%20Card%20Club.html'); await pg.wait_for_timeout(300)
         d=await pg.evaluate("""(S)=>{const cols=[['player','normal'],['player','happy'],['CELESTE','normal'],['NOX','normal'],['BLAZE','sad']];

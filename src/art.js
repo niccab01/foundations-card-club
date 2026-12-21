@@ -40,7 +40,12 @@ const HEADS2 = {
     up: ['................', '.....kkkkkk.....', '...kkhhhhhhkk...', '..khhhhhhhhhhk..', '.khhhhhhhhhhhhk.', '.khhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhk', '.kkkkSssssSkkkk.'],
     side: ['................', '....kkkkkkk.....', '..kkhhhhhhhkk...', '.khhhhhHHhhhhk..', 'khhhhhhhHhhhhhk.', 'khhhhhhhhhhhhhk.', 'khhhhhkskaaaak..', 'khhhhhksssaeak..', 'khhhhhkSssaaask.', '.kkkkkkkSssskkk.'],
   },
-  NOX: {
+  NOX: { // slicked-back short hair (the official portrait design is a man)
+    down: ['................', '....kkkkkkkk....', '...khhhhhhhhk...', '..khhHHHHHhhhk..', '.khhhhhhhhhhhhk.', '.khhhhhhhhhhhhk.', ...FACE],
+    up: ['................', '....kkkkkkkk....', '...khhhhhhhhk...', '..khhhhhhhhhhk..', '.khhhhhhhhhhhhk.', '.khhhhhhhhhhhhk.', '.kskhhhhhhhhksk.', '.kshhhhhhhhhhsk.', '..khhhhhhhhhhk..', '...kkSssssSkk...'],
+    side: ['................', '...kkkkkkkk.....', '..khhhhhhhhk....', '.khhhhHHHHhhk...', 'khhhhhhhhhhhhk..', '.khhhhhhhhshhsk.', ...FACE_SIDE],
+  },
+  NOX_LONG: {
     down: ['................', '.....kkkkkk.....', '...kkhhhhhhkk...', '..khhhhhhHHhhk..', '.khhhhhhhhHhhhk.', 'khhhhshhhhhhhhhk', ...LFACE],
     up: ['................', '.....kkkkkk.....', '...kkhhhhhhkk...', '..khhhhhhhhhhk..', '.khhhhhhhhhhhhk.', '.khhhhhhhhhhhhk.', 'khhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhk', 'khhhhhhhhhhhhhhk'],
     side: ['................', '....kkkkkkk.....', '..kkhhhhhhhkk...', '.khhhhhHHhhhhk..', 'khhhhhhhhHhhhhk.', 'khhhhhhhhhhshsk.', 'khhhhhkskssssk..', 'khhhhhkssssAsk..', 'khhhhkSsssssssk.', 'khhhkkkkSssskkk.'],
@@ -571,7 +576,35 @@ function drawD20(g, x, y, fill, edge) {
   const rows = ['...kkk...', '.kkrrrkk.', 'krrrlrrrk', 'krrlllrrk', 'krrlllrrk', 'krlllllrk', '.kkrrrkk.', '...kkk...'];
   rows.forEach((r, j) => { for (let i = 0; i < 9; i++) { const ch = r[i]; if (ch === '.') continue; g.fillStyle = ch === 'k' ? edge : ch === 'r' ? fill : '#fff8f0'; g.fillRect(x + i, y + j, 1, 1); } });
 }
+// ---------- portrait images (96 px masters + 64 px duel icons, made by tools/portraits/make_assets.py) ----------
+// Falls back to the code-drawn portrait for anyone who has no image yet.
+const PORTRAIT_COLORS = ['white', 'blue', 'black', 'red', 'green'];
+const PortraitPNG = {
+  idx: window.PORTRAITS_PNG || {}, img: {},
+  init() {
+    for (const id in this.idx) for (const sz of [96, 64]) {
+      const im = new Image(); im.onload = () => { this.img[`${id}_${sz}`] = im; }; im.src = `portraits/${id}_${sz}.png`;
+    }
+  },
+  key(id) { return id === 'player' ? 'player_' + playerPortrait() : String(id).toLowerCase().replace(/[^a-z0-9]+/g, '_'); },
+  get(id, mood, sz) { const k = this.key(id); return this.img[`${k}_${mood}_${sz}`] || this.img[`${k}_${sz}`] || null; },
+  window(id, mood) { const k = this.key(id), e = this.idx[`${k}_${mood}`] || this.idx[k]; return e ? e.window : [15, 13]; },
+};
+function playerPortrait() { return (typeof SAVE !== 'undefined' && SAVE.portrait) || 'red'; }
+// 34x34 duel-status icon: the 64 px image seen through a window centred on the face
+function drawPortraitIcon(g, id, mood, x, y) {
+  const ic = PortraitPNG.get(id, mood, 64);
+  if (ic) { const [wx, wy] = PortraitPNG.window(id, mood); g.drawImage(ic, wx, wy, 34, 34, x, y, 34, 34); }
+  else g.drawImage(portrait(id, mood), 7, 3, 34, 34, x, y, 34, 34);
+}
 function drawPortrait(g, id, mood, x, y, scale = 1) {
+  const png = scale === 2 && PortraitPNG.get(id, mood, 96);
+  if (png) {
+    g.fillStyle = INK; g.fillRect(x - 1, y - 1, 98, 98);
+    g.fillStyle = '#f8f8f8'; g.fillRect(x - 2, y - 2, 100, 1); g.fillRect(x - 2, y - 2, 1, 100);
+    g.drawImage(png, x, y);
+    return;
+  }
   const p = portrait(id, mood);
   g.fillStyle = INK; g.fillRect(x - 1, y - 1, PW * scale + 2, PH * scale + 2);
   g.fillStyle = '#f8f8f8'; g.fillRect(x - 2, y - 2, PW * scale + 4, 1); g.fillRect(x - 2, y - 2, 1, PH * scale + 4);

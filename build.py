@@ -1,4 +1,11 @@
-import os, sys
+"""Builds the game.
+
+    python build.py          -> game/resources/app/   (what the exe runs; then press F5 in the game)
+    python build.py --test   -> dist/Foundations Card Club.html   (test page for the automated checks)
+
+The exe itself is made once by tools/package.py; this script only refreshes the game code.
+"""
+import os, shutil, sys
 
 # Always read and write UTF-8: on Windows, Python's default is cp1252,
 # which can't decode characters used in the card data and source files.
@@ -8,16 +15,43 @@ def read(rel):
     with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
         return f.read()
 
-FILES = ['engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg',
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(text)
+
+FILES = ['platform', 'engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg',
          'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'ui', 'world', 'world2', 'ui_decks']
 
-parts = ['<script>window.CARD_DATA=' + read('data/carddata.json') + ';</script>']
-for f in FILES:
-    parts.append('<script>\n' + read(f'src/{f}.js') + '\n</script>')
-html = read('src/shell.html').replace('<!--SCRIPTS-->', '\n'.join(parts))
+def page():
+    parts = ['<script>window.CARD_DATA=' + read('data/carddata.json') + ';</script>']
+    pj = os.path.join(ROOT, 'assets', 'portraits', 'portraits.json')
+    if os.path.exists(pj):
+        parts.append('<script>window.PORTRAITS_PNG=' + read('assets/portraits/portraits.json') + ';</script>')
+    for f in FILES:
+        parts.append('<script>\n' + read(f'src/{f}.js') + '\n</script>')
+    return read('src/shell.html').replace('<!--SCRIPTS-->', '\n'.join(parts))
 
-out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist', 'Foundations Card Club.html')
-os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-with open(out, 'w', encoding='utf-8', newline='\n') as f:
-    f.write(html)
-print(out, len(html))
+def build_app(app_dir):
+    html = page()
+    write(os.path.join(app_dir, 'index.html'), html)
+    for f in ['main.js', 'preload.js', 'package.json']:
+        shutil.copyfile(os.path.join(ROOT, 'electron', f), os.path.join(app_dir, f))
+    src = os.path.join(ROOT, 'assets', 'portraits')
+    dst = os.path.join(app_dir, 'portraits')
+    if os.path.isdir(dst): shutil.rmtree(dst)
+    if os.path.isdir(src): shutil.copytree(src, dst)
+    print('built', app_dir, f'({len(html) // 1024} KB)')
+
+if __name__ == '__main__':
+    if '--test' in sys.argv:
+        out = os.path.join(ROOT, 'dist', 'Foundations Card Club.html')
+        html = page()
+        write(out, html)
+        src = os.path.join(ROOT, 'assets', 'portraits')
+        dst = os.path.join(ROOT, 'dist', 'portraits')
+        if os.path.isdir(dst): shutil.rmtree(dst)
+        if os.path.isdir(src): shutil.copytree(src, dst)
+        print('built', out, f'({len(html) // 1024} KB)')
+    else:
+        build_app(os.path.join(ROOT, 'game', 'resources', 'app'))

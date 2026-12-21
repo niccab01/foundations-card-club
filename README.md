@@ -7,30 +7,49 @@ Not for distribution: the game shows real card art, which is downloaded locally 
 
 | Folder | What's in it |
 |---|---|
-| `src/` | Game code: rules engine, card scripts, AI, graphics, UI, rooms. `shell.html` is the page template. |
+| `src/` | Game code: rules engine, card scripts, AI, graphics, UI, rooms. `shell.html` is the page template, `platform.js` talks to the exe. |
+| `electron/` | The exe's shell: `main.js` (window, saves, art files, downloads) and `preload.js` (the bridge the game uses). |
 | `data/` | Card data (`carddata.json`), Forge card scripts and theme decks used to generate it. |
-| `tools/` | `add_art.py` (card art), `forge_sets.py` (Forge sets → card data), `portraits/` (portrait converter and Forge prompts). |
+| `assets/portraits/` | Portraits the game uses: 96 px masters and 64 px duel icons. |
+| `tools/` | `package.py` (makes the exe folder), `forge_sets.py` (Forge sets → card data), `portraits/` (portrait pipeline and Forge prompts). |
 | `test/` | Unit tests, duel simulations and screenshot scripts. |
-| `spritecook/` | Portrait mockup tools and the official portrait design sheet. |
-| `dist/` | Build output. Ignored by git. |
+| `game/` | The playable game (made by `package.py`). Ignored by git. |
 
 ## Commands
 
-Build the game (one HTML file, about 1 MB, no art):
+**First time** (downloads Electron once, about 110 MB, and makes `game/`):
+
+```
+python tools/package.py
+```
+
+Then run `game/Foundations Card Club.exe`. On first launch it downloads each card's art from Scryfall and pixelizes it
+into `game/art/` (a few minutes, once). Press B to skip; the rest loads as you play.
+If you still have the `art_cache` folder from the old `add_art.py`, copy its files into `game/art/src/` first: they get reused.
+
+**After changing code or data:**
 
 ```
 python build.py
 ```
 
-Output: `dist/Foundations Card Club.html`. Open it in Chrome.
+That rewrites `game/resources/app/`. Press **F5** in the game to reload. No need to repackage.
 
-Add card art (run from the folder that holds the built HTML):
+**Keys in the exe:** F11 or Alt+Enter = fullscreen (remembered), F5 = reload, F12 = developer tools.
+Saves: `%APPDATA%\Foundations Card Club\save.json` (previous version kept as `save.json.bak`).
+
+**Portraits:** put square crops in `tools/portraits/sources/<id>.png` (face centre in `tools/portraits/faces.json`), then:
 
 ```
-python tools/add_art.py
+python tools/portraits/make_assets.py
+python build.py
 ```
 
-Tests (need Node.js):
+Ids: `player_white`/`blue`/`black`/`red`/`green`, NPC names in lower case with `_` for spaces (`celeste`, `sir_roland`).
+Mood variants: `<id>_happy.png`, `<id>_sad.png`. Anyone without an image uses the old code-drawn portrait.
+Needs Pillow and NumPy (`pip install pillow numpy`).
+
+**Tests** (need Node.js; the `.py` screenshot scripts use Playwright and run in Claude's workspace):
 
 ```
 node test/unit_fdn.js      # Foundations card unit tests
@@ -38,9 +57,8 @@ node test/unit_tsp.js      # Time Spiral card unit tests
 node test/sim3.js          # 20 AI-vs-AI duels
 node test/sim_new.js       # Planar Chaos / Urza's Saga duels
 node test/sim_pool.js plc  # booster-pool duels (plc or usg)
+python build.py --test     # test page for the screenshot scripts: dist/
 ```
-
-The screenshot scripts in `test/*.py` use Playwright and paths from Claude's workspace; they aren't meant to run on Windows yet.
 
 ## Git routine
 
@@ -66,10 +84,8 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
   `pixelizeV2(img, w, h, { focus:false, colors:10, dither:40, edgeQ:0.9, sat:1.15 })`.
   Replaces Detailed (18 colors, no dither). To be pre-rendered for the Electron build.
 
-## Planned: Electron executable
+## Card art pipeline
 
-- Package with Electron as a folder with `Foundations Card Club.exe` (no installer).
-- Card art pre-rendered by `add_art.py` into `game/art/`, loaded only when needed; no IndexedDB cache.
-- Remove the startup placeholder loop.
-- Saves as JSON in `%APPDATA%\Foundations Card Club\`.
-- `build.py` writes code to `game/resources/app/`; F5 reloads the game without rebuilding the exe.
+The game downloads each card's art crop from Scryfall into `game/art/src/` and bakes four sizes with its own pixelizer into
+`game/art/baked/d10/` (10 colors + strong ordered dither). Changing the recipe means a new style id in `src/gfx.js`
+(`ART_STYLE_ID`): the game then bakes again from the cached sources, no new downloads.

@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 OUT='shots3/'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox','--allow-file-access-from-files'])
         pg = await b.new_page(viewport={'width':1000,'height':700})
         errs=[]
         pg.on('pageerror', lambda e: errs.append('PAGEERROR '+str(e)))

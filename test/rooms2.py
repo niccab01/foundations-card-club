@@ -3,7 +3,7 @@ from playwright.async_api import async_playwright
 URL='file:///home/claude/mtg/dist/Foundations%20Card%20Club.html'
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--allow-file-access-from-files'])
         pg=await b.new_page(viewport={'width':1000,'height':700})
         errs=[]; pg.on('pageerror',lambda e:errs.append(str(e))); pg.on('console', lambda m: errs.append('console:'+m.text) if m.type=='error' else None)
         await pg.goto(URL); await pg.wait_for_timeout(600)

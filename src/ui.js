@@ -73,11 +73,11 @@ const NPCS2 = [
   { deck: 'slivers', name: 'VESPA', pal: ['#f8d0a8', '#d89030', '#302010'], hi: 'One Sliver is weak. A hive of them is unstoppable.' },
 ];
 const SAVE = {
-  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0 }, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, art: 'detailed', artSat: 1, artV: 2, popups: true, drawPopups: true },
-  load() { try { const d = JSON.parse(localStorage.getItem('gbcsave') || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
-    if (this.opts.artV !== 2) { this.opts.art = 'detailed'; this.opts.artSat = 1; this.opts.artV = 2; } // measured best: DETAILED at 1.15
-    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.opened = d.opened || 0; this.loc = d.loc || null; } catch (e) { } },
-  save() { try { localStorage.setItem('gbcsave', JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, opened: this.opened, loc: this.loc })); } catch (e) { } },
+  portrait: null, portraits: [],
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0 }, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, drawPopups: true },
+  load() { try { const d = JSON.parse(Platform.loadSave() || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
+    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.opened = d.opened || 0; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
+  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, opened: this.opened, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
 };
 const MSG_FRAMES = [70, 40, 18];
 
@@ -117,8 +117,10 @@ class Dialog {
     }
   }
   draw() {
-    box(ctx, 0, 152, 320, 48);
     const sp = this.speakers[this.page];
+    const pid = sp === 'YOU' ? 'player' : sp;
+    if (pid && PortraitPNG.get(pid, 'normal', 96)) drawPortrait(ctx, pid, 'normal', 10, 44, 2);
+    box(ctx, 0, 152, 320, 48);
     if (sp) { const w = richWidth(sp) + 16; box(ctx, 8, 144, w, 14); ctx.fillStyle = PAL.paper; ctx.fillRect(11, 155, w - 6, 3); drawText(ctx, sp, 16, 147, PAL.frame); }
     this.pages[this.page].slice(this.line, this.line + 3).forEach((l, i) => drawRich(ctx, l, 9, 159 + i * 12));
     const atEnd = this.line + 3 >= this.pages[this.page].length;
@@ -141,8 +143,6 @@ class OptionsView {
       { label: '"YOU DREW" WINDOW', vals: ['OFF', 'ON'], get: () => SAVE.opts.drawPopups ? 1 : 0, set: (v) => SAVE.opts.drawPopups = !!v, help: 'Shows each card you draw after the opening hand' },
       { label: 'MUSIC', vals: ['OFF', 'ON'], get: () => SAVE.opts.music ? 1 : 0, set: (v) => { SAVE.opts.music = !!v; Sound.setMusic(!!v); } },
       { label: 'SOUND EFFECTS', vals: ['OFF', 'ON'], get: () => SAVE.opts.sfx ? 1 : 0, set: (v) => { SAVE.opts.sfx = !!v; Sound.sfxOn = !!v; } },
-      { label: 'ART STYLE', vals: ['DETAILED', 'CLEAN', 'CLASSIC', '4-COLOR'], get: () => Math.max(0, ['detailed', 'clean', 'classic', 'gbc4'].indexOf(SAVE.opts.art)), set: (v) => { SAVE.opts.art = ['detailed', 'clean', 'classic', 'gbc4'][v]; ArtStore.setStyle(SAVE.opts.art, SAVE.opts.artSat); }, help: 'DETAILED keeps the most of the original art. Re-pixelizes all card art' },
-      { label: 'ART COLOR', vals: ['TRUE', 'NORMAL', 'VIVID'], get: () => SAVE.opts.artSat, set: (v) => { SAVE.opts.artSat = v; ArtStore.setStyle(SAVE.opts.art, v); }, help: 'Color saturation (NORMAL = 1.15). Re-pixelizes all card art' },
     ];
     this.done = false;
   }
@@ -167,10 +167,32 @@ class OptionsView {
     });
     const h = this.items[this.sel].help;
     if (h) drawMini(ctx, h, 14, 160, PAL.mid);
-    if (this.items[this.sel].label.startsWith('ART')) drawMini(ctx, `ART ${ArtStore.loaded}/${ArtStore.total}`, 14, 170, PAL.mid);
     drawMini(ctx, '<>: CHANGE   B: BACK', 14, 188, PAL.mid);
   }
 }
+
+// ---------------- ART PREP (first launch: download + bake card art) ----------------
+const ArtPrep = {
+  enter() { this.t = 0; this.start = ArtStore.loaded; ArtStore.prepareAll(); },
+  update() {
+    this.t++;
+    const done = !ArtStore.busy && !ArtStore.queue.length;
+    if (done || Input.p('b') || Input.p('start')) { setScene(Title); }
+  },
+  draw() {
+    ctx.fillStyle = '#183058'; ctx.fillRect(0, 0, W, H);
+    box(ctx, 40, 52, 240, 96);
+    drawText(ctx, 'PREPARING CARD ART', 160 - richWidth('PREPARING CARD ART') / 2, 62, PAL.frame);
+    const tot = ArtStore.total, got = ArtStore.loaded;
+    drawText(ctx, `${got} / ${tot}`, 160 - richWidth(`${got} / ${tot}`) / 2, 78);
+    ctx.fillStyle = PAL.ink; ctx.fillRect(58, 90, 204, 10); ctx.fillStyle = '#f8f0e0'; ctx.fillRect(59, 91, 202, 8);
+    ctx.fillStyle = '#48a848'; ctx.fillRect(59, 91, Math.round(202 * got / Math.max(1, tot)), 8);
+    const cur = ArtStore.offline ? 'NO CONNECTION: PLACEHOLDERS FOR NOW' : fitMini((ArtStore.current || '').toUpperCase(), 200);
+    drawMini(ctx, cur, 160 - miniWidth(cur) / 2, 106, ArtStore.offline ? PAL.red : PAL.mid);
+    drawMini(ctx, 'FIRST LAUNCH ONLY: DOWNLOADS AND PIXELIZES', 160 - miniWidth('FIRST LAUNCH ONLY: DOWNLOADS AND PIXELIZES') / 2, 120, PAL.mid);
+    drawMini(ctx, 'B: SKIP (ART KEEPS LOADING AS YOU PLAY)', 160 - miniWidth('B: SKIP (ART KEEPS LOADING AS YOU PLAY)') / 2, 132, PAL.mid);
+  },
+};
 
 // ---------------- TITLE ----------------
 const Title = {
@@ -199,7 +221,7 @@ const Title = {
     const ids = ['player', ...(typeof ALL_NPCS === 'function' ? ALL_NPCS() : NPCS.concat(NPCS2)).map(n => n.name)];
     ctx.fillStyle = '#284878'; ctx.fillRect(0, 168, 320, 32); ctx.fillStyle = '#3a5a90'; ctx.fillRect(0, 168, 320, 1);
     ids.forEach((id, i) => { const x = Math.round(((this.t * 0.5 + i * 36) % 366) - 30); drawChar(ctx, id, 'right', ((this.t >> 3) + i) % 2 === 0, 0, x, 152); });
-    const st = (ArtStore.offline && !ArtStore.embedded) ? 'ART: NOT LOADED - RUN ADD_ART.PY' : `ART ${ArtStore.loaded}/${ArtStore.total}${ArtStore.embedded ? ' EMBEDDED' : ''}${ArtStore.failed ? ' (' + ArtStore.failed + ' FAILED)' : ''}`;
+    const st = !Platform.native ? 'TEST BUILD: NO CARD ART' : ArtStore.offline ? 'CARD ART: OFFLINE (PLACEHOLDERS)' : `CARD ART ${ArtStore.loaded}/${ArtStore.total}${ArtStore.failed ? ' (' + ArtStore.failed + ' FAILED)' : ''}`;
     drawMini(ctx, st, 160 - miniWidth(st) / 2, 178, '#c8d8f8');
     drawMini(ctx, 'Z=A  X=B  ENTER=START  SHIFT=SELECT (OPTIONS)', 160 - miniWidth('Z=A  X=B  ENTER=START  SHIFT=SELECT (OPTIONS)') / 2, 189, '#a8c0e8');
   },
@@ -348,8 +370,48 @@ function drawRift(x0, y0, w, h) {
     ctx.fillStyle = cols[Math.floor((1 - r) * 3.99)]; ctx.fillRect(px, py, 2, 2);
   }
 }
+// Player portraits: the starter deck's color is yours from the start; the other four are prizes
+// for beating the Foundations duelist who plays that color.
+const PORTRAIT_PRIZE = { white: 'CELESTE', blue: 'MARIN', black: 'NOX', red: 'BLAZE', green: 'FERN' };
+function unlockPortrait(color, isStarter) {
+  if (!PORTRAIT_COLORS.includes(color)) return null;
+  if (isStarter && !SAVE.portraits.length) SAVE.portrait = color;
+  if (SAVE.portraits.includes(color)) return null;
+  SAVE.portraits.push(color);
+  if (!SAVE.portrait) SAVE.portrait = color;
+  return isStarter ? null : color;
+}
+class PortraitPicker {
+  constructor() { this.done = false; this.sel = Math.max(0, PORTRAIT_COLORS.indexOf(playerPortrait())); }
+  update() {
+    this.sel = navUD(this.sel, PORTRAIT_COLORS.length);
+    const c = PORTRAIT_COLORS[this.sel];
+    if (pA() && SAVE.portraits.includes(c)) { SAVE.portrait = c; SAVE.save(); Sound.sfx('select'); }
+    if (pB() || Input.p('start')) this.done = true;
+  }
+  draw() {
+    box(ctx, 0, 0, 320, 200);
+    drawText(ctx, 'PORTRAIT', 12, 8, PAL.frame);
+    const c = PORTRAIT_COLORS[this.sel], open = SAVE.portraits.includes(c);
+    if (open) drawPortrait(ctx, 'player_' + c, 'normal', 16, 34, 2);
+    else { ctx.fillStyle = INK; ctx.fillRect(15, 33, 98, 98); drawText(ctx, '?', 61, 78, '#f8f0d8'); }
+    drawText(ctx, open ? `${c.toUpperCase()} WIZARD` : 'LOCKED', 16, 140, open ? PAL.ink : PAL.mid);
+    if (!open) drawMini(ctx, `BEAT ${PORTRAIT_PRIZE[c]} TO UNLOCK`, 16, 152, PAL.mid);
+    else if (c === playerPortrait()) drawMini(ctx, 'IN USE', 16, 152, PAL.red);
+    PORTRAIT_COLORS.forEach((k, i) => {
+      const y = 30 + i * 32, x = 140, has = SAVE.portraits.includes(k);
+      ctx.fillStyle = INK; ctx.fillRect(x, y, 30, 30);
+      if (has) { const ic = PortraitPNG.get('player_' + k, 'normal', 64); if (ic) { const [wx, wy] = PortraitPNG.window('player_' + k, 'normal'); ctx.drawImage(ic, wx + 2, wy + 2, 28, 28, x + 1, y + 1, 28, 28); } }
+      else drawText(ctx, '?', x + 12, y + 11, '#f8f0d8');
+      drawManaSym(ctx, { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[k], x + 38, y + 11);
+      drawText(ctx, has ? `${k.toUpperCase()}${k === playerPortrait() ? '  ★' : ''}` : '???', x + 50, y + 10, has ? PAL.ink : PAL.mid);
+      if (i === this.sel) drawText(ctx, '▶', x - 10, y + 10);
+    });
+    drawMini(ctx, 'A: USE   B: BACK', 14, 188, PAL.mid);
+  }
+}
 class PauseMenu {
-  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'COLLECTION', 'OPTIONS', 'CLOSE']; }
+  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'COLLECTION', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
   update() {
     if (this.sub) { this.sub.update(); if (this.sub.done) this.sub = null; return; }
     this.sel = navUD(this.sel, this.items.length);
@@ -359,6 +421,7 @@ class PauseMenu {
       if (it === 'DECKS') this.sub = new DeckMenu();
       else if (it === 'COLLECTION') this.sub = new CollectionView();
       else if (it === 'OPTIONS') this.sub = new OptionsView();
+      else if (it === 'PORTRAIT') this.sub = new PortraitPicker();
       else this.done = true;
     }
   }
@@ -381,7 +444,7 @@ class DeckViewer {
     if (pA()) this.detail = new CardDetail(fakeCard(this.items[this.sel][1]), []);
     if (Input.p('start') && this.canTake) {
       Sound.sfx('select');
-      this.confirm = new Dialog([`Take the ${DECK_INFO[this.deck].name} ${DECK_INFO[this.deck].kind}?`], { choice: ['YES', 'NO'], onPick: (i) => { if (i === 0) { SAVE.deck = this.deck; const got = grantPrecon(this.deck); SAVE.save(); this.done = true; Sound.sfx('heal'); Room.dialog = new Dialog([`You took the ${DECK_INFO[this.deck].name} ${DECK_INFO[this.deck].kind}!`].concat(got ? ['Its cards were added to your collection. Open DECKS from the START menu to build your own deck.'] : []).concat(['Now challenge one of the duelists at the tables.'])); } } });
+      this.confirm = new Dialog([`Take the ${DECK_INFO[this.deck].name} ${DECK_INFO[this.deck].kind}?`], { choice: ['YES', 'NO'], onPick: (i) => { if (i === 0) { SAVE.deck = this.deck; unlockPortrait(this.deck, true); const got = grantPrecon(this.deck); SAVE.save(); this.done = true; Sound.sfx('heal'); Room.dialog = new Dialog([`You took the ${DECK_INFO[this.deck].name} ${DECK_INFO[this.deck].kind}!`].concat(got ? ['Its cards were added to your collection. Open DECKS from the START menu to build your own deck.'] : []).concat(['Now challenge one of the duelists at the tables.'])); } } });
     }
     if (pB()) this.done = true;
   }
@@ -609,7 +672,7 @@ class Duel {
   }
   finish(w, err) {
     this.result = err ? 'error' : (w === 0 ? 'win' : w === 1 ? 'lose' : 'draw');
-    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; SAVE.save(); }
+    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; this.unlocked = unlockPortrait(this.npc.deck, false); SAVE.save(); }
     Sound.stopMusic(); Sound.sfx(this.result === 'win' ? 'win' : 'lose');
     this.views = [];
   }
@@ -834,7 +897,7 @@ class Duel {
     box(ctx, 0, head, 80, 40);
     const id = pid === 0 ? 'player' : this.npc.name, mood = p.life <= 5 ? 'sad' : (G.P(1 - pid).life <= 5 ? 'happy' : 'normal');
     ctx.fillStyle = INK; ctx.fillRect(2, head + 2, 36, 36);
-    ctx.drawImage(portrait(id, mood), 7, 3, 34, 34, 3, head + 3, 34, 34);
+    drawPortraitIcon(ctx, id, mood, 3, head + 3);
     drawMini(ctx, fitMini((pid === 0 ? 'YOU' : p.name).toUpperCase(), 37), 41, head + 4, PAL.frame);
     if (G.active === pid) { ctx.fillStyle = blinkOn() ? '#f8c040' : '#c88820'; ctx.fillRect(41, head + 11, 34, 2); }
     const flash = this.lifeFlash[pid] && ((this.lifeFlash[pid] >> 2) & 1);
@@ -1085,12 +1148,13 @@ class Duel {
     } else {
       if (t > 14) {
         const won = this.result === 'win', lost = this.result === 'lose';
-        if (won || lost) { plaque(ctx, px + 48, 140, won ? 'WIN' : 'LOSE', won ? PLAQUE_WIN : PLAQUE_LOSE, 1); plaque(ctx, ox + 48, 100, won ? 'LOSE' : 'WIN', won ? PLAQUE_LOSE : PLAQUE_WIN, 1); }
+        if (won || lost) { plaque(ctx, px + 48, 150, won ? 'WIN' : 'LOSE', won ? PLAQUE_WIN : PLAQUE_LOSE, 1); plaque(ctx, ox + 48, 115, won ? 'LOSE' : 'WIN', won ? PLAQUE_LOSE : PLAQUE_WIN, 1); }
       }
       box(ctx, 0, 160, 320, 40);
       const title = { win: 'YOU WIN THE DUEL!', lose: 'YOU LOST THE DUEL...', draw: 'THE DUEL IS A DRAW', error: 'ENGINE ERROR' }[this.result];
       drawText(ctx, title, 8, 167, this.result === 'win' ? PAL.red : PAL.ink);
-      drawRich(ctx, `Life: YOU ${this.G.P(0).life} - ${this.npc.name} ${this.G.P(1).life}   Turn ${this.G.turn}`, 8, 180);
+      if (this.unlocked) drawRich(ctx, fit(`New portrait: ${this.unlocked.toUpperCase()} WIZARD! (START > PORTRAIT)`, 296), 8, 180, PAL.red);
+      else drawRich(ctx, `Life: YOU ${this.G.P(0).life} - ${this.npc.name} ${this.G.P(1).life}   Turn ${this.G.turn}`, 8, 180);
       if (blinkOn()) drawText(ctx, '▼', 306, 190);
     }
   }
@@ -1532,15 +1596,17 @@ function boot() {
   if (SAVE.deck && !DATA.decks[SAVE.deck]) SAVE.deck = null;
   if (SAVE.deck && grantPrecon(SAVE.deck)) SAVE.save();
   Sound.sfxOn = SAVE.opts.sfx; Sound.musicOn = SAVE.opts.music;
-  ArtStore.init(DATA, SAVE.opts.art, SAVE.opts.artSat);
+  ArtStore.init(DATA);
+  PortraitPNG.init();
   Input.init();
   const fitScreen = () => {
     const touch = window.matchMedia('(pointer:coarse)').matches;
-    const s = Math.max(1, Math.floor(Math.min((innerWidth - 16) / SW, (innerHeight - (touch ? 180 : 16)) / SH)));
+    const m = Platform.native ? 0 : 16; // the exe's window is all game; the browser test page keeps a frame
+    const s = Math.max(1, Math.floor(Math.min((innerWidth - m) / SW, (innerHeight - (touch ? 180 : m)) / SH)));
     canvas.style.width = SW * s + 'px'; canvas.style.height = SH * s + 'px';
   };
   addEventListener('resize', fitScreen); fitScreen();
-  setScene(Title);
+  setScene(Platform.native && ArtStore.missing().length ? ArtPrep : Title);
   const loop = () => {
     frame++;
     ctx.imageSmoothingEnabled = false;

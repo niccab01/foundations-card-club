@@ -1,0 +1,56 @@
+{
+ "celeste": {
+  "window": [
+   15,
+   14
+  ]
+ },
+ "marin": {
+  "window": [
+   15,
+   11
+  ]
+ },
+ "nox": {
+  "window": [
+   15,
+   14
+  ]
+ },
+ "player_black": {
+  "window": [
+   15,
+   12
+  ]
+ },
+ "player_blue": {
+  "window": [
+   15,
+   13
+  ]
+ },
+ "player_green": {
+  "window": [
+   15,
+   14
+  ]
+ },
+ "player_red": {
+  "window": [
+   14,
+   12
+  ]
+ },
+ "player_white": {
+  "window": [
+   14,
+   12
+  ]
+ },
+ "sir_roland": {
+  "window": [
+   18,
+   13
+  ]
+ }
+}

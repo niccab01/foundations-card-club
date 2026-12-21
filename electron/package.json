@@ -1,0 +1,8 @@
+{
+  "name": "foundations-card-club",
+  "productName": "Foundations Card Club",
+  "version": "0.1.0",
+  "description": "A personal-use GBC-style Magic: The Gathering fan game",
+  "main": "main.js",
+  "private": true
+}
