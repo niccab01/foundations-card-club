@@ -11,7 +11,7 @@ Not for distribution: the game shows real card art, which is downloaded locally 
 | `electron/` | The exe's shell: `main.js` (window, saves, art files, downloads) and `preload.js` (the bridge the game uses). |
 | `data/` | Card data (`carddata.json`), Forge card scripts and theme decks used to generate it. |
 | `assets/portraits/` | Portraits the game uses: 96 px masters and 64 px duel icons. |
-| `tools/` | `package.py` (makes the exe folder), `forge_sets.py` (Forge sets → card data), `portraits/` (portrait pipeline and Forge prompts). |
+| `tools/` | `package.py` (makes the exe folder), `import_art.py` (card art importer), `forge_sets.py` (Forge sets → card data), `portraits/` (portrait pipeline and Forge prompts). |
 | `test/` | Unit tests, duel simulations and screenshot scripts. |
 | `game/` | The playable game (made by `package.py`). Ignored by git. |
 
@@ -25,7 +25,15 @@ python tools/package.py
 
 Then run `game/Foundations Card Club.exe`. On first launch it downloads each card's art from Scryfall and pixelizes it
 into `game/art/` (a few minutes, once). Press B to skip; the rest loads as you play.
-If you still have the `art_cache` folder from the old `add_art.py`, copy its files into `game/art/src/` first: they get reused.
+**Card art importer** (optional; fills `game/art/src/` before or instead of the in-game download):
+
+```
+python tools/import_art.py --from "path/to/art_cache"                      # old add_art.py cache folder
+python tools/import_art.py --from "path/to/Foundations Card Club (with art).html"   # art embedded in an old build
+python tools/import_art.py                                                 # download whatever is still missing
+```
+
+Imports never overwrite existing files; add `--no-download` to only import. Then start the game: it pixelizes the new art.
 
 **After changing code or data:**
 
