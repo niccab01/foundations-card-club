@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Foundations Card Club (GBC-style fan game)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1c1c28; color: #c8c8d8; font-family: monospace; overflow: hidden; }
+  #wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; gap: 10px; }
+  #lcd { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; box-shadow: 0 0 0 6px #2c2c40, 0 0 0 8px #444460, 0 8px 30px rgba(0,0,0,.6); border-radius: 2px; }
+  #pad { display: none; width: 100%; max-width: 420px; justify-content: space-between; align-items: center; padding: 0 16px; box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+  @media (pointer: coarse) { #pad { display: flex; } }
+  .dpad { display: grid; grid-template-columns: 44px 44px 44px; grid-template-rows: 44px 44px 44px; }
+  .btn { background: #383850; border: 2px solid #55557a; color: #ddd; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+  .ab { display: flex; gap: 14px; } .ab .btn { width: 56px; height: 56px; border-radius: 50%; background: #882838; border-color: #b84858; }
+  .ss { display: flex; gap: 8px; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); } .ss .btn { width: 64px; height: 22px; font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="lcd" width="320" height="200"></canvas>
+  <div id="pad">
+    <div class="dpad">
+      <div></div><div class="btn" data-btn="up">▲</div><div></div>
+      <div class="btn" data-btn="left">◀</div><div></div><div class="btn" data-btn="right">▶</div>
+      <div></div><div class="btn" data-btn="down">▼</div><div></div>
+    </div>
+    <div class="ab"><div class="btn" data-btn="b">B</div><div class="btn" data-btn="a">A</div></div>
+    <div class="ss"><div class="btn" data-btn="select">SELECT</div><div class="btn" data-btn="start">START</div></div>
+  </div>
+</div>
+<!--SCRIPTS-->
+</body>
+</html>

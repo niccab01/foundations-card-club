@@ -1,0 +1,906 @@
+{
+ "endless": {
+  "meta": {
+   "Name": "Endless March",
+   "Description": "For the creatures in the Endless March deck, the battle never ends\u2014and they wouldn't have it any other way. This deck revolves around the interaction of vanishing and \"rescue.\" It's an ideal match: When a vanishing creature gets low on time counters, play a rescue creature and return it to your hand. You can replay it fully restocked with time counters!",
+   "Deck Type": "constructed",
+   "Set": "PLC",
+   "Image": "endless_march.jpg"
+  },
+  "list": [
+   [
+    1,
+    "Avalanche Riders"
+   ],
+   [
+    3,
+    "Aven Riftwatcher"
+   ],
+   [
+    2,
+    "Brute Force"
+   ],
+   [
+    2,
+    "Calciderm"
+   ],
+   [
+    1,
+    "Children of Korlis"
+   ],
+   [
+    1,
+    "Dawn Charm"
+   ],
+   [
+    1,
+    "Dead // Gone"
+   ],
+   [
+    1,
+    "Dust Elemental"
+   ],
+   [
+    2,
+    "Errant Doomsayers"
+   ],
+   [
+    1,
+    "Fatal Frenzy"
+   ],
+   [
+    2,
+    "Icatian Javelineers"
+   ],
+   [
+    2,
+    "Jhoira's Timebug"
+   ],
+   [
+    1,
+    "Keldon Marauders"
+   ],
+   [
+    2,
+    "Lavacore Elemental"
+   ],
+   [
+    2,
+    "Mogg War Marshal"
+   ],
+   [
+    10,
+    "Mountain"
+   ],
+   [
+    11,
+    "Plains"
+   ],
+   [
+    1,
+    "Riftmarked Knight"
+   ],
+   [
+    1,
+    "Soltari Priest"
+   ],
+   [
+    2,
+    "Stonecloaker"
+   ],
+   [
+    2,
+    "Stormfront Riders"
+   ],
+   [
+    1,
+    "Sunlance"
+   ],
+   [
+    3,
+    "Terramorphic Expanse"
+   ],
+   [
+    2,
+    "Timecrafting"
+   ],
+   [
+    3,
+    "Whitemane Lion"
+   ]
+  ],
+  "total": 60
+ },
+ "ixidor": {
+  "meta": {
+   "Name": "Ixidor's Legacy",
+   "Description": "Ixidor was the master illusionist who created morph magic, and his legacy is one of trickery and deceit. While playing the Ixidor's Legacy deck, you'll pick up right where he left off.",
+   "Deck Type": "constructed",
+   "Set": "PLC",
+   "Image": "ixidors_legacy.jpg"
+  },
+  "list": [
+   [
+    1,
+    "Aeon Chronicler"
+   ],
+   [
+    2,
+    "Aquamorph Entity"
+   ],
+   [
+    1,
+    "Brine Elemental"
+   ],
+   [
+    2,
+    "Coral Trickster"
+   ],
+   [
+    1,
+    "Crookclaw Transmuter"
+   ],
+   [
+    1,
+    "Desert"
+   ],
+   [
+    2,
+    "Dream Stalker"
+   ],
+   [
+    2,
+    "Erratic Mutation"
+   ],
+   [
+    3,
+    "Fathom Seer"
+   ],
+   [
+    2,
+    "Fledgling Mawcor"
+   ],
+   [
+    23,
+    "Island"
+   ],
+   [
+    1,
+    "Jodah's Avenger"
+   ],
+   [
+    1,
+    "Merfolk Thaumaturgist"
+   ],
+   [
+    2,
+    "Ovinize"
+   ],
+   [
+    1,
+    "Ovinomancer"
+   ],
+   [
+    1,
+    "Piracy Charm"
+   ],
+   [
+    1,
+    "Pongify"
+   ],
+   [
+    2,
+    "Primal Plasma"
+   ],
+   [
+    2,
+    "Riptide Pilferer"
+   ],
+   [
+    1,
+    "Serendib Sorcerer"
+   ],
+   [
+    2,
+    "Shaper Parasite"
+   ],
+   [
+    1,
+    "Slipstream Serpent"
+   ],
+   [
+    2,
+    "Tidewalker"
+   ],
+   [
+    2,
+    "Unstable Mutation"
+   ],
+   [
+    1,
+    "Willbender"
+   ]
+  ],
+  "total": 60
+ },
+ "rituals": {
+  "meta": {
+   "Name": "Rituals of Rebirth",
+   "Description": "When the land, weather, and time itself are all deadly, it pays to have the power to cheat death. The \"Rituals of Rebirth\" deck enables you to bring great heroes and fearsome beasts back from the beyond.",
+   "Deck Type": "constructed",
+   "Set": "PLC",
+   "Image": "rituals_of_rebirth.jpg"
+  },
+  "list": [
+   [
+    1,
+    "Sengir Autocrat"
+   ],
+   [
+    1,
+    "Wall of Roots"
+   ],
+   [
+    2,
+    "Search for Tomorrow"
+   ],
+   [
+    2,
+    "Havenwood Wurm"
+   ],
+   [
+    2,
+    "Greenseeker"
+   ],
+   [
+    1,
+    "Twisted Abomination"
+   ],
+   [
+    1,
+    "Resurrection"
+   ],
+   [
+    2,
+    "Icatian Crier"
+   ],
+   [
+    1,
+    "Spike Feeder"
+   ],
+   [
+    2,
+    "Jedit's Dragoons"
+   ],
+   [
+    3,
+    "Dread Return"
+   ],
+   [
+    2,
+    "Terramorphic Expanse"
+   ],
+   [
+    7,
+    "Swamp"
+   ],
+   [
+    4,
+    "Plains"
+   ],
+   [
+    11,
+    "Forest"
+   ],
+   [
+    2,
+    "Rebuff the Wicked"
+   ],
+   [
+    1,
+    "Bog Serpent"
+   ],
+   [
+    2,
+    "Harmonize"
+   ],
+   [
+    3,
+    "Fa'adiyah Seer"
+   ],
+   [
+    2,
+    "Essence Warden"
+   ],
+   [
+    3,
+    "Evolution Charm"
+   ],
+   [
+    1,
+    "Teneb, the Harvester"
+   ],
+   [
+    1,
+    "Jedit Ojanen of Efrava"
+   ],
+   [
+    3,
+    "Phantasmagorian"
+   ]
+  ],
+  "total": 60
+ },
+ "unraveling": {
+  "meta": {
+   "Name": "Unraveling Mind",
+   "Description": "Insanity gets a bad rap. The \"Unraveling Mind\" deck is built to take advantage of the madness ability. When you discard a card with madness, you can play it\u2014usually for a discount, and at a time your opponent won't expect.",
+   "Deck Type": "constructed",
+   "Set": "PLC",
+   "Image": "unraveling_mind.jpg"
+  },
+  "list": [
+   [
+    2,
+    "Big Game Hunter"
+   ],
+   [
+    2,
+    "Brain Gorgers"
+   ],
+   [
+    1,
+    "Browbeat"
+   ],
+   [
+    1,
+    "Dark Withering"
+   ],
+   [
+    1,
+    "Dauthi Slayer"
+   ],
+   [
+    1,
+    "Disintegrate"
+   ],
+   [
+    1,
+    "Fiery Temper"
+   ],
+   [
+    2,
+    "Gorgon Recluse"
+   ],
+   [
+    1,
+    "Kor Dirge"
+   ],
+   [
+    2,
+    "Lightning Axe"
+   ],
+   [
+    1,
+    "Magus of the Arena"
+   ],
+   [
+    4,
+    "Mindlash Sliver"
+   ],
+   [
+    1,
+    "Mirri the Cursed"
+   ],
+   [
+    7,
+    "Mountain"
+   ],
+   [
+    2,
+    "Muck Drubb"
+   ],
+   [
+    2,
+    "Nightshade Assassin"
+   ],
+   [
+    2,
+    "Phantasmagorian"
+   ],
+   [
+    2,
+    "Reckless Wurm"
+   ],
+   [
+    1,
+    "Ridged Kusite"
+   ],
+   [
+    14,
+    "Swamp"
+   ],
+   [
+    3,
+    "Terramorphic Expanse"
+   ],
+   [
+    1,
+    "Treacherous Urge"
+   ],
+   [
+    3,
+    "Trespasser il-Vec"
+   ],
+   [
+    3,
+    "Undertaker"
+   ]
+  ],
+  "total": 60
+ },
+ "sleeper": {
+  "meta": {
+   "Name": "Sleeper",
+   "Description": "Take control of the field with this innovative white creature deck. When the \"Sleeper\" awakens, your enchantments will transform into powerful creatures.",
+   "Deck Type": "constructed",
+   "Set": "USG",
+   "Image": "sleeper.jpg"
+  },
+  "list": [
+   [
+    3,
+    "Angelic Page"
+   ],
+   [
+    1,
+    "Barrin's Codex"
+   ],
+   [
+    4,
+    "Brilliant Halo"
+   ],
+   [
+    2,
+    "Clear"
+   ],
+   [
+    1,
+    "Disciple of Grace"
+   ],
+   [
+    1,
+    "Disciple of Law"
+   ],
+   [
+    1,
+    "Disenchant"
+   ],
+   [
+    2,
+    "Dragon Blood"
+   ],
+   [
+    4,
+    "Drifting Meadow"
+   ],
+   [
+    1,
+    "Endoskeleton"
+   ],
+   [
+    2,
+    "Humble"
+   ],
+   [
+    1,
+    "Monk Idealist"
+   ],
+   [
+    2,
+    "Monk Realist"
+   ],
+   [
+    2,
+    "Opal Caryatid"
+   ],
+   [
+    3,
+    "Opal Gargoyle"
+   ],
+   [
+    1,
+    "Opal Titan"
+   ],
+   [
+    2,
+    "Pacifism"
+   ],
+   [
+    3,
+    "Pegasus Charger"
+   ],
+   [
+    18,
+    "Plains"
+   ],
+   [
+    1,
+    "Sanctum Custodian"
+   ],
+   [
+    1,
+    "Serra's Embrace"
+   ],
+   [
+    2,
+    "Songstitcher"
+   ],
+   [
+    1,
+    "Voice of Grace"
+   ],
+   [
+    1,
+    "Waylay"
+   ]
+  ],
+  "total": 60
+ },
+ "delivery": {
+  "meta": {
+   "Name": "Special Delivery",
+   "Description": "Special Delivery brings the biggest creatures to the battlefield fast. Ramp into massive threats and deliver the beatdown.",
+   "Deck Type": "constructed",
+   "Set": "USG",
+   "Image": "special_delivery.jpg"
+  },
+  "list": [
+   [
+    11,
+    "Mountain"
+   ],
+   [
+    10,
+    "Forest"
+   ],
+   [
+    2,
+    "Slippery Karst"
+   ],
+   [
+    2,
+    "Smoldering Crater"
+   ],
+   [
+    2,
+    "Acridian"
+   ],
+   [
+    1,
+    "Anaconda"
+   ],
+   [
+    1,
+    "Argothian Wurm"
+   ],
+   [
+    1,
+    "Bull Hippo"
+   ],
+   [
+    2,
+    "Cradle Guard"
+   ],
+   [
+    2,
+    "Goblin Patrol"
+   ],
+   [
+    2,
+    "Goblin War Buggy"
+   ],
+   [
+    1,
+    "Pouncing Jaguar"
+   ],
+   [
+    2,
+    "Shivan Raptor"
+   ],
+   [
+    2,
+    "Thundering Giant"
+   ],
+   [
+    3,
+    "Wild Dogs"
+   ],
+   [
+    1,
+    "Heat Ray"
+   ],
+   [
+    1,
+    "Scrap"
+   ],
+   [
+    1,
+    "Shower of Sparks"
+   ],
+   [
+    1,
+    "Symbiosis"
+   ],
+   [
+    3,
+    "Arc Lightning"
+   ],
+   [
+    1,
+    "Hush"
+   ],
+   [
+    1,
+    "Jagged Lightning"
+   ],
+   [
+    1,
+    "Wildfire"
+   ],
+   [
+    1,
+    "Fiery Mantle"
+   ],
+   [
+    1,
+    "Hidden Ancients"
+   ],
+   [
+    1,
+    "Hidden Spider"
+   ],
+   [
+    1,
+    "Shiv's Embrace"
+   ],
+   [
+    1,
+    "Torch Song"
+   ],
+   [
+    1,
+    "Thran Turbine"
+   ]
+  ],
+  "total": 60
+ },
+ "plague": {
+  "meta": {
+   "Name": "The Plague",
+   "Description": "The Plague deck weaponizes Pestilence to sweep the board repeatedly while your creatures survive the onslaught.",
+   "Deck Type": "constructed",
+   "Set": "USG",
+   "Image": "the_plague.jpg"
+  },
+  "list": [
+   [
+    7,
+    "Plains"
+   ],
+   [
+    12,
+    "Swamp"
+   ],
+   [
+    3,
+    "Drifting Meadow"
+   ],
+   [
+    2,
+    "Polluted Mire"
+   ],
+   [
+    1,
+    "Blood Vassal"
+   ],
+   [
+    3,
+    "Disciple of Grace"
+   ],
+   [
+    1,
+    "Flesh Reaver"
+   ],
+   [
+    1,
+    "Sanctum Guardian"
+   ],
+   [
+    1,
+    "Silent Attendant"
+   ],
+   [
+    3,
+    "Unworthy Dead"
+   ],
+   [
+    3,
+    "Voice of Grace"
+   ],
+   [
+    3,
+    "Wall of Junk"
+   ],
+   [
+    2,
+    "Disenchant"
+   ],
+   [
+    2,
+    "Expunge"
+   ],
+   [
+    2,
+    "Humble"
+   ],
+   [
+    1,
+    "Befoul"
+   ],
+   [
+    1,
+    "Corrupt"
+   ],
+   [
+    1,
+    "Opal Acrolith"
+   ],
+   [
+    1,
+    "Pariah"
+   ],
+   [
+    4,
+    "Pestilence"
+   ],
+   [
+    2,
+    "Rune of Protection: Black"
+   ],
+   [
+    1,
+    "Sicken"
+   ],
+   [
+    1,
+    "Worship"
+   ],
+   [
+    2,
+    "Urza's Armor"
+   ]
+  ],
+  "total": 60
+ },
+ "tombstone": {
+  "meta": {
+   "Name": "Tombstone",
+   "Description": "In this black and blue deck, cycling cards give you options while reanimation cards bring back the pain. Over and over.",
+   "Deck Type": "constructed",
+   "Set": "USG",
+   "Image": "tombstone.jpg"
+  },
+  "list": [
+   [
+    1,
+    "Sicken"
+   ],
+   [
+    1,
+    "Exhume"
+   ],
+   [
+    3,
+    "Pendrell Drake"
+   ],
+   [
+    3,
+    "Disenchant"
+   ],
+   [
+    1,
+    "Abyssal Horror"
+   ],
+   [
+    1,
+    "Phyrexian Ghoul"
+   ],
+   [
+    1,
+    "Stern Proctor"
+   ],
+   [
+    2,
+    "Humble"
+   ],
+   [
+    1,
+    "Turnabout"
+   ],
+   [
+    1,
+    "Somnophore"
+   ],
+   [
+    2,
+    "Power Sink"
+   ],
+   [
+    2,
+    "Drifting Meadow"
+   ],
+   [
+    2,
+    "Remote Isle"
+   ],
+   [
+    2,
+    "Polluted Mire"
+   ],
+   [
+    1,
+    "Rescind"
+   ],
+   [
+    1,
+    "Sandbar Merfolk"
+   ],
+   [
+    1,
+    "Expunge"
+   ],
+   [
+    3,
+    "Plains"
+   ],
+   [
+    9,
+    "Island"
+   ],
+   [
+    9,
+    "Swamp"
+   ],
+   [
+    1,
+    "Wizard Mentor"
+   ],
+   [
+    3,
+    "Sandbar Serpent"
+   ],
+   [
+    2,
+    "Catalog"
+   ],
+   [
+    1,
+    "Confiscate"
+   ],
+   [
+    3,
+    "Diabolic Servitude"
+   ],
+   [
+    2,
+    "Victimize"
+   ],
+   [
+    1,
+    "Despondency"
+   ]
+  ],
+  "total": 60
+ }
+}

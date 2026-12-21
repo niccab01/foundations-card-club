@@ -1,0 +1,4 @@
+<html><body><canvas id="c"></canvas><script src="../src/gfx.js"></script><script src="../src/art.js"></script><script>
+const a=charSprite('CELESTE','side',false,false).getContext('2d'), b=charSprite('CELESTE','side',false,true).getContext('2d');
+console.log(Array.from(a.getImageData(2,6,1,1).data).join(), Array.from(a.getImageData(12,6,1,1).data).join(), '|', Array.from(b.getImageData(2,6,1,1).data).join());
+</script></body></html>

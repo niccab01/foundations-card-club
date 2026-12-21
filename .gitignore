@@ -1,0 +1,39 @@
+# --- build output (regenerate with: python build.py) ---
+dist/
+game/
+
+# --- copyrighted card art and generated portraits: never commit ---
+*.jpg
+*.jpeg
+/art/
+/game/art/
+art_cache/
+/portraits/
+/game/portraits/
+tools/portraits/out/
+tools/portraits/forge/official/
+tools/portraits/forge/npc/
+
+# --- scratch: screenshots, comparison sheets, test captures ---
+*.png
+*.zip
+*.mp4
+shots/
+shots2/
+shots3/
+artreport/
+arttune/
+test/shots/
+test/test/
+spritecook/pixai/
+
+# keep the official portrait design sheet (our own generated reference)
+!spritecook/official/
+!spritecook/official/design sheet - gpt-image-2 medium.png
+
+# --- tooling junk ---
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db

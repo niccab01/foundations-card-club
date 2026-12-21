@@ -1,0 +1,13 @@
+<html><body style="margin:0;background:#888"><canvas id="c" width="600" height="440" style="image-rendering:pixelated;width:1200px;height:880px"></canvas>
+<script src="../src/gfx.js"></script><script>
+const g=document.getElementById('c').getContext('2d'); g.imageSmoothingEnabled=false;
+const names=['arcanis','hinterland','koma','niv'];
+let done=0;
+names.forEach((n,i)=>{const im=new Image(); im.onload=()=>{
+  g.drawImage(ART_STYLES.clean.big(im,1.55),4,4+i*108);
+  g.drawImage(pixelizeGBC4(im,144,104,{sat:1.55}),152,4+i*108);
+  g.drawImage(pixelizeGBC4(im,144,104,{sat:1.55,colors:5}),300,4+i*108);
+  g.drawImage(pixelizeGBC4(im,144,104,{sat:1.55,colors:6}),448,4+i*108);
+  done++; if(done==4) console.log('DONE');
+}; im.src='../arttune/'+n+'.png';});
+</script></body></html>

@@ -1,0 +1,882 @@
+{
+ "Aegis Turtle": {
+  "K": [],
+  "Name": "Aegis Turtle",
+  "ManaCost": "U",
+  "Types": "Creature Turtle",
+  "PT": "0/5",
+  "Oracle": ""
+ },
+ "Vampire Soulcaller": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Vampire Soulcaller",
+  "ManaCost": "4 B",
+  "Types": "Creature Vampire Warlock",
+  "PT": "3/2",
+  "Oracle": "Flying\\nThis creature can't block.\\nWhen this creature enters, return target creature card from your graveyard to your hand."
+ },
+ "Elvish Regrower": {
+  "K": [],
+  "Name": "Elvish Regrower",
+  "ManaCost": "2 G G",
+  "Types": "Creature Elf Druid",
+  "PT": "4/3",
+  "Oracle": "When this creature enters, return target permanent card from your graveyard to your hand."
+ },
+ "Spectral Sailor": {
+  "K": [
+   "Flash",
+   "Flying"
+  ],
+  "Name": "Spectral Sailor",
+  "ManaCost": "U",
+  "Types": "Creature Spirit Pirate",
+  "PT": "1/1",
+  "Oracle": "Flash (You may cast this spell any time you could cast an instant.)\\nFlying\\n{3}{U}: Draw a card."
+ },
+ "Affectionate Indrik": {
+  "K": [],
+  "Name": "Affectionate Indrik",
+  "ManaCost": "5 G",
+  "Types": "Creature Beast",
+  "PT": "4/4",
+  "Oracle": "When Affectionate Indrik enters, you may have it fight target creature you don't control. (Each deals damage equal to its power to the other.)"
+ },
+ "Helpful Hunter": {
+  "K": [],
+  "Name": "Helpful Hunter",
+  "ManaCost": "1 W",
+  "Types": "Creature Cat",
+  "PT": "1/1",
+  "Oracle": "When this creature enters, draw a card."
+ },
+ "Starlight Snare": {
+  "K": [
+   "Enchant:Creature"
+  ],
+  "Name": "Starlight Snare",
+  "ManaCost": "2 U",
+  "Types": "Enchantment Aura",
+  "Oracle": "Enchant creature\\nWhen Starlight Snare enters, tap enchanted creature.\\nEnchanted creature doesn't untap during its controller's untap step."
+ },
+ "Rogue's Passage": {
+  "K": [],
+  "Name": "Rogue's Passage",
+  "ManaCost": "no cost",
+  "Types": "Land",
+  "Oracle": "{T}: Add {C}.\\n{4}, {T}: Target creature can't be blocked this turn."
+ },
+ "Wary Thespian": {
+  "K": [],
+  "Name": "Wary Thespian",
+  "ManaCost": "1 G",
+  "Types": "Creature Cat Druid",
+  "PT": "3/1",
+  "Oracle": "When Wary Thespian enters or dies, surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)"
+ },
+ "Ajani's Pridemate": {
+  "K": [],
+  "Name": "Ajani's Pridemate",
+  "ManaCost": "1 W",
+  "Types": "Creature Cat Soldier",
+  "PT": "2/2",
+  "Oracle": "Whenever you gain life, put a +1/+1 counter on Ajani's Pridemate."
+ },
+ "Quick Study": {
+  "K": [],
+  "Name": "Quick Study",
+  "ManaCost": "2 U",
+  "Types": "Instant",
+  "Oracle": "Draw two cards."
+ },
+ "Brazen Scourge": {
+  "K": [
+   "Haste"
+  ],
+  "Name": "Brazen Scourge",
+  "ManaCost": "1 R R",
+  "Types": "Creature Gremlin",
+  "PT": "3/3",
+  "Oracle": "Haste"
+ },
+ "Broken Wings": {
+  "K": [],
+  "Name": "Broken Wings",
+  "ManaCost": "2 G",
+  "Types": "Instant",
+  "Oracle": "Destroy target artifact, enchantment, or creature with flying."
+ },
+ "Moment of Triumph": {
+  "K": [],
+  "Name": "Moment of Triumph",
+  "ManaCost": "W",
+  "Types": "Instant",
+  "Oracle": "Target creature gets +2/+2 until end of turn. You gain 2 life."
+ },
+ "Pacifism": {
+  "K": [
+   "Enchant:Creature"
+  ],
+  "Name": "Pacifism",
+  "ManaCost": "1 W",
+  "Types": "Enchantment Aura",
+  "Oracle": "Enchant creature\\nEnchanted creature can't attack or block."
+ },
+ "Crossway Troublemakers": {
+  "K": [],
+  "Name": "Crossway Troublemakers",
+  "ManaCost": "5 B",
+  "Types": "Creature Vampire",
+  "PT": "5/5",
+  "Oracle": "Attacking Vampires you control have deathtouch and lifelink.\\nWhenever a Vampire you control dies, you may pay 2 life. If you do, draw a card."
+ },
+ "Bigfin Bouncer": {
+  "K": [],
+  "Name": "Bigfin Bouncer",
+  "ManaCost": "3 U",
+  "Types": "Creature Shark Pirate",
+  "PT": "3/2",
+  "Oracle": "When this creature enters, return target creature an opponent controls to its owner's hand."
+ },
+ "Icewind Elemental": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Icewind Elemental",
+  "ManaCost": "4 U",
+  "Types": "Creature Elemental",
+  "PT": "3/4",
+  "Oracle": "Flying\\nWhen this creature enters, draw a card, then discard a card."
+ },
+ "Cryptic Caves": {
+  "K": [],
+  "Name": "Cryptic Caves",
+  "ManaCost": "no cost",
+  "Types": "Land",
+  "Oracle": "{T}: Add {C}.\\n{1}, {T}, Sacrifice Cryptic Caves: Draw a card. Activate only if you control five or more lands."
+ },
+ "Skyraker Giant": {
+  "K": [
+   "Reach"
+  ],
+  "Name": "Skyraker Giant",
+  "ManaCost": "2 R R",
+  "Types": "Creature Giant",
+  "PT": "4/3",
+  "Oracle": "Reach"
+ },
+ "Forest": {
+  "K": [],
+  "Name": "Forest",
+  "ManaCost": "no cost",
+  "Types": "Basic Land Forest",
+  "Oracle": "({T}: Add {G}.)"
+ },
+ "Kargan Dragonrider": {
+  "K": [],
+  "Name": "Kargan Dragonrider",
+  "ManaCost": "1 R",
+  "Types": "Creature Human Warrior",
+  "PT": "2/2",
+  "Oracle": "As long as you control a Dragon, Kargan Dragonrider has flying. (It can't be blocked except by creatures with flying or reach.)"
+ },
+ "Mocking Sprite": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Mocking Sprite",
+  "ManaCost": "2 U",
+  "Types": "Creature Faerie Rogue",
+  "PT": "2/1",
+  "Oracle": "Flying\\nInstant and sorcery spells you cast cost {1} less to cast."
+ },
+ "Axgard Cavalry": {
+  "K": [],
+  "Name": "Axgard Cavalry",
+  "ManaCost": "1 R",
+  "Types": "Creature Dwarf Berserker",
+  "PT": "2/2",
+  "Oracle": "{T}: Target creature gains haste until end of turn."
+ },
+ "Serra Angel": {
+  "K": [
+   "Flying",
+   "Vigilance"
+  ],
+  "Name": "Serra Angel",
+  "ManaCost": "3 W W",
+  "Types": "Creature Angel",
+  "PT": "4/4",
+  "Oracle": "Flying, vigilance"
+ },
+ "Firespitter Whelp": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Firespitter Whelp",
+  "ManaCost": "2 R",
+  "Types": "Creature Dragon",
+  "PT": "2/2",
+  "Oracle": "Flying\\nWhenever you cast a noncreature or Dragon spell, this creature deals 1 damage to each opponent."
+ },
+ "Treetop Snarespinner": {
+  "K": [
+   "Reach",
+   "Deathtouch"
+  ],
+  "Name": "Treetop Snarespinner",
+  "ManaCost": "3 G",
+  "Types": "Creature Spider",
+  "PT": "1/4",
+  "Oracle": "Reach (This creature can block creatures with flying.)\\nDeathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\\n{2}{G}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery."
+ },
+ "Burst Lightning": {
+  "K": [
+   "Kicker:4"
+  ],
+  "Name": "Burst Lightning",
+  "ManaCost": "R",
+  "Types": "Instant",
+  "Oracle": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead."
+ },
+ "Sphinx of the Final Word": {
+  "K": [
+   "Flying",
+   "Hexproof"
+  ],
+  "Name": "Sphinx of the Final Word",
+  "ManaCost": "5 U U",
+  "Types": "Creature Sphinx",
+  "PT": "5/5",
+  "Oracle": "This spell can't be countered.\\nFlying, hexproof\\nInstant and sorcery spells you control can't be countered."
+ },
+ "Unsummon": {
+  "K": [],
+  "Name": "Unsummon",
+  "ManaCost": "U",
+  "Types": "Instant",
+  "Oracle": "Return target creature to its owner's hand."
+ },
+ "Zombify": {
+  "K": [],
+  "Name": "Zombify",
+  "ManaCost": "3 B",
+  "Types": "Sorcery",
+  "Oracle": "Return target creature card from your graveyard to the battlefield."
+ },
+ "Inspiring Overseer": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Inspiring Overseer",
+  "ManaCost": "2 W",
+  "Types": "Creature Angel Cleric",
+  "PT": "2/1",
+  "Oracle": "Flying\\nWhen Inspiring Overseer enters, you gain 1 life and draw a card."
+ },
+ "Linden, the Steadfast Queen": {
+  "K": [
+   "Vigilance"
+  ],
+  "Name": "Linden, the Steadfast Queen",
+  "ManaCost": "W W W",
+  "Types": "Legendary Creature Human Noble",
+  "PT": "3/3",
+  "Oracle": "Vigilance\\nWhenever a white creature you control attacks, you gain 1 life."
+ },
+ "Arcanis the Omnipotent": {
+  "K": [],
+  "Name": "Arcanis the Omnipotent",
+  "ManaCost": "3 U U U",
+  "Types": "Legendary Creature Wizard",
+  "PT": "3/4",
+  "Oracle": "{T}: Draw three cards.\\n{2}{U}{U}: Return Arcanis the Omnipotent to its owner's hand."
+ },
+ "Joust Through": {
+  "K": [],
+  "Name": "Joust Through",
+  "ManaCost": "W",
+  "Types": "Instant",
+  "Oracle": "Joust Through deals 3 damage to target attacking or blocking creature. You gain 1 life."
+ },
+ "Lyra Dawnbringer": {
+  "K": [
+   "Flying",
+   "First Strike",
+   "Lifelink"
+  ],
+  "Name": "Lyra Dawnbringer",
+  "ManaCost": "3 W W",
+  "Types": "Legendary Creature Angel",
+  "PT": "5/5",
+  "Oracle": "Flying, first strike, lifelink\\nOther Angels you control get +1/+1 and have lifelink."
+ },
+ "Spitfire Lagac": {
+  "K": [],
+  "Name": "Spitfire Lagac",
+  "ManaCost": "3 R",
+  "Types": "Creature Lizard",
+  "PT": "3/4",
+  "Oracle": "Landfall \u2014 Whenever a land you control enters, Spitfire Lagac deals 1 damage to each opponent."
+ },
+ "Pulse Tracker": {
+  "K": [],
+  "Name": "Pulse Tracker",
+  "ManaCost": "B",
+  "Types": "Creature Vampire Rogue",
+  "PT": "1/1",
+  "Oracle": "Whenever Pulse Tracker attacks, each opponent loses 1 life."
+ },
+ "Prayer of Binding": {
+  "K": [
+   "Flash"
+  ],
+  "Name": "Prayer of Binding",
+  "ManaCost": "3 W",
+  "Types": "Enchantment",
+  "Oracle": "Flash\\nWhen Prayer of Binding enters, exile up to one target nonland permanent an opponent controls until Prayer of Binding leaves the battlefield. You gain 2 life."
+ },
+ "Kalastria Highborn": {
+  "K": [],
+  "Name": "Kalastria Highborn",
+  "ManaCost": "B B",
+  "Types": "Creature Vampire Shaman",
+  "PT": "2/2",
+  "Oracle": "Whenever Kalastria Highborn or another Vampire you control dies, you may pay {B}. If you do, target player loses 2 life and you gain 2 life."
+ },
+ "Rune-Sealed Wall": {
+  "K": [
+   "Defender"
+  ],
+  "Name": "Rune-Sealed Wall",
+  "ManaCost": "2 U",
+  "Types": "Artifact Creature Wall",
+  "PT": "0/6",
+  "Oracle": "Defender\\n{T}: Surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)"
+ },
+ "Dragonlord's Servant": {
+  "K": [],
+  "Name": "Dragonlord's Servant",
+  "ManaCost": "1 R",
+  "Types": "Creature Goblin Shaman",
+  "PT": "1/3",
+  "Oracle": "Dragon spells you cast cost {1} less to cast."
+ },
+ "Gutless Plunderer": {
+  "K": [
+   "Deathtouch"
+  ],
+  "Name": "Gutless Plunderer",
+  "ManaCost": "2 B",
+  "Types": "Creature Skeleton Pirate",
+  "PT": "2/2",
+  "Oracle": "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)\\nRaid \u2014 When this creature enters, if you attacked this turn, look at the top three cards of your library. You may put one of those cards back on top of your library. Put the rest into your graveyard."
+ },
+ "Sanguine Syphoner": {
+  "K": [],
+  "Name": "Sanguine Syphoner",
+  "ManaCost": "1 B",
+  "Types": "Creature Vampire Warlock",
+  "PT": "1/3",
+  "Oracle": "Whenever this creature attacks, each opponent loses 1 life and you gain 1 life."
+ },
+ "Tempest Djinn": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Tempest Djinn",
+  "ManaCost": "U U U",
+  "Types": "Creature Djinn",
+  "PT": "0/4",
+  "Oracle": "Flying\\nTempest Djinn gets +1/+0 for each basic Island you control."
+ },
+ "Scorching Dragonfire": {
+  "K": [],
+  "Name": "Scorching Dragonfire",
+  "ManaCost": "1 R",
+  "Types": "Instant",
+  "Oracle": "Scorching Dragonfire deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."
+ },
+ "Exemplar of Light": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Exemplar of Light",
+  "ManaCost": "2 W W",
+  "Types": "Creature Angel",
+  "PT": "3/3",
+  "Oracle": "Flying\\nWhenever you gain life, put a +1/+1 counter on this creature.\\nWhenever you put one or more +1/+1 counters on this creature, draw a card. This ability triggers only once each turn."
+ },
+ "Etali, Primal Storm": {
+  "K": [],
+  "Name": "Etali, Primal Storm",
+  "ManaCost": "4 R R",
+  "Types": "Legendary Creature Elder Dinosaur",
+  "PT": "6/6",
+  "Oracle": "Whenever Etali, Primal Storm attacks, exile the top card of each player's library, then you may cast any number of spells from among those cards without paying their mana costs."
+ },
+ "Pelakka Wurm": {
+  "K": [
+   "Trample"
+  ],
+  "Name": "Pelakka Wurm",
+  "ManaCost": "4 G G G",
+  "Types": "Creature Wurm",
+  "PT": "7/7",
+  "Oracle": "Trample\\nWhen Pelakka Wurm enters, you gain 7 life.\\nWhen Pelakka Wurm dies, draw a card."
+ },
+ "Vengeful Bloodwitch": {
+  "K": [],
+  "Name": "Vengeful Bloodwitch",
+  "ManaCost": "1 B",
+  "Types": "Creature Vampire Warlock",
+  "PT": "1/1",
+  "Oracle": "Whenever this creature or another creature you control dies, target opponent loses 1 life and you gain 1 life."
+ },
+ "Fanatical Firebrand": {
+  "K": [
+   "Haste"
+  ],
+  "Name": "Fanatical Firebrand",
+  "ManaCost": "R",
+  "Types": "Creature Goblin Pirate",
+  "PT": "1/1",
+  "Oracle": "Haste\\n{T}, Sacrifice Fanatical Firebrand: It deals 1 damage to any target."
+ },
+ "Cathar Commando": {
+  "K": [
+   "Flash"
+  ],
+  "Name": "Cathar Commando",
+  "ManaCost": "1 W",
+  "Types": "Creature Human Soldier",
+  "PT": "3/1",
+  "Oracle": "Flash\\n{1}, Sacrifice Cathar Commando: Destroy target artifact or enchantment."
+ },
+ "Magnigoth Sentry": {
+  "K": [
+   "Reach"
+  ],
+  "Name": "Magnigoth Sentry",
+  "ManaCost": "3 G",
+  "Types": "Creature Treefolk",
+  "PT": "4/4",
+  "Oracle": "Reach"
+ },
+ "Storm Fleet Spy": {
+  "K": [],
+  "Name": "Storm Fleet Spy",
+  "ManaCost": "2 U",
+  "Types": "Creature Human Pirate",
+  "PT": "2/2",
+  "Oracle": "Raid \u2014 When Storm Fleet Spy enters, if you attacked this turn, draw a card."
+ },
+ "Thornweald Archer": {
+  "K": [
+   "Deathtouch",
+   "Reach"
+  ],
+  "Name": "Thornweald Archer",
+  "ManaCost": "1 G",
+  "Types": "Creature Elf Archer",
+  "PT": "2/1",
+  "Oracle": "Reach, deathtouch"
+ },
+ "Dazzling Angel": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Dazzling Angel",
+  "ManaCost": "2 W",
+  "Types": "Creature Angel",
+  "PT": "2/3",
+  "Oracle": "Flying\\nWhenever another creature you control enters, you gain 1 life."
+ },
+ "Uncharted Voyage": {
+  "K": [],
+  "Name": "Uncharted Voyage",
+  "ManaCost": "3 U",
+  "Types": "Instant",
+  "Oracle": "Target creature's owner puts it on their choice of the top or bottom of their library.\\nSurveil 1. (Look at the top card of your library. You may put it into your graveyard.)"
+ },
+ "Vampire Gourmand": {
+  "K": [],
+  "Name": "Vampire Gourmand",
+  "ManaCost": "1 B",
+  "Types": "Creature Vampire",
+  "PT": "2/2",
+  "Oracle": "Whenever this creature attacks, you may sacrifice another creature. If you do, draw a card and this creature can't be blocked this turn."
+ },
+ "Mild-Mannered Librarian": {
+  "K": [],
+  "Name": "Mild-Mannered Librarian",
+  "ManaCost": "G",
+  "Types": "Creature Human",
+  "PT": "1/1",
+  "Oracle": "{3}{G}: Mild-Mannered Librarian becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once."
+ },
+ "Surrak, the Hunt Caller": {
+  "K": [],
+  "Name": "Surrak, the Hunt Caller",
+  "ManaCost": "2 G G",
+  "Types": "Legendary Creature Human Warrior",
+  "PT": "5/4",
+  "Oracle": "Formidable \u2014 At the beginning of combat on your turn, if creatures you control have total power 8 or greater, target creature you control gains haste until end of turn."
+ },
+ "Terror of Mount Velus": {
+  "K": [
+   "Flying",
+   "Double Strike"
+  ],
+  "Name": "Terror of Mount Velus",
+  "ManaCost": "5 R R",
+  "Types": "Creature Dragon",
+  "PT": "5/5",
+  "Oracle": "Flying, double strike\\nWhen Terror of Mount Velus enters, creatures you control gain double strike until end of turn."
+ },
+ "Hinterland Sanctifier": {
+  "K": [],
+  "Name": "Hinterland Sanctifier",
+  "ManaCost": "W",
+  "Types": "Creature Rabbit Cleric",
+  "PT": "1/2",
+  "Oracle": "Whenever another creature you control enters, you gain 1 life."
+ },
+ "Vampire Interloper": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Vampire Interloper",
+  "ManaCost": "1 B",
+  "Types": "Creature Vampire Scout",
+  "PT": "2/1",
+  "Oracle": "Flying\\nVampire Interloper can't block."
+ },
+ "Banishing Light": {
+  "K": [],
+  "Name": "Banishing Light",
+  "ManaCost": "2 W",
+  "Types": "Enchantment",
+  "Oracle": "When Banishing Light enters, exile target nonland permanent an opponent controls until Banishing Light leaves the battlefield."
+ },
+ "Swamp": {
+  "K": [],
+  "Name": "Swamp",
+  "ManaCost": "no cost",
+  "Types": "Basic Land Swamp",
+  "Oracle": "({T}: Add {B}.)"
+ },
+ "Drakuseth, Maw of Flames": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Drakuseth, Maw of Flames",
+  "ManaCost": "4 R R R",
+  "Types": "Legendary Creature Dragon",
+  "PT": "7/7",
+  "Oracle": "Flying\\nWhenever Drakuseth, Maw of Flames attacks, it deals 4 damage to any target and 3 damage to each of up to two other targets."
+ },
+ "Eaten Alive": {
+  "K": [
+   "AlternateAdditionalCost:Sac<1/Creature>:3 B"
+  ],
+  "Name": "Eaten Alive",
+  "ManaCost": "B",
+  "Types": "Sorcery",
+  "Oracle": "As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.\\nExile target creature or planeswalker."
+ },
+ "Dauntless Veteran": {
+  "K": [],
+  "Name": "Dauntless Veteran",
+  "ManaCost": "1 W W",
+  "Types": "Creature Human Soldier",
+  "PT": "2/2",
+  "Oracle": "Whenever this creature attacks, creatures you control get +1/+1 until end of turn."
+ },
+ "Strix Lookout": {
+  "K": [
+   "Flying",
+   "Vigilance"
+  ],
+  "Name": "Strix Lookout",
+  "ManaCost": "1 U",
+  "Types": "Creature Bird",
+  "PT": "1/2",
+  "Oracle": "Flying, vigilance (Attacking doesn't cause this creature to tap.)\\n{1}{U}, {T}: Draw a card, then discard a card."
+ },
+ "Aetherize": {
+  "K": [],
+  "Name": "Aetherize",
+  "ManaCost": "3 U",
+  "Types": "Instant",
+  "Oracle": "Return all attacking creatures to their owner's hand."
+ },
+ "Carnelian Orb of Dragonkind": {
+  "K": [],
+  "Name": "Carnelian Orb of Dragonkind",
+  "ManaCost": "2 R",
+  "Types": "Artifact",
+  "Oracle": "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end of turn."
+ },
+ "Thrashing Brontodon": {
+  "K": [],
+  "Name": "Thrashing Brontodon",
+  "ManaCost": "1 G G",
+  "Types": "Creature Dinosaur",
+  "PT": "3/4",
+  "Oracle": "{1}, Sacrifice Thrashing Brontodon: Destroy target artifact or enchantment."
+ },
+ "Llanowar Elves": {
+  "K": [],
+  "Name": "Llanowar Elves",
+  "ManaCost": "G",
+  "Types": "Creature Elf Druid",
+  "PT": "1/1",
+  "Oracle": "{T}: Add {G}."
+ },
+ "Herald of Faith": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Herald of Faith",
+  "ManaCost": "3 W W",
+  "Types": "Creature Angel",
+  "PT": "4/3",
+  "Oracle": "Flying\\nWhenever Herald of Faith attacks, you gain 2 life."
+ },
+ "Stromkirk Bloodthief": {
+  "K": [],
+  "Name": "Stromkirk Bloodthief",
+  "ManaCost": "2 B",
+  "Types": "Creature Vampire Rogue",
+  "PT": "2/2",
+  "Oracle": "At the beginning of your end step, if an opponent lost life this turn, put a +1/+1 counter on target Vampire you control."
+ },
+ "Healer's Hawk": {
+  "K": [
+   "Flying",
+   "Lifelink"
+  ],
+  "Name": "Healer's Hawk",
+  "ManaCost": "W",
+  "Types": "Creature Bird",
+  "PT": "1/1",
+  "Oracle": "Flying, lifelink"
+ },
+ "Mountain": {
+  "K": [],
+  "Name": "Mountain",
+  "ManaCost": "no cost",
+  "Types": "Basic Land Mountain",
+  "Oracle": "({T}: Add {R}.)"
+ },
+ "Diamond Mare": {
+  "K": [
+   "ETBReplacement:Other:ChooseColor"
+  ],
+  "Name": "Diamond Mare",
+  "ManaCost": "2",
+  "Types": "Artifact Creature Horse",
+  "PT": "1/3",
+  "Oracle": "As Diamond Mare enters, choose a color.\\nWhenever you cast a spell of the chosen color, you gain 1 life."
+ },
+ "Primal Might": {
+  "K": [],
+  "Name": "Primal Might",
+  "ManaCost": "X G",
+  "Types": "Sorcery",
+  "Oracle": "Target creature you control gets +X/+X until end of turn. Then it fights up to one target creature you don't control."
+ },
+ "Bushwhack": {
+  "K": [],
+  "Name": "Bushwhack",
+  "ManaCost": "G",
+  "Types": "Sorcery",
+  "Oracle": "Choose one \u2014\\n\u2022 Search your library for a basic land card, reveal it, put it into your hand, then shuffle.\\n\u2022 Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)"
+ },
+ "Island": {
+  "K": [],
+  "Name": "Island",
+  "ManaCost": "no cost",
+  "Types": "Basic Land Island",
+  "Oracle": "({T}: Add {U}.)"
+ },
+ "Bloodtithe Collector": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Bloodtithe Collector",
+  "ManaCost": "4 B",
+  "Types": "Creature Vampire Noble",
+  "PT": "3/4",
+  "Oracle": "Flying\\nWhen Bloodtithe Collector enters, if an opponent lost life this turn, each opponent discards a card."
+ },
+ "Plains": {
+  "K": [],
+  "Name": "Plains",
+  "ManaCost": "no cost",
+  "Types": "Basic Land Plains",
+  "Oracle": "({T}: Add {W}.)"
+ },
+ "Gatekeeper of Malakir": {
+  "K": [
+   "Kicker:B"
+  ],
+  "Name": "Gatekeeper of Malakir",
+  "ManaCost": "B B",
+  "Types": "Creature Vampire Warrior",
+  "PT": "2/2",
+  "Oracle": "Kicker {B} (You may pay an additional {B} as you cast this spell.)\\nWhen Gatekeeper of Malakir enters, if it was kicked, target player sacrifices a creature."
+ },
+ "Vampire Spawn": {
+  "K": [],
+  "Name": "Vampire Spawn",
+  "ManaCost": "2 B",
+  "Types": "Creature Vampire",
+  "PT": "2/3",
+  "Oracle": "When Vampire Spawn enters, each opponent loses 2 life and you gain 2 life."
+ },
+ "Kitesail Corsair": {
+  "K": [],
+  "Name": "Kitesail Corsair",
+  "ManaCost": "1 U",
+  "Types": "Creature Human Pirate",
+  "PT": "2/1",
+  "Oracle": "Kitesail Corsair has flying as long as it's attacking."
+ },
+ "Blanchwood Armor": {
+  "K": [
+   "Enchant:Creature"
+  ],
+  "Name": "Blanchwood Armor",
+  "ManaCost": "2 G",
+  "Types": "Enchantment Aura",
+  "Oracle": "Enchant creature\\nEnchanted creature gets +1/+1 for each Forest you control."
+ },
+ "Bite Down": {
+  "K": [],
+  "Name": "Bite Down",
+  "ManaCost": "1 G",
+  "Types": "Instant",
+  "Oracle": "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."
+ },
+ "Crusader of Odric": {
+  "K": [],
+  "Name": "Crusader of Odric",
+  "ManaCost": "2 W",
+  "Types": "Creature Human Soldier",
+  "PT": "*/*",
+  "Oracle": "Crusader of Odric's power and toughness are each equal to the number of creatures you control."
+ },
+ "Wildheart Invoker": {
+  "K": [],
+  "Name": "Wildheart Invoker",
+  "ManaCost": "2 G G",
+  "Types": "Creature Elf Shaman",
+  "PT": "4/3",
+  "Oracle": "{8}: Target creature gets +5/+5 and gains trample until end of turn."
+ },
+ "Massacre Wurm": {
+  "K": [],
+  "Name": "Massacre Wurm",
+  "ManaCost": "3 B B B",
+  "Types": "Creature Phyrexian Wurm",
+  "PT": "6/5",
+  "Oracle": "When Massacre Wurm enters, creatures your opponents control get -2/-2 until end of turn.\\nWhenever a creature an opponent controls dies, that player loses 2 life."
+ },
+ "Vizier of the Menagerie": {
+  "K": [],
+  "Name": "Vizier of the Menagerie",
+  "ManaCost": "3 G",
+  "Types": "Creature Snake Cleric",
+  "PT": "3/4",
+  "Oracle": "You may look at the top card of your library any time.\\nYou may cast creature spells from the top of your library.\\nYou may spend mana as though it were mana of any type to cast creature spells."
+ },
+ "Springbloom Druid": {
+  "K": [],
+  "Name": "Springbloom Druid",
+  "ManaCost": "2 G",
+  "Types": "Creature Elf Druid",
+  "PT": "1/1",
+  "Oracle": "When Springbloom Druid enters, you may sacrifice a land. If you do, search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle."
+ },
+ "Vampire Nighthawk": {
+  "K": [
+   "Flying",
+   "Deathtouch",
+   "Lifelink"
+  ],
+  "Name": "Vampire Nighthawk",
+  "ManaCost": "1 B B",
+  "Types": "Creature Vampire Shaman",
+  "PT": "2/3",
+  "Oracle": "Flying, deathtouch, lifelink"
+ },
+ "Vampire Neonate": {
+  "K": [],
+  "Name": "Vampire Neonate",
+  "ManaCost": "B",
+  "Types": "Creature Vampire",
+  "PT": "0/3",
+  "Oracle": "{2}, {T}: Each opponent loses 1 life and you gain 1 life."
+ },
+ "Hero's Downfall": {
+  "K": [],
+  "Name": "Hero's Downfall",
+  "ManaCost": "1 B B",
+  "Types": "Instant",
+  "Oracle": "Destroy target creature or planeswalker."
+ },
+ "Macabre Waltz": {
+  "K": [],
+  "Name": "Macabre Waltz",
+  "ManaCost": "1 B",
+  "Types": "Sorcery",
+  "Oracle": "Return up to two target creature cards from your graveyard to your hand, then discard a card."
+ },
+ "Incinerating Blast": {
+  "K": [],
+  "Name": "Incinerating Blast",
+  "ManaCost": "4 R",
+  "Types": "Sorcery",
+  "Oracle": "Incinerating Blast deals 6 damage to target creature.\\nYou may discard a card. If you do, draw a card."
+ },
+ "Bishop's Soldier": {
+  "K": [
+   "Lifelink"
+  ],
+  "Name": "Bishop's Soldier",
+  "ManaCost": "1 W",
+  "Types": "Creature Vampire Soldier",
+  "PT": "2/2",
+  "Oracle": "Lifelink"
+ },
+ "Think Twice": {
+  "K": [
+   "Flashback:2 U"
+  ],
+  "Name": "Think Twice",
+  "ManaCost": "1 U",
+  "Types": "Instant",
+  "Oracle": "Draw a card.\\nFlashback {2}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)"
+ },
+ "Refute": {
+  "K": [],
+  "Name": "Refute",
+  "ManaCost": "1 U U",
+  "Types": "Instant",
+  "Oracle": "Counter target spell. Draw a card, then discard a card."
+ },
+ "Shivan Dragon": {
+  "K": [
+   "Flying"
+  ],
+  "Name": "Shivan Dragon",
+  "ManaCost": "4 R R",
+  "Types": "Creature Dragon",
+  "PT": "5/5",
+  "Oracle": "Flying (This creature can't be blocked except by creatures with flying or reach.)\\n{R}: Shivan Dragon gets +1/+0 until end of turn."
+ }
+}

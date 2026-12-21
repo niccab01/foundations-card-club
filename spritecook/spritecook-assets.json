@@ -1,0 +1,35 @@
+[
+ {
+  "asset_id": "16f30e65-a7d0-4f14-9819-ca5e7da7da5a",
+  "label": "test1 full cast sheet 10 chars x3 moods (gpt-image-2 low)"
+ },
+ {
+  "asset_id": "1f60b6f7-11c0-48bd-9550-727662f4d512",
+  "label": "test2 player 3-mood strip (gpt-image-2 medium)"
+ },
+ {
+  "asset_id": "fefe72e0-6f63-4e34-afde-ce6e0569dea2",
+  "label": "test3 player 48x48 (pixel engine)"
+ },
+ {
+  "asset_id": "7ffb696e-ae0f-430e-8537-ffbd2b7ae212",
+  "label": "8 generic pixel styles (gpt-image-2 low)"
+ },
+ {
+  "asset_id": "802e4405-2e99-4d09-8cfc-1d965a0b0f0f",
+  "label": "8 artist styles, fantasy outfit (gpt-image-2 low)"
+ },
+ {
+  "asset_id": "71b98489-dc26-42f6-a9c7-5083c5f6150f",
+  "label": "FE GBA mana wizards + Celeste/Nox/Knight (gpt-image-2 low)"
+ },
+ {
+  "asset_id": "4f2e1316-4b29-4d97-85e4-12b2a45bbf86",
+  "label": "OFFICIAL DESIGN SHEET - FE GBA mana wizards + Celeste/Nox/Knight (gpt-image-2 medium) - clean 4x2 grid",
+  "official": true
+ },
+ {
+  "asset_id": "c32c6e4f-8f7a-4f23-8792-2decf329def2",
+  "label": "FE GBA mana wizards + Celeste/Nox/Knight (nano banana 2 lite) - has text labels"
+ }
+]

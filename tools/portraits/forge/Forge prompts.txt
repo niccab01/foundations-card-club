@@ -1,0 +1,226 @@
+FOUNDATIONS CARD CLUB - FORGE PROMPTS
+Checkpoint: WAI-illustrious-SDXL
+LoRA: Fire Emblem GBA Portrait Style [Illustrious]  <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Mode: img2img, "Just resize"
+
+  Official crops (folder "official"):  896x1024, denoise 0.50
+  Old in-game NPC portraits (folder "npc"): 1024x1024, denoise 0.80
+
+Each prompt below is complete: paste it as is. The LoRA tag is already at the end.
+If your LoRA file has a different name in Forge, change the tag to match.
+
+======================================================================
+BASE NEGATIVE (used by every character unless its section says otherwise)
+======================================================================
+torch, stick, outline, white border, border, frame, sticker, child, chibi, shota, loli, aged down, red eyes, orange highlights, blurry, lowres, jpeg artifacts, bad hands, extra fingers, missing fingers, text, watermark, signature
+
+
+######################################################################
+PART 1 - OFFICIAL DESIGN SHEET CROPS  (896x1024, LoRA 0.8, denoise 0.5)
+######################################################################
+
+----------------------------------------------------------------------
+1_white  (White mana wizard - player)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, yellow background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK brown hair, messy hair, bangs, hair between eyes, brown eyes, smile
+BREAK white hooded cloak, hood up, cream and gold robe, gold trim, sun brooch, holding staff, golden staff, sun ornament on staff <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE, minus "stick"; add: long hair, forehead
+
+----------------------------------------------------------------------
+2_blue  (Blue mana wizard - player)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, blue background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK brown hair, messy hair, bangs, brown eyes, round eyewear, glasses, smile
+BREAK witch hat, blue wizard hat, star print, high collar, blue cloak, silver trim, blue gemstone brooch, book, floating book, sparkles <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE; add: long hair, two hats, multiple hat tips
+
+----------------------------------------------------------------------
+3_black  (Black mana wizard - player)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, purple background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK brown hair, messy hair, bangs, hair between eyes, brown eyes, smile
+BREAK black hood, hood up, torn cloak, purple lining, skull brooch, bone clasp, holding staff, wooden staff, skull on staff, green fire <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE, minus "stick"; add: long hair, forehead
+
+----------------------------------------------------------------------
+5_green  (Green mana wizard - player)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, green background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK brown hair, messy hair, bangs, hair between eyes, brown eyes, smile
+BREAK green hooded cloak, hood up, antlers on hood, leaves, leaf cloak, green gemstone brooch, holding staff, wooden staff, spiral staff <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE, minus "stick"; add: long hair, forehead
+
+----------------------------------------------------------------------
+6_celeste  (CELESTE - White Foundations opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, light blue background, solo, 1girl, looking at viewer, fire emblem
+BREAK light blue hair, long hair, wavy hair, blue eyes, gentle smile
+BREAK gold circlet, blue gemstone, earrings, white robe, blue mantle, gold trim, blue gemstone brooch <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE (long hair is NOT in it, keep it that way); add: 1boy, short hair
+
+----------------------------------------------------------------------
+7_nox  (NOX - Black Foundations opponent)
+NOTE: the official design is a man. The current in-game NOX is a woman;
+the room sprite will be changed to match when the portraits go in.
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, dark red background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK black hair, slicked back hair, pale skin, grey skin, red eyes, glowing eyes, smirk
+BREAK vampire, high collar, black and red cape, black coat, gold trim, red gemstone brooch <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE, minus "red eyes"; add: long hair, brown eyes
+
+----------------------------------------------------------------------
+8_knight  (SIR ROLAND - crusaders opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, grey background, solo, 1boy, male focus, mature male, looking at viewer, fire emblem
+BREAK brown hair, short hair, thick mustache, blue eyes, stern expression
+BREAK knight, plate armor, steel pauldrons, blue tabard, gold cross emblem <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+
+Negative: BASE NEGATIVE; add: young, beard, long hair, helmet
+
+
+######################################################################
+PART 2 - OLD IN-GAME NPC PORTRAITS  (1024x1024, LoRA 0.8, denoise 0.8)
+######################################################################
+At 0.8 the source image only gives colors and layout; the prompt does
+the rest, so these descriptions carry the whole design.
+Genders marked (?) are my guess from the room sprite: fix them if wrong.
+
+----------------------------------------------------------------------
+marin  (Blue Foundations opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, blue background, solo, 1girl, looking at viewer, fire emblem
+BREAK blue hair, bob cut, blue eyes, glasses, calm expression
+BREAK light blue robe, high collar, white trim, mage <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair, 1boy
+
+----------------------------------------------------------------------
+blaze  (Red Foundations opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, red background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK orange hair, red hair, spiked hair, dark red eyes, angry eyebrows, grin, teeth
+BREAK yellow jacket, white shirt, fire <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair
+
+----------------------------------------------------------------------
+fern  (Green Foundations opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, green background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK green hair, short hair, green eyes, freckles, smile, leaf in hair
+BREAK light green vest, cream shirt, ranger <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair
+
+----------------------------------------------------------------------
+spora  (Thallid / fungus opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, olive green background, solo, 1girl, looking at viewer, fire emblem
+BREAK brown hair, bob cut, purple eyes, smile, mushroom hat, purple mushroom cap with white spots
+BREAK green dress, high collar, magenta trim, spores <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair, 1boy
+
+----------------------------------------------------------------------
+chrono  (TSP - Time Fracture opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, blue background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK white hair, short hair, blue eyes, smirk, goggles on head, brass goggles
+BREAK blue robe, gold trim, clockwork, time mage <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair, old man, wrinkles
+
+----------------------------------------------------------------------
+vespa  (TSP - Slivers opponent)  (?) female
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, orange background, solo, 1girl, looking at viewer, fire emblem
+BREAK dark grey hair, swept bangs, amber eyes, sharp eyes, smirk, bone crest, bone horns on head
+BREAK chitin armor, brown carapace, cream trim, insect queen <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: 1boy, monster girl, extra arms
+
+----------------------------------------------------------------------
+kaela  (PLC - Endless March opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, orange background, solo, 1girl, looking at viewer, fire emblem
+BREAK orange hair, spiked hair, short hair, brown eyes, grin, red headband
+BREAK white plate armor, red trim, soldier, cavalier <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair, 1boy, helmet
+
+----------------------------------------------------------------------
+mirage  (PLC - Ixidor's Legacy opponent)  (?) male
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, blue background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK cyan hair, swept bangs, blue eyes, sharp eyes, smirk, goggles on head
+BREAK dark blue cape, high collar, light blue trim, illusionist <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair
+
+----------------------------------------------------------------------
+ossia  (PLC - Rituals of Rebirth opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, dark green background, solo, 1girl, looking at viewer, fire emblem
+BREAK dark green hair, long hair, green eyes, gentle smile, leaf hair ornament
+BREAK white robe, green trim, shaman, druid <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: 1boy, short hair
+
+----------------------------------------------------------------------
+rix  (PLC - Unraveling Mind opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, dark red background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK purple hair, spiked hair, red eyes, sharp eyes, angry eyebrows, open mouth, shouting, crazy grin
+BREAK red jacket, white shirt, mad mage <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE, minus "red eyes"; add: long hair
+
+----------------------------------------------------------------------
+seraphine  (USG - Sleeper opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, cream background, solo, 1girl, looking at viewer, fire emblem
+BREAK platinum blonde hair, long hair, blue eyes, gentle smile, gold circlet, red gemstone
+BREAK white robe, gold trim, cleric, serene <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: 1boy, short hair
+
+----------------------------------------------------------------------
+brawn  (USG - Special Delivery opponent)
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, orange background, solo, 1boy, male focus, muscular, looking at viewer, fire emblem
+BREAK brown hair, short hair, brown eyes, freckles, grin, teeth, thick eyebrows
+BREAK green vest, cream shirt, rolled sleeves, courier, beastmaster <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair
+
+----------------------------------------------------------------------
+mortis  (USG - The Plague opponent)  (?) male
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, dark grey background, solo, 1boy, male focus, looking at viewer, fire emblem
+BREAK black hair, long hair, pale skin, grey eyes, sharp eyes, expressionless, sunken eyes
+BREAK grey cape, dark robe, bone trim, plague doctor, necromancer <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE (long hair is NOT in it); add: mask, plague doctor mask, smile
+
+----------------------------------------------------------------------
+graves  (USG - Tombstone opponent)  (?) female
+----------------------------------------------------------------------
+Positive:
+portrait, upper body, simple background, dark blue background, solo, 1girl, looking at viewer, fire emblem
+BREAK grey hair, bob cut, dark blue eyes, glasses, smirk
+BREAK navy dress, high collar, silver trim, librarian, gravekeeper <lora:FEGBA-PortraitsV2-illus_Fp:0.8>
+Negative: BASE NEGATIVE; add: long hair, 1boy

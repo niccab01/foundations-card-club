@@ -1,0 +1,1556 @@
+// ===================== Scenes (320x200, full screen): title, club rooms, duel =====================
+'use strict';
+const canvas = document.getElementById('lcd');
+const SW = 320, SH = 200; // every scene uses the whole 320x200 screen
+const screenCtx = canvas.getContext('2d');
+let ctx = screenCtx;
+ctx.imageSmoothingEnabled = false;
+// full-screen overlay views (menus, card details) draw straight onto the screen
+function withInner(fn) { fn(); }
+// framed card illustration at the card-detail size (ART_W x ART_H), used by every preview
+function drawArtPanel(card, x, y) { ctx.fillStyle = INK; ctx.fillRect(x, y, ART_W + 2, ART_H + 2); ctx.drawImage(ArtStore.bigOf(card), x + 1, y + 1); }
+let frame = 0;
+
+// ---------------- input ----------------
+const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyZ: 'a', Space: 'a', KeyJ: 'a', KeyX: 'b', Backspace: 'b', KeyK: 'b', Enter: 'start', ShiftLeft: 'select', ShiftRight: 'select', KeyC: 'select' };
+const Input = {
+  down: {}, pressed: {}, held: {},
+  init() {
+    const press = (k) => { Sound.ensure(); if (!this.down[k]) { this.pressed[k] = true; this.held[k] = 0; } this.down[k] = true; };
+    addEventListener('keydown', e => { const k = KEYMAP[e.code]; if (!k) return; e.preventDefault(); press(k); });
+    addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (!k) return; e.preventDefault(); this.down[k] = false; });
+    document.querySelectorAll('[data-btn]').forEach(b => {
+      const k = b.dataset.btn;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); press(k); });
+      const off = (e) => { e.preventDefault(); this.down[k] = false; };
+      b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off);
+    });
+  },
+  p(k) {
+    if (this.pressed[k]) return true;
+    if (['up', 'down', 'left', 'right'].includes(k) && this.down[k] && this.held[k] > 16 && this.held[k] % 4 === 0) return true;
+    return false;
+  },
+  endFrame() { for (const k in this.down) if (this.down[k]) this.held[k] = (this.held[k] || 0) + 1; this.pressed = {}; },
+};
+// navigation helpers with sound
+function navUD(sel, n) {
+  if (!n) return sel;
+  if (Input.p('up')) { Sound.sfx('move'); return (sel + n - 1) % n; }
+  if (Input.p('down')) { Sound.sfx('move'); return (sel + 1) % n; }
+  return sel;
+}
+function pA() { if (Input.p('a')) { Sound.sfx('select'); return true; } return false; }
+function pB() { if (Input.p('b')) { Sound.sfx('back'); return true; } return false; }
+
+let DATA = null;
+let scene = null;
+function setScene(s) { scene = s; if (s.enter) s.enter(); }
+const DECK_INFO = {
+  white: { col: 'W', cols: ['W'], name: 'WHITE', theme: 'Angels, soldiers & lifegain', kind: 'starter deck', set: 'FOUNDATIONS' },
+  blue: { col: 'U', cols: ['U'], name: 'BLUE', theme: 'Flyers, card draw & tricks', kind: 'starter deck', set: 'FOUNDATIONS' },
+  black: { col: 'B', cols: ['B'], name: 'BLACK', theme: 'Vampires, drain & removal', kind: 'starter deck', set: 'FOUNDATIONS' },
+  red: { col: 'R', cols: ['R'], name: 'RED', theme: 'Dragons & burn spells', kind: 'starter deck', set: 'FOUNDATIONS' },
+  green: { col: 'G', cols: ['G'], name: 'GREEN', theme: 'Big creatures & fights', kind: 'starter deck', set: 'FOUNDATIONS' },
+  fungus: { col: 'G', cols: ['G', 'B'], name: 'FUN WITH FUNGUS', theme: 'Thallids, spores & Saprolings', kind: 'theme deck', set: 'TIME SPIRAL' },
+  crusaders: { col: 'W', cols: ['W'], name: "HOPE'S CRUSADERS", theme: 'Flanking knights & white weenies', kind: 'theme deck', set: 'TIME SPIRAL' },
+  fracture: { col: 'U', cols: ['U', 'R'], name: 'REALITY FRACTURE', theme: 'Suspend & storm', kind: 'theme deck', set: 'TIME SPIRAL' },
+  slivers: { col: 'G', cols: ['W', 'R', 'G'], name: 'SLIVER EVOLUTION', theme: 'Slivers sharing abilities', kind: 'theme deck', set: 'TIME SPIRAL' },
+};
+const DECK_ORDER = ['white', 'blue', 'black', 'red', 'green'];
+const DECK_ORDER2 = ['fungus', 'crusaders', 'fracture', 'slivers'];
+const NPCS = [
+  { deck: 'white', name: 'CELESTE', pal: ['#f8d0a8', '#e8c040', '#302820'], hi: 'The light of the angels guides my deck!' },
+  { deck: 'blue', name: 'MARIN', pal: ['#f8d0a8', '#4880e0', '#182038'], hi: 'Every spell you cast... I might just counter.' },
+  { deck: 'black', name: 'NOX', pal: ['#e8c8b8', '#8858b0', '#201828'], hi: 'My vampires thirst for your life total.' },
+  { deck: 'red', name: 'BLAZE', pal: ['#f8d0a8', '#e85830', '#301810'], hi: 'Dragons! Fire! Burn it all!' },
+  { deck: 'green', name: 'FERN', pal: ['#f8d0a8', '#48a848', '#182818'], hi: 'Nature grows big. Bigger than you.' },
+];
+const NPCS2 = [
+  { deck: 'fungus', name: 'SPORA', pal: ['#e8d0b0', '#709038', '#281830'], hi: 'Spores in the air... can you smell them? My Thallids can.' },
+  { deck: 'crusaders', name: 'SIR ROLAND', pal: ['#f8d0a8', '#d8d8e8', '#383050'], hi: 'For Benalia! My knights ride on the flanks.' },
+  { deck: 'fracture', name: 'CHRONO', pal: ['#f0c8a0', '#5868d8', '#301818'], hi: 'Time is just a counter. Watch me remove it.' },
+  { deck: 'slivers', name: 'VESPA', pal: ['#f8d0a8', '#d89030', '#302010'], hi: 'One Sliver is weak. A hive of them is unstoppable.' },
+];
+const SAVE = {
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0 }, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, art: 'detailed', artSat: 1, artV: 2, popups: true, drawPopups: true },
+  load() { try { const d = JSON.parse(localStorage.getItem('gbcsave') || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
+    if (this.opts.artV !== 2) { this.opts.art = 'detailed'; this.opts.artSat = 1; this.opts.artV = 2; } // measured best: DETAILED at 1.15
+    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.opened = d.opened || 0; this.loc = d.loc || null; } catch (e) { } },
+  save() { try { localStorage.setItem('gbcsave', JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, opened: this.opened, loc: this.loc })); } catch (e) { } },
+};
+const MSG_FRAMES = [70, 40, 18];
+
+// ---------------- common helpers ----------------
+function textLines(lines, x, y, color, lh = 8) { lines.forEach((l, i) => drawRich(ctx, l, x, y + i * lh, color)); }
+function blinkOn() { return ((frame >> 3) & 1) === 0; }
+function fit(s, w) { while (s.length && richWidth(s) > w) s = s.slice(0, -1); return s; }
+function cmcOfName(n) { const k = DATA.cards[n].cost; if (!k) return -1; return (k.g || 0) + ['W', 'U', 'B', 'R', 'G'].reduce((s, c) => s + (k[c] || 0), 0); }
+function fakeCard(name) { return { name, def: DATA.cards[name], im: IMPL[name] || {}, zone: 'library', counters: 0, mods: [], flags: {}, damage: 0 }; }
+function cardKeyColor(def) {
+  const cols = def.cost ? ['W', 'U', 'B', 'R', 'G'].filter(k => def.cost[k]) : [];
+  return def.types.includes('Land') ? 'L' : (cols.length === 1 ? cols[0] : (cols.length ? 'W' : 'C'));
+}
+const BACK_SMALL = (() => { let c = null; return () => c || (c = cardBack(12, 16)); })();
+
+// ---------------- dialog (room) ----------------
+class Dialog {
+  constructor(pages, opts = {}) {
+    this.speakers = pages.map(p => { const m = /^([A-Z][A-Z' .]{1,14}): /.exec(p); return m ? m[1] : null; });
+    pages = pages.map((p, i) => this.speakers[i] ? p.slice(this.speakers[i].length + 2) : p);
+    this.pages = pages.map(p => wrapRich(p, 302)); this.page = 0; this.line = 0; this.choice = opts.choice || null; this.sel = 0; this.done = false; this.onDone = opts.onDone; this.onPick = opts.onPick; }
+  update() {
+    const lines = this.pages[this.page];
+    const atEnd = this.line + 3 >= lines.length;
+    const last = this.page === this.pages.length - 1 && atEnd;
+    if (last && this.choice) {
+      this.sel = navUD(this.sel, this.choice.length);
+      if (pA()) { this.done = true; this.onPick && this.onPick(this.sel); }
+      else if (pB()) { this.done = true; this.onPick && this.onPick(this.choice.length - 1); }
+      return;
+    }
+    if (Input.p('a') || Input.p('b')) {
+      Sound.sfx('text');
+      if (!atEnd) this.line += 3;
+      else if (this.page < this.pages.length - 1) { this.page++; this.line = 0; }
+      else { this.done = true; this.onDone && this.onDone(); }
+    }
+  }
+  draw() {
+    box(ctx, 0, 152, 320, 48);
+    const sp = this.speakers[this.page];
+    if (sp) { const w = richWidth(sp) + 16; box(ctx, 8, 144, w, 14); ctx.fillStyle = PAL.paper; ctx.fillRect(11, 155, w - 6, 3); drawText(ctx, sp, 16, 147, PAL.frame); }
+    this.pages[this.page].slice(this.line, this.line + 3).forEach((l, i) => drawRich(ctx, l, 9, 159 + i * 12));
+    const atEnd = this.line + 3 >= this.pages[this.page].length;
+    const last = this.page === this.pages.length - 1 && atEnd;
+    if (last && this.choice) {
+      const w = 60, h = this.choice.length * 10 + 8; box(ctx, 320 - w, 152 - h, w, h);
+      this.choice.forEach((c, i) => { drawText(ctx, c, 320 - w + 15, 152 - h + 5 + i * 10); if (i === this.sel) drawText(ctx, '▶', 320 - w + 6, 152 - h + 5 + i * 10); });
+    } else if (blinkOn()) drawText(ctx, '▼', 306, 190);
+  }
+}
+
+// ---------------- options ----------------
+class OptionsView {
+  constructor(onClose) {
+    this.onClose = onClose; this.sel = 0; this.full = true;
+    this.items = [
+      { label: 'MESSAGE SPEED', vals: ['SLOW', 'NORMAL', 'FAST'], get: () => SAVE.opts.msgSpeed, set: (v) => SAVE.opts.msgSpeed = v },
+      { label: "STOP ON OPP. TURN", vals: ['OFF', 'ON'], get: () => SAVE.opts.oppStops ? 1 : 0, set: (v) => SAVE.opts.oppStops = !!v, help: 'OFF: only stop to respond to spells' },
+      { label: 'OPP. CARD POP-UPS', vals: ['OFF', 'ON'], get: () => SAVE.opts.popups ? 1 : 0, set: (v) => SAVE.opts.popups = !!v },
+      { label: '"YOU DREW" WINDOW', vals: ['OFF', 'ON'], get: () => SAVE.opts.drawPopups ? 1 : 0, set: (v) => SAVE.opts.drawPopups = !!v, help: 'Shows each card you draw after the opening hand' },
+      { label: 'MUSIC', vals: ['OFF', 'ON'], get: () => SAVE.opts.music ? 1 : 0, set: (v) => { SAVE.opts.music = !!v; Sound.setMusic(!!v); } },
+      { label: 'SOUND EFFECTS', vals: ['OFF', 'ON'], get: () => SAVE.opts.sfx ? 1 : 0, set: (v) => { SAVE.opts.sfx = !!v; Sound.sfxOn = !!v; } },
+      { label: 'ART STYLE', vals: ['DETAILED', 'CLEAN', 'CLASSIC', '4-COLOR'], get: () => Math.max(0, ['detailed', 'clean', 'classic', 'gbc4'].indexOf(SAVE.opts.art)), set: (v) => { SAVE.opts.art = ['detailed', 'clean', 'classic', 'gbc4'][v]; ArtStore.setStyle(SAVE.opts.art, SAVE.opts.artSat); }, help: 'DETAILED keeps the most of the original art. Re-pixelizes all card art' },
+      { label: 'ART COLOR', vals: ['TRUE', 'NORMAL', 'VIVID'], get: () => SAVE.opts.artSat, set: (v) => { SAVE.opts.artSat = v; ArtStore.setStyle(SAVE.opts.art, v); }, help: 'Color saturation (NORMAL = 1.15). Re-pixelizes all card art' },
+    ];
+    this.done = false;
+  }
+  update() {
+    this.sel = navUD(this.sel, this.items.length);
+    const it = this.items[this.sel];
+    if (Input.p('left') || Input.p('right') || Input.p('a')) {
+      const d = Input.p('left') ? -1 : 1; Sound.sfx('move');
+      it.set((it.get() + d + it.vals.length) % it.vals.length); SAVE.save();
+    }
+    if (pB() || Input.p('start')) { this.done = true; this.onClose && this.onClose(); }
+  }
+  draw() {
+    box(ctx, 0, 0, 320, 200);
+    drawText(ctx, 'OPTIONS', 12, 10, PAL.frame);
+    this.items.forEach((it, i) => {
+      const y = 28 + i * 15;
+      drawText(ctx, it.label, 24, y);
+      const v = it.vals[it.get()];
+      drawText(ctx, '<' + v + '>', 306 - richWidth('<' + v + '>'), y, i === this.sel ? PAL.red : PAL.ink);
+      if (i === this.sel) drawText(ctx, '▶', 12, y);
+    });
+    const h = this.items[this.sel].help;
+    if (h) drawMini(ctx, h, 14, 160, PAL.mid);
+    if (this.items[this.sel].label.startsWith('ART')) drawMini(ctx, `ART ${ArtStore.loaded}/${ArtStore.total}`, 14, 170, PAL.mid);
+    drawMini(ctx, '<>: CHANGE   B: BACK', 14, 188, PAL.mid);
+  }
+}
+
+// ---------------- TITLE ----------------
+const Title = {
+  enter() { this.t = 0; Sound.music('title'); this.opts = null; },
+  update() {
+    this.t++;
+    if (this.opts) { this.opts.update(); if (this.opts.done) this.opts = null; return; }
+    if (Input.p('select')) { this.opts = new OptionsView(); return; }
+    if (Input.p('start') || Input.p('a')) { Sound.sfx('start'); resumeGame(); }
+  },
+  draw() {
+    if (this.opts) return this.opts.draw();
+    ctx.fillStyle = '#183058'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) { const x = (i * 37 + (this.t >> 2) * (i % 3 + 1)) % 320, y = (i * 53) % 200; ctx.fillStyle = i % 4 ? '#5878b8' : '#f8f0b0'; ctx.fillRect(x, y, 1, 1); }
+    ['W', 'U', 'B', 'R', 'G'].forEach((c, i) => {
+      const a = this.t / 40 + i * Math.PI * 2 / 5, x = 160 + Math.cos(a) * 56 - 3, y = 46 + Math.sin(a) * 20 - 3;
+      drawManaBig(ctx, c, Math.round(x) - 3, Math.round(y) - 3);
+    });
+    const bw = 196, bx = 160 - bw / 2; box(ctx, bx, 76, bw, 46);
+    const tw = richWidth('FOUNDATIONS') * 2, tx = (160 - tw / 2) / 2;
+    ctx.save(); ctx.scale(2, 2); drawText(ctx, 'FOUNDATIONS', tx + 0.5, 41.5, '#681810'); drawText(ctx, 'FOUNDATIONS', tx, 41, PAL.frame); ctx.restore();
+    drawText(ctx, 'CARD CLUB', 160 - richWidth('CARD CLUB') / 2, 100, PAL.ink);
+    drawMini(ctx, 'A GBC-STYLE FAN GAME', 160 - miniWidth('A GBC-STYLE FAN GAME') / 2, 111, PAL.mid);
+    if ((this.t >> 5) & 1) drawText(ctx, 'PRESS START', 160 - richWidth('PRESS START') / 2, 132, '#f8f0b0');
+    // the club members parade along the bottom
+    const ids = ['player', ...(typeof ALL_NPCS === 'function' ? ALL_NPCS() : NPCS.concat(NPCS2)).map(n => n.name)];
+    ctx.fillStyle = '#284878'; ctx.fillRect(0, 168, 320, 32); ctx.fillStyle = '#3a5a90'; ctx.fillRect(0, 168, 320, 1);
+    ids.forEach((id, i) => { const x = Math.round(((this.t * 0.5 + i * 36) % 366) - 30); drawChar(ctx, id, 'right', ((this.t >> 3) + i) % 2 === 0, 0, x, 152); });
+    const st = (ArtStore.offline && !ArtStore.embedded) ? 'ART: NOT LOADED - RUN ADD_ART.PY' : `ART ${ArtStore.loaded}/${ArtStore.total}${ArtStore.embedded ? ' EMBEDDED' : ''}${ArtStore.failed ? ' (' + ArtStore.failed + ' FAILED)' : ''}`;
+    drawMini(ctx, st, 160 - miniWidth(st) / 2, 178, '#c8d8f8');
+    drawMini(ctx, 'Z=A  X=B  ENTER=START  SHIFT=SELECT (OPTIONS)', 160 - miniWidth('Z=A  X=B  ENTER=START  SHIFT=SELECT (OPTIONS)') / 2, 189, '#a8c0e8');
+  },
+};
+
+// ---------------- ROOMS (20x12 cells of 16px; an 8px status bar below) ----------------
+const ROOM1 = {
+  id: 'room1', name: 'FOUNDATIONS SPIRE', music: 'room',
+  map: ['####################', 'PBB....SSSSS....CC.P', '....................', '...NN....NN....NN...', '...TT....TT....TT...', '....................', '....................', '......NN....NN......', '......TT....TT......', '...................V', 'OO.................V', '.........EE.........'],
+  tables: [{ npc: 0, row: 4, x: 3 }, { npc: 1, row: 4, x: 9 }, { npc: 2, row: 4, x: 15 }, { npc: 3, row: 8, x: 6 }, { npc: 4, row: 8, x: 12 }],
+  npcs: () => NPCS, decks: DECK_ORDER, shelfX: 7, set: 'fdn', trophy: true,
+  doors: [{ cell: [9, 11], to: 'world', node: 'fdn' }, { cell: [10, 11], to: 'world', node: 'fdn' }],
+  drawBg: () => drawRoom1Bg(),
+  welcome: () => ['Welcome to the FOUNDATIONS SPIRE, heart of the Foundations Citadel!', SAVE.deck ? `You are carrying the ${DECK_INFO[SAVE.deck].name} deck. Talk to a duelist at a table to play, or buy booster packs at the vending machine. The exit at the bottom leads out to the world map. Press START for DECKS to build your own.` : 'Grab a starter deck from the shelf at the back of the room, then challenge a duelist at one of the tables. Press START for the menu.'],
+  look: { P: 'A healthy potted plant. It looks well watered.', B: 'A shelf full of strategy books. "The Fundamentals of Combat", "So You Drew Seven Lands"...', O: 'A comfy sofa. Not now, there are duels to play!' },
+};
+const ROOMS = { room1: ROOM1 };
+// pick up where the save left off: a room position or a node on the world map
+function resumeGame() {
+  const L2 = SAVE.loc;
+  if (L2 && L2.world && typeof World !== 'undefined' && WORLD_NODES[L2.world]) { World.node = L2.world; setScene(World); return; }
+  if (L2 && L2.room && ROOMS[L2.room]) { Room.cfg = ROOMS[L2.room]; Room.px = L2.px; Room.py = L2.py; Room.dir = L2.dir || 'down'; Room.visited[L2.room] = true; }
+  else { Room.cfg = ROOM1; Room.px = 10; Room.py = 10; Room.dir = 'up'; }
+  setScene(Room);
+}
+const Room = {
+  cfg: ROOM1, bgs: {}, px: 10, py: 10, dir: 'up', moving: 0, mdx: 0, mdy: 0, step: 0, dialog: null, menu: null, visited: {}, fade: 0, banner: null,
+  get map() { return this.cfg.map; },
+  enter() {
+    const id = this.cfg.id;
+    if (!this.bgs[id]) this.bgs[id] = this.cfg.drawBg();
+    Sound.music(this.cfg.music);
+    this.dialog = null; this.menu = null;
+    this.saveLoc();
+    if (this.returnMsg) { const m = this.returnMsg; this.returnMsg = null; this.dialog = new Dialog(m); }
+    else {
+      if (this.cfg.name && this.showBanner) this.banner = { text: this.cfg.name, t: 0 };
+      this.showBanner = false;
+      if (!this.visited[id] && this.cfg.welcome) { this.visited[id] = true; this.dialog = new Dialog(this.cfg.welcome()); }
+    }
+  },
+  saveLoc() { SAVE.loc = { room: this.cfg.id, px: this.px, py: this.py, dir: this.dir }; SAVE.save(); },
+  // arrive in a room (from a door, or from the world map)
+  goto(roomId, px, py, dir) { this.cfg = ROOMS[roomId]; this.px = px; this.py = py; this.dir = dir; this.mdx = this.mdy = 0; this.moving = 0; this.fade = 16; this.showBanner = true; Sound.sfx('door'); if (scene !== Room) setScene(Room); else this.enter(); },
+  people() { return this.cfg.people || []; },
+  personAt(cx, cy) { return this.people().find(p => p.x === cx && p.y === cy); },
+  solid(cx, cy) {
+    if (cx < 0 || cy < 0 || cy >= this.map.length || cx >= this.map[0].length) return true;
+    if (this.personAt(cx, cy)) return true;
+    const ch = this.map[cy][cx]; return ch !== '.' && ch !== 'D' && ch !== 'E';
+  },
+  update() {
+    if (this.banner) { this.banner.t++; if (this.banner.t > 150) this.banner = null; }
+    if (this.fade > 0) { this.fade--; return; }
+    if (this.menu) { this.menu.update(); if (this.menu.done) this.menu = null; return; }
+    if (this.dialog) { this.dialog.update(); if (this.dialog.done) this.dialog = this.dialog.next || null; return; }
+    if (this.moving) {
+      this.moving--;
+      if (this.moving === 0) {
+        this.px += this.mdx; this.py += this.mdy;
+        const d = (this.cfg.doors || []).find(d => d.cell[0] === this.px && d.cell[1] === this.py);
+        if (d) {
+          if (d.to === 'world') { Sound.sfx('door'); World.arrive(d.node); return; }
+          this.goto(d.to, d.px, d.py, d.dir); return;
+        }
+      }
+      return;
+    }
+    const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    for (const d in dirs) if (Input.down[d]) {
+      this.dir = d;
+      const [dx, dy] = dirs[d];
+      if (!this.solid(this.px + dx, this.py + dy)) { this.mdx = dx; this.mdy = dy; this.moving = 10; this.step++; }
+      else if (Input.pressed[d]) Sound.sfx('bump');
+      return;
+    }
+    if (Input.p('a')) this.interact();
+    if (Input.p('start')) { Sound.sfx('select'); this.menu = new PauseMenu(); }
+  },
+  interact() {
+    const dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const [dx, dy] = dirs[this.dir]; const fx = this.px + dx, fy = this.py + dy;
+    const who = this.personAt(fx, fy);
+    if (who) { Sound.sfx('text'); const r = who.talk(); if (r instanceof Dialog) this.dialog = r; else if (r) this.dialog = new Dialog(r.map(t => /^[A-Z][A-Z' .]{1,14}: /.test(t) ? t : who.name + ': ' + t)); return; }
+    const cell = this.map[fy] && this.map[fy][fx];
+    if (!cell) return;
+    if (this.cfg.interact && this.cfg.interact[cell]) { Sound.sfx('text'); const r = this.cfg.interact[cell](fx, fy); if (r instanceof Dialog) this.dialog = r; else if (Array.isArray(r)) this.dialog = new Dialog(r); else if (r) this.menu = r; return; }
+    Sound.sfx('text');
+    if (cell === 'V' && this.cfg.set) { this.menu = new VendingMenu(this.cfg.set); return; }
+    if (cell === 'S' && this.cfg.shelfX !== undefined) { const deck = this.cfg.decks[fx - this.cfg.shelfX]; if (deck) this.menu = new DeckViewer(deck, true); return; }
+    if (cell === 'C' && this.cfg.trophy) { const n = ALL_NPCS().filter(n => SAVE.beaten[n.deck]).length; this.dialog = new Dialog([`The club trophy case. You have beaten ${n} of ${ALL_NPCS().length} duelists.`, n >= ALL_NPCS().length ? 'Your name is engraved at the top! You are the club champion!' : 'Beat every duelist in the Foundations Spire and the Time Spiral Tower to become the champion.']); return; }
+    if (this.cfg.look && this.cfg.look[cell]) { const l = this.cfg.look[cell]; this.dialog = new Dialog(typeof l === 'function' ? l(fx, fy) : [l]); return; }
+    if ((cell === 'T' || cell === 'N') && this.cfg.tables) {
+      const t = this.cfg.tables.find(t => (fy === t.row || fy === t.row - 1) && (fx === t.x || fx === t.x + 1));
+      if (t) return this.talk(this.cfg.npcs()[t.npc]);
+    }
+  },
+  talk(npc) {
+    const info = DECK_INFO[npc.deck], beaten = SAVE.beaten[npc.deck];
+    const intro = `${npc.name}: ${beaten ? 'Good to see you again, champ!' : npc.hi}`;
+    if (!SAVE.deck) { this.dialog = new Dialog([intro, `${npc.name}: I play the ${info.name} deck. Grab a deck first, then we can duel!`]); return; }
+    const bad = SAVE.custom.some(d => d.id === SAVE.deck) ? deckIssues(deckCardsOf(SAVE.deck)) : [];
+    if (bad.length) { this.dialog = new Dialog([intro, `Your deck ${DECK_INFO[SAVE.deck].name} isn't ready to play: ${bad[0]}`, 'Open DECKS from the START menu to fix it, or pick another deck.']); return; }
+    this.dialog = new Dialog([intro, `${npc.name}: My ${info.name} deck: ${info.theme}. Ready to duel?`], {
+      choice: ['YES', 'NO'],
+      onPick: (i) => { if (i === 0) { this.saveLoc(); startDuel(npc); } else this.dialog.next = new Dialog([`${npc.name}: Come back when you're ready.`]); },
+    });
+  },
+  draw() {
+    ctx.drawImage(this.bgs[this.cfg.id], 0, 0);
+    // animated time rift
+    for (let yy = 0; yy < this.map.length; yy++) for (let xx = 0; xx < this.map[yy].length; xx++) if (this.map[yy][xx] === 'R' && (this.map[yy][xx - 1] !== 'R') && (!this.map[yy - 1] || this.map[yy - 1][xx] !== 'R')) drawRift(xx * 16, yy * 16, 48, 32);
+    if (this.cfg.anim) this.cfg.anim(ctx, frame);
+    (this.cfg.tables || []).forEach(t => {
+      const n = this.cfg.npcs()[t.npc], x = t.x * 16 + 8, y = (t.row - 1) * 16 + 2;
+      drawChar(ctx, n.name, 'down', false, 0, x, y);
+      if (SAVE.beaten[n.deck]) { const by = y - 9 + ((frame >> 4) & 1); drawText(ctx, '★', x + 5, by, '#e8b030'); }
+    });
+    const prog = this.moving ? (10 - this.moving) / 10 : 0;
+    const x = Math.round((this.px + this.mdx * prog) * 16), y = Math.round((this.py + this.mdy * prog) * 16) - 2;
+    const walking = this.moving > 0 && this.moving < 6;
+    const actors = this.people().map(p => ({ y: p.y * 16 - 2, draw: () => drawChar(ctx, p.sprite || p.name, p.dir || 'down', false, 0, p.x * 16, p.y * 16 - 2) }));
+    actors.push({ y, draw: () => drawChar(ctx, 'player', this.dir, walking, this.step, x, y) });
+    actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+    // status bar under the room
+    ctx.fillStyle = '#202030'; ctx.fillRect(0, 192, 320, 8);
+    const hint = (SAVE.deck ? `DECK: ${DECK_INFO[SAVE.deck].name}` : 'NO DECK'), packs = Object.values(SAVE.packs).reduce((a, b) => a + (b || 0), 0);
+    drawMini(ctx, hint, 3, 193, '#f8f0d8');
+    drawMini(ctx, (packs ? `PACKS: ${packs}   ` : '') + 'START: MENU', 317 - miniWidth((packs ? `PACKS: ${packs}   ` : '') + 'START: MENU'), 193, '#f8f0d8');
+    if (this.banner && !this.dialog) {
+      const t = this.banner.t, k = t < 12 ? t / 12 : t > 130 ? (150 - t) / 20 : 1, w = richWidth(this.banner.text) + 24, bx = Math.round(160 - w / 2), by = Math.round(-22 + 26 * k);
+      box(ctx, bx, by, w, 18); drawText(ctx, this.banner.text, bx + 12, by + 5, PAL.frame);
+    }
+    if (this.dialog) this.dialog.draw();
+    if (this.menu) this.menu.draw();
+    if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade / 16})`; ctx.fillRect(0, 0, 320, 200); }
+  },
+};
+function drawRift(x0, y0, w, h) {
+  const cx = x0 + w / 2, cy = y0 + h / 2, t = frame / 20;
+  ctx.fillStyle = '#201030'; ctx.beginPath(); ctx.ellipse(cx, cy, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+  const cols = ['#4020a0', '#7040e0', '#a080f8', '#f0e8ff'];
+  for (let i = 0; i < 90; i++) {
+    const a = i * 0.35 + t * (1 + (i % 3) * 0.3), r = (i / 90);
+    const px = Math.round(cx + Math.cos(a) * r * (w / 2 - 2)), py = Math.round(cy + Math.sin(a) * r * (h / 2 - 2));
+    ctx.fillStyle = cols[Math.floor((1 - r) * 3.99)]; ctx.fillRect(px, py, 2, 2);
+  }
+}
+class PauseMenu {
+  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'COLLECTION', 'OPTIONS', 'CLOSE']; }
+  update() {
+    if (this.sub) { this.sub.update(); if (this.sub.done) this.sub = null; return; }
+    this.sel = navUD(this.sel, this.items.length);
+    if (pB() || Input.p('start')) { this.done = true; return; }
+    if (pA()) {
+      const it = this.items[this.sel];
+      if (it === 'DECKS') this.sub = new DeckMenu();
+      else if (it === 'COLLECTION') this.sub = new CollectionView();
+      else if (it === 'OPTIONS') this.sub = new OptionsView();
+      else this.done = true;
+    }
+  }
+  draw() {
+    if (this.sub) return this.sub.draw();
+    const w = 92, h = this.items.length * 12 + 10; box(ctx, 320 - w, 0, w, h);
+    this.items.forEach((s, i) => { drawText(ctx, s, 320 - w + 16, 6 + i * 12); if (i === this.sel) drawText(ctx, '▶', 320 - w + 7, 6 + i * 12); });
+  }
+}
+class DeckViewer {
+  constructor(deck, canTake) {
+    this.deck = deck; this.canTake = canTake; this.done = false; this.scroll = 0; this.sel = 0; this.detail = null; this.confirm = null;
+    this.items = DATA.decks[deck].slice().sort((a, b) => cmcOfName(a[1]) - cmcOfName(b[1]));
+  }
+  update() {
+    if (this.detail) { this.detail.update(); if (this.detail.done) this.detail = null; return; }
+    if (this.confirm) { this.confirm.update(); if (this.confirm.done) this.confirm = null; return; }
+    this.sel = navUD(this.sel, this.items.length);
+    if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + 17) this.scroll = this.sel - 16;
+    if (pA()) this.detail = new CardDetail(fakeCard(this.items[this.sel][1]), []);
+    if (Input.p('start') && this.canTake) {
+      Sound.sfx('select');
+      this.confirm = new Dialog([`Take the ${DECK_INFO[this.deck].name} ${DECK_INFO[this.deck].kind}?`], { choice: ['YES', 'NO'], onPick: (i) => { if (i === 0) { SAVE.deck = this.deck; const got = grantPrecon(this.deck); SAVE.save(); this.done = true; Sound.sfx('heal'); Room.dialog = new Dialog([`You took the ${DECK_INFO[this.deck].name} ${DECK_INFO[this.deck].kind}!`].concat(got ? ['Its cards were added to your collection. Open DECKS from the START menu to build your own deck.'] : []).concat(['Now challenge one of the duelists at the tables.'])); } } });
+    }
+    if (pB()) this.done = true;
+  }
+  draw() {
+    if (this.detail) return this.detail.draw();
+    box(ctx, 0, 0, 320, 200);
+    const info = DECK_INFO[this.deck], total = this.items.reduce((s2, [q]) => s2 + q, 0);
+    info.cols.forEach((c, i) => drawManaSym(ctx, c, 8 + i * 8, 7));
+    drawText(ctx, fit(`${info.name} (${total})`, 300 - info.cols.length * 8), 11 + info.cols.length * 8, 6, PAL.frame);
+    drawMini(ctx, fitMini(`${info.set} ${info.kind.toUpperCase()} - ${info.theme.toUpperCase()}`, 300 - info.cols.length * 8), 11 + info.cols.length * 8, 15, PAL.mid);
+    this.items.slice(this.scroll, this.scroll + 17).forEach(([q, n], i) => {
+      const y = 24 + i * 9, idx = this.scroll + i;
+      drawText(ctx, q + 'x', q >= 10 ? 8 : 14, y);
+      const cs = costString(DATA.cards[n].cost), cw = DATA.cards[n].cost ? richWidth(cs) : 0;
+      drawText(ctx, fit(n, 148 - 32 - cw - 4), 32, y);
+      if (cw) drawRich(ctx, cs, 150 - cw, y);
+      if (idx === this.sel) drawText(ctx, '▶', 5, y);
+    });
+    // preview at the card-detail size
+    const cur = this.items[this.sel][1], d = DATA.cards[cur];
+    drawArtPanel(cur, 155, 24);
+    const tl = (d.super.length ? d.super.join(' ') + ' ' : '') + d.types.join(' ') + (d.sub.length ? ' - ' + d.sub.join(' ') : '');
+    textLines(wrapRich(tl, 160 - (d.types.includes('Creature') ? 28 : 0)).slice(0, 2), 156, 145, PAL.mid);
+    if (d.types.includes('Creature')) { const pt = `${d.p}/${d.t}`.replace(/\*/g, 'X'); drawText(ctx, pt, 316 - richWidth(pt), 145); }
+    drawMini(ctx, this.canTake ? (SAVE.deck === this.deck ? 'A:CARD  (YOU HAVE THIS DECK)  B:BACK' : 'A:CARD  START:TAKE THIS DECK  B:BACK') : 'A:CARD  B:BACK', 8, 190, PAL.mid);
+    if (this.confirm) this.confirm.draw();
+  }
+}
+
+// ---------------- CARD DETAIL (full screen) ----------------
+class ArtView {
+  constructor(name) { this.name = name; this.img = null; this.done = false; ArtStore.getFull(name).then(c => this.img = c); }
+  update() { if (Input.p('a') || Input.p('b') || Input.p('select')) { Sound.sfx('back'); this.done = true; } }
+  draw() {
+    ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, 320, 200);
+    const x0 = (320 - FULL_W) / 2;
+    if (this.img) ctx.drawImage(this.img, x0, 2);
+    else { drawText(ctx, 'Pixelizing...', 160 - 39, 90, PAL.white); }
+    drawText(ctx, fit(this.name, 270), 6, 190, PAL.white);
+    drawMini(ctx, 'B: BACK', 314 - miniWidth('B: BACK'), 192, PAL.mid);
+  }
+}
+class CardDetail {
+  constructor(card, actions, G) {
+    this.card = card; this.actions = actions || []; this.G = G; this.done = false; this.scroll = 0; this.menu = false; this.sel = 0; this.art = null;
+    const d = card.def;
+    this.typeLine = (d.super.length ? d.super.join(' ') + ' ' : '') + d.types.join(' ') + (d.sub.length ? ' - ' + d.sub.join(' ') : '');
+    let text = d.oracle || '';
+    if (!text && d.types.includes('Creature')) text = '(No abilities.)';
+    this.lines = wrapRich(text, 304);
+  }
+  update() {
+    if (this.art) { this.art.update(); if (this.art.done) this.art = null; return; }
+    if (this.menu) {
+      this.sel = navUD(this.sel, this.actions.length + 1);
+      if (pA()) { if (this.sel === this.actions.length) this.menu = false; else { this.done = true; this.actions[this.sel].fn(); } }
+      if (pB()) this.menu = false;
+      return;
+    }
+    if (Input.p('select')) { Sound.sfx('select'); this.art = new ArtView(this.card.name); return; }
+    if (Input.p('up')) this.scroll = Math.max(0, this.scroll - 1);
+    if (Input.p('down')) this.scroll = Math.min(Math.max(0, this.lines.length - 7), this.scroll + 1);
+    if (this.actions.length && pA()) { if (this.actions.length === 1) { this.done = true; this.actions[0].fn(); } else { this.menu = true; this.sel = 0; } }
+    else if (pB()) this.done = true;
+  }
+  draw() {
+    if (this.art) return this.art.draw();
+    const c = this.card, d = c.def, G = this.G;
+    const [light, dark] = CARD_COL[cardKeyColor(d)];
+    ctx.fillStyle = dark; ctx.fillRect(0, 0, 320, 200);
+    ctx.fillStyle = light; ctx.fillRect(2, 2, 316, 196);
+    const cs = costString(d.cost), cw = d.cost ? richWidth(cs) : 0;
+    drawText(ctx, fit(c.name, 306 - cw), 5, 4, PAL.ink);
+    if (d.cost) drawRich(ctx, cs, 315 - cw, 4);
+    ctx.fillStyle = PAL.ink; ctx.fillRect(3, 13, ART_W + 2, ART_H + 2);
+    ctx.drawImage(ArtStore.bigOf(c), 4, 14);
+    // right column (x 170..316)
+    const rx = 170, rw = 146;
+    let y = 15;
+    for (const l of wrapRich(this.typeLine, rw).slice(0, 4)) { drawText(ctx, l, rx, y, PAL.ink); y += 8; }
+    y += 3;
+    if (c.zone === 'battlefield' && G) {
+      const bits = [];
+      if (c.tapped) bits.push('TAPPED');
+      if (c.counters) bits.push(`+${c.counters}/+${c.counters} COUNTERS`);
+      if (c.damage) bits.push(`${c.damage} DAMAGE`);
+      if (G.isCreature(c) && c.sick && !G.hasKW(c, 'haste')) bits.push('SUMMONING SICK');
+      const kws = ['flying', 'first strike', 'double strike', 'deathtouch', 'lifelink', 'vigilance', 'trample', 'haste', 'reach', 'unblockable'].filter(k => G.hasKW(c, k) && !(c.im.kw || []).includes(k));
+      if (kws.length) bits.push('GAINS ' + kws.join(', ').toUpperCase());
+      if (c.attachedTo) bits.push('ON ' + c.attachedTo.name.toUpperCase());
+      if (c._linked) bits.push('HOLDS ' + c._linked.name.toUpperCase());
+      if (c.controller !== c.owner) bits.push('BORROWED');
+      for (const b of bits) for (const l of wrapRich(b, rw)) { if (y > 96) break; drawMini(ctx, l, rx, y, dark); y += 7; }
+    }
+    if (d.types.includes('Creature')) {
+      const pt = (c.zone === 'battlefield' && G) ? `${G.power(c)}/${G.toughness(c)}` : `${d.p}/${d.t}`.replace(/\*/g, 'X');
+      const w = pt.length * 6 + 8;
+      box(ctx, 316 - w, 113, w, 16, PAL.paper, PAL.ink);
+      drawText(ctx, pt, 316 - w + 4, 117);
+    }
+    if (this.actions.length && !this.menu) {
+      const lbl = this.actions.length === 1 ? 'A:' + this.actions[0].short : 'A:ACTIONS';
+      ctx.fillStyle = PAL.ink; ctx.fillRect(rx, 101, Math.min(rw, richWidth(lbl) + 6), 10);
+      drawRich(ctx, fit(lbl, rw - 4), rx + 3, 102, PAL.white);
+    }
+    drawMini(ctx, 'SELECT:ART', rx, 123, dark);
+    // text box (7 lines)
+    ctx.fillStyle = PAL.paper; ctx.fillRect(3, 133, 314, 64);
+    this.lines.slice(this.scroll, this.scroll + 7).forEach((l, i) => drawRich(ctx, l, 6, 136 + i * 8));
+    if (this.lines.length > 7) { if (this.scroll > 0) drawText(ctx, '▲', 310, 136); if (this.scroll + 7 < this.lines.length) drawText(ctx, '▼', 310, 186); }
+    if (this.menu) {
+      const items = this.actions.map(a => a.label).concat(['BACK']);
+      const w = Math.min(316, Math.max(...items.map(s => richWidth(s))) + 20), h = items.length * 10 + 8;
+      box(ctx, 320 - w, 200 - h, w, h);
+      items.forEach((s, i) => { drawRich(ctx, s, 320 - w + 13, 200 - h + 5 + i * 10); if (i === this.sel) drawText(ctx, '▶', 320 - w + 5, 200 - h + 5 + i * 10); });
+    }
+  }
+}
+
+// ---------------- DUEL ----------------
+function startDuel(npc) { setScene(new Duel(npc)); }
+const PHASE_NAME = { untap: 'UNTAP', upkeep: 'UPKEEP', draw: 'DRAW', main1: 'MAIN 1', begincombat: 'BEGIN COMBAT', attackers: 'ATTACK', blockers: 'BLOCK', fsdamage: 'FIRST STRIKE', damage: 'DAMAGE', endcombat: 'END COMBAT', main2: 'MAIN 2', end: 'END', cleanup: 'CLEANUP' };
+const LAMPS = [['untap', 'UT'], ['upkeep', 'UK'], ['draw', 'DR'], ['main1', 'M1'], ['begincombat', 'BC'], ['attackers', 'AT'], ['blockers', 'BL'], ['damage', 'DM'], ['main2', 'M2'], ['end', 'EN']];
+const LAMP_OF = { fsdamage: 'damage', endcombat: 'damage', cleanup: 'end' };
+const L = { oppStatus: 0, oppLand: 10, oppRow: 20, sep: 51, myRow: 64, myLand: 95, myStatus: 104, panel: 114, tall: 96, pileX: 213 };
+
+class HumanAgent { constructor(duel) { this.duel = duel; } choose(G, pid, req) { return this.duel.request(G, pid, req); } }
+// ---------------- card window (opponent's plays, your draws): scrollable ----------------
+const CW = { x: 116, w: 182, frameY: 8, viewY: 12, viewH: 180 };
+const TYPE_BANNER = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Land'];
+function cardWinLayout(a, card) {
+  if (a.layout && a.layout.card === card) return a.layout;
+  const d = card.def, iw = CW.w - 14;
+  const typeLine = (d.super.length ? d.super.join(' ') + ' ' : '') + d.types.join(' ') + (d.sub.length ? ' - ' + d.sub.join(' ') : '');
+  const isCre = d.types.includes('Creature');
+  const tl = wrapRich(typeLine, iw - (isCre ? 30 : 0));
+  const text = wrapRich(d.oracle || (isCre ? '(No abilities.)' : ''), iw);
+  const h = 26 + ART_H + 4 + tl.length * 8 + 5 + text.length * 8 + 6;
+  return a.layout = { card, tl, text, h, banner: (TYPE_BANNER.find(t => d.types.includes(t)) || d.types[0] || 'CARD').toUpperCase() };
+}
+function drawCardWindow(a, card, caption) {
+  const lay = cardWinLayout(a, card), d = card.def, [light, dark] = CARD_COL[cardKeyColor(d)];
+  const pop = Math.min(1, a.t / 6), X = CW.x, Wd = CW.w, Y0 = CW.frameY + Math.round((1 - pop) * 30);
+  box(ctx, X, Y0, Wd, SH - Y0 - 1);
+  ctx.save(); ctx.beginPath(); ctx.rect(X + 3, Y0 + 3, Wd - 6, SH - Y0 - 7); ctx.clip();
+  let y = Y0 + 4 - a.scroll;
+  // type banner
+  const bw = richWidth(lay.banner) + 12, bx = X + Wd / 2 - bw / 2;
+  ctx.fillStyle = INK; ctx.fillRect(bx, y + 1, bw, 11); ctx.fillStyle = dark; ctx.fillRect(bx + 1, y + 2, bw - 2, 9); ctx.fillStyle = light; ctx.fillRect(bx + 1, y + 2, bw - 2, 1);
+  drawText(ctx, lay.banner, bx + 6, y + 3, '#ffffff');
+  y += 14;
+  const cs = costString(d.cost), cw = d.cost ? richWidth(cs) : 0;
+  drawText(ctx, fit(card.name, Wd - 16 - cw), X + 7, y);
+  if (d.cost) drawRich(ctx, cs, X + Wd - 7 - cw, y);
+  y += 10;
+  const ax = X + Math.round((Wd - ART_W) / 2) - 1;
+  ctx.fillStyle = INK; ctx.fillRect(ax, y, ART_W + 2, ART_H + 2); ctx.drawImage(ArtStore.bigOf(card), ax + 1, y + 1);
+  y += ART_H + 4;
+  lay.tl.forEach((l, i) => drawRich(ctx, l, X + 7, y + i * 8, '#585068'));
+  if (d.types.includes('Creature')) { const pt = `${d.p}/${d.t}`.replace(/\*/g, 'X'), w = richWidth(pt) + 6; ctx.fillStyle = INK; ctx.fillRect(X + Wd - 7 - w, y - 1, w, 10); ctx.fillStyle = PAL.paper; ctx.fillRect(X + Wd - 6 - w, y, w - 2, 8); drawText(ctx, pt, X + Wd - 4 - w, y); }
+  y += lay.tl.length * 8 + 1;
+  ctx.fillStyle = dark; ctx.fillRect(X + 6, y, Wd - 12, 1);
+  y += 4;
+  lay.text.forEach((l, i) => drawRich(ctx, l, X + 7, y + i * 8));
+  ctx.restore();
+  // caption tab
+  const cwid = richWidth(caption) + 14;
+  box(ctx, X + 6, Y0 - 6, cwid, 13); drawText(ctx, caption, X + 13, Y0 - 3, PAL.frame);
+  const maxS = Math.max(0, lay.h - CW.viewH);
+  if (maxS > 0) {
+    const hint = a.scroll < maxS ? 'DOWN:READ' : 'A:OK';
+    const hw = miniWidth(hint) + 6; ctx.fillStyle = INK; ctx.fillRect(X + Wd - hw - 6, Y0 - 4, hw, 9); drawMini(ctx, hint, X + Wd - hw - 3, Y0 - 2, '#f8f0c0');
+    if (a.scroll < maxS && blinkOn()) drawText(ctx, '▼', X + Wd - 12, SH - 12, PAL.red);
+    if (a.scroll > 0 && blinkOn()) drawText(ctx, '▲', X + Wd - 12, Y0 + 4, PAL.red);
+    // scroll bar
+    const th = Math.max(8, Math.round((SH - Y0 - 14) * CW.viewH / lay.h)), ty = Y0 + 6 + Math.round((SH - Y0 - 14 - th) * a.scroll / maxS);
+    ctx.fillStyle = '#e8d8c0'; ctx.fillRect(X + Wd - 5, Y0 + 6, 1, SH - Y0 - 14); ctx.fillStyle = PAL.frame; ctx.fillRect(X + Wd - 5, ty, 1, th);
+  }
+  if (a.hold && a.t > 16) { /* waiting for A */ }
+  else if (a.t > 16) { const k = 1 - a.t / a.dur; ctx.fillStyle = '#e0a050'; ctx.fillRect(X + 4, SH - 3, Math.round((Wd - 8) * k), 1); }
+}
+
+function fixYou(s) {
+  return s.replace(/\bYOU (goes|loses|casts|plays|discards|attacks|sacrifices|mulligans|draws|pays|surveils|activates|finds|mills|gains|keeps)\b/g, (m, v) => 'YOU ' + (v === 'goes' ? 'go' : v === 'sacrifices' ? 'sacrifice' : v.replace(/s$/, '')));
+}
+
+class Duel {
+  constructor(npc) {
+    this.npc = npc; this.views = []; this.msgs = []; this.pendingSay = null; this.req = null; this.result = null;
+    this.anim = null;       // blocking animation {kind,...,t,dur,res}
+    this.fxs = [];          // non-blocking effects
+    this.lifeFlash = [0, 0];
+    const me = SAVE.deck, them = npc.deck;
+    this.G = new Game(DATA, IMPL,
+      [{ list: DATA.decks[me], color: DECK_INFO[me].col, colors: DECK_INFO[me].cols }, { list: DATA.decks[them], color: DECK_INFO[them].col, colors: DECK_INFO[them].cols }],
+      [new HumanAgent(this), new AI()],
+      {
+        names: ['YOU', npc.name], say: (s) => this.say(fixYou(s)),
+        anim: {
+          draw: (pid, cards) => this.playAnim({ kind: 'draw', pid, n: cards.length, dur: 6 + cards.length * 5 }).then(() => {
+            if (pid === 0 && this.G.turn > 0 && SAVE.opts.drawPopups && !(this.G.over && this.conceded)) return this.playAnim({ kind: 'drew', pid, cards: cards.slice(), idx: 0, dur: 150, scroll: 0 });
+          }),
+          shuffle: (pid) => this.playAnim({ kind: 'shuffle', pid, dur: 34 }),
+          cast: (pid, card, item) => (item && item.v && item.v.morph && pid === 1) ? (Sound.sfx('cast'), Promise.resolve()) : this.castAnim(pid, card),
+          step: (st) => {
+            if (!['cleanup', 'endcombat'].includes(st)) Sound.sfx('phase');
+            // pause on the phases that are easy to miss, so you can tell combat, main 2 and the end step apart
+            const label = { begincombat: 'COMBAT', main2: 'MAIN PHASE 2', end: 'END STEP' }[st];
+            if (label && !(this.G.over && this.conceded)) return this.playAnim({ kind: 'step', label, pid: this.G.active, dur: 34 });
+            return Promise.resolve();
+          },
+          turn: (pid) => { Sound.sfx(pid === 0 ? 'turn' : 'oppturn'); return this.playAnim({ kind: 'turn', pid, dur: 56 }); },
+          suspend: () => { Sound.sfx('suspend'); return Promise.resolve(); },
+          leave: (cards, reason) => { const vis = cards.filter(c => this.posOf(c)); if (!vis.length) return Promise.resolve(); Sound.sfx('die'); return this.playAnim({ kind: 'leave', cards: vis, reason, dur: 40 }); },
+          faceUp: (c) => { this.onFx('blink', { card: c }); return Promise.resolve(); },
+        },
+        fx: (type, d) => this.onFx(type, d),
+      });
+    this.intro = { t: 0 };
+    this.wide = true;
+  }
+  enter() {
+    Sound.music('duel');
+    this.G.start().then(w => this.finish(w)).catch(e => { console.error(e); this.finish(null, true); });
+  }
+  finish(w, err) {
+    this.result = err ? 'error' : (w === 0 ? 'win' : w === 1 ? 'lose' : 'draw');
+    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; SAVE.save(); }
+    Sound.stopMusic(); Sound.sfx(this.result === 'win' ? 'win' : 'lose');
+    this.views = [];
+  }
+  // ---- animations ----
+  playAnim(a) {
+    if (this.G.over && this.conceded) return Promise.resolve();
+    if (a.kind === 'shuffle') Sound.sfx('shuffle');
+    return new Promise(res => { a.t = 0; a.res = res; this.anim = a; });
+  }
+  castAnim(pid, card) {
+    Sound.sfx('cast');
+    this.lastCard = card;
+    if (pid === 1 && SAVE.opts.popups) return this.playAnim({ kind: 'cast', pid, card, dur: 130, scroll: 0 });
+    return Promise.resolve();
+  }
+  onFx(type, d) {
+    if (type === 'damage') { this.fxs.push({ kind: 'float', card: d.card, text: '-' + d.n, col: PAL.red, t: 0, dur: 44 }); this.fxs.push({ kind: 'blink', card: d.card, t: 0, dur: 24 }); if (this.lastHit !== frame) { Sound.sfx('hit'); this.lastHit = frame; } }
+    if (type === 'life') {
+      this.fxs.push({ kind: 'float', pid: d.pid, text: (d.delta > 0 ? '+' : '') + d.delta, col: d.delta > 0 ? PAL.green : PAL.red, t: 0, dur: 50 });
+      this.lifeFlash[d.pid] = 30;
+      if (this.lastLife !== frame) { Sound.sfx(d.delta > 0 ? 'heal' : 'hit'); this.lastLife = frame; }
+    }
+    if (type === 'attack') { for (const c of d.cards) this.fxs.push({ kind: 'lunge', card: c, t: 0, dur: 22 }); Sound.sfx('attack'); }
+  }
+  // ---- messages ----
+  say(s) {
+    this.msgs.push(s); if (this.msgs.length > 200) this.msgs.shift();
+    if (/ dies\.$/.test(s)) Sound.sfx('die'); else if (/ plays /.test(s)) Sound.sfx('land'); else Sound.sfx('text');
+    if (this.G.over && this.conceded) return Promise.resolve();
+    return new Promise(res => { this.pendingSay = { res, t: MSG_FRAMES[SAVE.opts.msgSpeed] }; });
+  }
+  // ---- requests ----
+  request(G, pid, req) {
+    if (G.over) return Promise.resolve(req.type === 'priority' ? { kind: 'pass' } : (req.type === 'yesno' ? true : null));
+    if (req.type === 'priority') {
+      this.activating = false;
+      const acts = req.actions, myTurn = G.active === pid;
+      const top = G.stack[G.stack.length - 1];
+      let stop = false;
+      if (myTurn && (G.step === 'main1' || G.step === 'main2') && !G.stack.length) stop = true;
+      else if (top && top.controller !== pid) stop = acts.length > 0;
+      else if (!top) {
+        if (!myTurn && ['attackers', 'blockers', 'end'].includes(G.step)) stop = acts.length > 0 && SAVE.opts.oppStops;
+        if (myTurn && G.step === 'blockers') stop = acts.length > 0;
+      }
+      if (!stop) return Promise.resolve({ kind: 'pass' });
+    }
+    return new Promise(res => { this.req = req; this.reqRes = res; this.views = []; this.openForRequest(req); });
+  }
+  answer(v) { const r = this.reqRes; this.req = null; this.reqRes = null; this.views = []; r(v); }
+  openForRequest(req) {
+    const G = this.G;
+    switch (req.type) {
+      case 'priority': this.views.push(new MenuView(this)); break;
+      case 'target': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: this.optLabel(o), right: this.optRight(o), obj: o })), {
+        optional: req.optional, cancelable: this.isOwnAction(req), onPick: (o) => this.answer(o.obj), onCancel: () => this.answer(null) })); break;
+      case 'card': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: o.name, right: o.zone === 'battlefield' && G.isCreature(o) ? `${G.power(o)}/${G.toughness(o)}` : '', obj: o, cost: (o.zone === 'hand' || o.zone === 'library') && o.def.cost ? costString(o.def.cost) : '' })), {
+        optional: req.optional, cancelable: !!req.optional, onPick: (o) => this.answer(o.obj), onCancel: () => this.answer(null) })); break;
+      case 'yesno': this.views.push(req.kind === 'mulligan' ? new MulliganView(this, req) : new YesNoView(this, req)); break;
+      case 'choice': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: o, obj: o })), { onPick: (o) => this.answer(o.obj) })); break;
+      case 'color': this.views.push(new ListView(this, req.prompt, ['W', 'U', 'B', 'R', 'G'].map(c => ({ label: `{${c}} ${COLOR_NAME[c].toUpperCase()}`, obj: c })), { onPick: (o) => this.answer(o.obj) })); break;
+      case 'number': this.views.push(new NumberView(this, req)); break;
+      case 'attackers': this.views.push(new AttackView(this, req)); break;
+      case 'blockers': this.views.push(new BlockView(this, req)); break;
+      default: this.answer(null);
+    }
+  }
+  isOwnAction(req) { const c = req.ctx; if (!c || this.G.stack.includes(c)) return false; return c.kind === 'spell' || (c.kind === 'ability' && this.activating); }
+  optLabel(o) { if (o.life !== undefined) return `${o.id === 0 ? 'YOU' : o.name} (player)`; if (o.kind === 'spell') return `Spell: ${o.name}`; return o.name; }
+  optRight(o) {
+    const G = this.G;
+    if (o.life !== undefined) return `${o.life} LIFE`;
+    if (o.kind === 'spell') return o.controller === 0 ? 'YOURS' : 'OPP';
+    if (o.zone === 'graveyard') return 'GRAVE';
+    return (G.isCreature(o) ? `${G.power(o)}/${G.toughness(o)} ` : '') + (o.controller === 0 ? 'YOU' : 'OPP');
+  }
+  // ---- loop ----
+  update() {
+    for (const f of this.fxs) f.t++;
+    this.fxs = this.fxs.filter(f => f.t < f.dur);
+    this.lifeFlash = this.lifeFlash.map(v => Math.max(0, v - 1));
+    if (this.intro) {
+      this.intro.t++;
+      if ((this.intro.t > 24 && (Input.p('a') || Input.p('start'))) || this.intro.t > 200) { Sound.sfx('select'); this.intro = null; }
+      return;
+    }
+    if (this.result) {
+      this.resultT = (this.resultT || 0) + 1;
+      if (this.resultT > 40 && (Input.p('a') || Input.p('start'))) {
+        const npc = this.npc;
+        const pset = setOfDeck(npc.deck), reward = this.result === 'win' ? 2 : 1;
+        if (this.result !== 'error') { SAVE.packs[pset] = (SAVE.packs[pset] || 0) + reward; SAVE.save(); }
+        const rmsg = `You received ${reward} ${SET_INFO[pset].name} booster pack${reward > 1 ? 's' : ''}! ` + (SET_INFO[pset].ready ? 'Open them at the vending machine in that tower\'s library.' : 'They will open once the Time Spiral machine is stocked.');
+        Room.returnMsg = (this.result === 'win' ? [`${npc.name}: Wow, you beat my ${DECK_INFO[npc.deck].name} deck! Nice dueling!`]
+          : this.result === 'lose' ? [`${npc.name}: Ha! Better luck next time. Come challenge me again!`]
+            : this.result === 'error' ? ['Something went wrong in the duel engine. (See the browser console.)'] : [`${npc.name}: A draw! Let's play again sometime.`]).concat(this.result === 'error' ? [] : [rmsg]);
+        setScene(Room);
+      }
+      return;
+    }
+    if (this.anim) {
+      const a = this.anim; a.t += (Input.down.b ? 3 : 1);
+      if (a.kind === 'draw') { const k = Math.floor((a.t - 1) / 5); if (k !== a.lastK && k < a.n && a.t % 5 === 1) { Sound.sfx('draw'); a.lastK = k; } }
+      if (a.kind === 'cast' || a.kind === 'drew') {
+        const card = a.kind === 'cast' ? a.card : a.cards[a.idx];
+        if (a.hold) a.t = Math.min(a.t, a.dur - 1);
+        if (Input.p('select')) { Sound.sfx('select'); this.views.push(new CardDetailView(this, card, [])); this.anim = null; this.pausedAnim = a; return; }
+        const lay = cardWinLayout(a, card), maxS = Math.max(0, lay.h - CW.viewH);
+        if (Input.p('down') || (Input.down.down && frame % 3 === 0)) { if (a.scroll < maxS) { a.scroll = Math.min(maxS, a.scroll + 8); a.hold = true; Sound.sfx('move'); } }
+        if (Input.p('up') || (Input.down.up && frame % 3 === 0)) { if (a.scroll > 0) { a.scroll = Math.max(0, a.scroll - 8); a.hold = true; Sound.sfx('move'); } }
+        if (a.t > 16 && (Input.p('a') || (a.hold && Input.p('b')))) { Sound.sfx('select'); a.hold = false; a.t = a.dur; }
+        if (a.t >= a.dur && a.kind === 'drew' && a.idx < a.cards.length - 1) { a.idx++; a.t = 8; a.scroll = 0; a.hold = false; a.layout = null; Sound.sfx('draw'); return; }
+      }
+      if ((a.kind === 'turn' || a.kind === 'step' || a.kind === 'leave') && a.t > 8 && Input.p('a')) a.t = a.dur;
+      if (a.t >= a.dur) { this.anim = null; a.res(); }
+      return;
+    }
+    if (this.pausedAnim && !this.views.length) { this.anim = this.pausedAnim; this.pausedAnim = null; this.anim.t = Math.max(this.anim.t, 30); this.anim.hold = true; return; }
+    const top = this.views[this.views.length - 1];
+    if (top) { top.update(); return; }
+    if (this.pendingSay) {
+      const ps = this.pendingSay;
+      ps.t -= Input.down.b ? 5 : 1;
+      if (Input.p('a') || ps.t <= 0) { this.pendingSay = null; ps.res(); }
+    }
+  }
+  // ---- layout (320x200: side panel | phase column | battlefield; panel views below) ----
+  rowItems(pid) {
+    const G = this.G;
+    const perms = G.battlefield.filter(c => !G.isLand(c) && !(c.attachedTo && c.attachedTo.zone === 'battlefield' && c.attachedTo !== c) && c.controller === pid);
+    const cre = perms.filter(c => G.isCreature(c)).sort((a, b) => a.id - b.id), oth = perms.filter(c => !G.isCreature(c)).sort((a, b) => a.id - b.id);
+    const Y = BF[pid];
+    const place = (list, y) => {
+      const n = list.length, maxW = BF.w - 4, step = TW + 2, fitN = Math.floor((maxW + 2) / step);
+      const sp = n <= fitN ? step : Math.floor((maxW - TW) / (n - 1));
+      const total = n <= fitN ? n * step - 2 : maxW;
+      const x0 = Math.round(BF.x + 2 + (maxW - total) / 2);
+      return list.map((c, i) => ({ c, x: x0 + i * sp, y }));
+    };
+    return place(cre, Y.cre).concat(place(oth, Y.oth));
+  }
+  posOf(card) {
+    for (const pid of [0, 1]) for (const it of this.rowItems(pid)) if (it.c === card) return it;
+    if (card && card.attachedTo && card.zone === 'battlefield') { const h = this.posOf(card.attachedTo); if (h) { const i = this.attachmentsOf(card.attachedTo).indexOf(card); const b = this.tileBox(card.attachedTo, h.x, h.y); return { c: card, x: b.x, y: b.y + Math.min(i, 1) * 6, strip: true, host: card.attachedTo }; } }
+    return null;
+  }
+  landGroups(pid) {
+    const G = this.G, groups = [];
+    for (const c of G.lands(pid)) {
+      let g = groups.find(g => g.name === c.name);
+      if (!g) { g = { name: c.name, cards: [], sym: c.im.mana || '*' }; /* lands that make no mana (Terramorphic Expanse) get a '*' icon */ groups.push(g); }
+      g.cards.push(c);
+    }
+    const y = BF[pid].land;
+    let x = BF.x + 4;
+    return groups.map(g => { const it = { g, x, y }; x += 10 + miniWidth(`${g.cards.filter(c => !c.tapped).length}/${g.cards.length}`) + 8; return it; });
+  }
+  sideY(pid) { return pid === 1 ? { head: 0, stats: 40 } : { head: 160, stats: 138 }; }
+  pilePos(pid) { const y = this.sideY(pid).stats; return { lib: { x: 3, y: y + 3 }, grave: { x: 28, y: y + 3 }, hand: { x: 53, y: y + 3 } }; }
+  handPos(pid) { return this.pilePos(pid).hand; }
+  // ---- drawing ----
+  attachmentsOf(c) { return this.G.battlefield.filter(a => a.attachedTo === c && a !== c); }
+  // Shandalar-style tile rendered off-screen: attachment name strips, name strip, art crop, P/T badge
+  renderTile(c, W, H) {
+    const G = this.G, cv = this._tileCv || (this._tileCv = document.createElement('canvas'));
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const hidden = c.faceDown && c.controller !== 0;
+    g.fillStyle = c.controller === 0 ? PAL.ink : '#602020'; g.fillRect(0, 0, W, H);
+    let top = 1;
+    const atts = this.attachmentsOf(c);
+    for (const a of atts.slice(0, 2)) { // attached auras/equipment peek out above the host, name visible
+      const [al] = CARD_COL[cardKeyColor(a.def)];
+      g.fillStyle = al; g.fillRect(1, top, W - 2, 6); g.fillStyle = 'rgba(16,16,32,0.25)'; g.fillRect(1, top + 5, W - 2, 1);
+      drawMini(g, fitMini(a.name.toUpperCase(), W - 4), 2, top + 1, a.controller === c.controller ? '#201820' : '#901818');
+      top += 6;
+    }
+    if (atts.length > 2) { const m = '+' + (atts.length - 2); g.fillStyle = INK; g.fillRect(W - miniWidth(m) - 3, top - 6, miniWidth(m) + 2, 6); drawMini(g, m, W - miniWidth(m) - 2, top - 5, '#f8e050'); }
+    const [light] = hidden || c.faceDown ? ['#a8a0b8'] : CARD_COL[cardKeyColor(c.def)];
+    g.fillStyle = light; g.fillRect(1, top, W - 2, 7);
+    drawMini(g, fitMini((hidden ? 'FACE-DOWN' : (c.faceDown ? 'FD ' : '') + c.name).toUpperCase(), W - 4), 2, top + 1, '#201820');
+    const artY = top + 7, artH = Math.max(2, H - artY - 1);
+    if (c.faceDown) { for (let yy = 0; yy < artH; yy++) for (let xx = 0; xx < W - 2; xx++) { g.fillStyle = ((xx >> 2) + (yy >> 2)) % 2 ? '#4a3878' : '#6a58a0'; g.fillRect(1 + xx, artY + yy, 1, 1); } }
+    else g.drawImage(midArt(c), 16, 13 + Math.max(0, top - 1), W - 2, artH, 1, artY, W - 2, artH);
+    if (this.fxs.some(f => f.card === c && f.kind === 'blink' && (f.t >> 2) % 2 === 0)) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(1, 1, W - 2, H - 2); }
+    if (G.isCreature(c) && c.sick && !G.hasKW(c, 'haste') && G.active === c.controller) { g.fillStyle = INK; g.fillRect(W - 8, artY, 7, 7); drawMini(g, 'Z', W - 6, artY + 1, '#f8f8f8'); }
+    const badges = [];
+    const CT = { spore: 'S', javelin: 'J', arrowhead: 'A', mining: 'M', storage: 'ST', time: 'TM', stun: 'SN', oil: 'OIL', flying: 'FLY', page: 'PG', verse: 'V', m1: '-1' };
+    for (const k in c.ctr) if (CT[k] && c.ctr[k] > 0) badges.push(CT[k] + (k === 'm1' ? 'x' + c.ctr[k] : c.ctr[k]));
+    if (c.regen > 0) badges.push('RG');
+    if (c.isToken) badges.push('TKN');
+    badges.slice(0, artH > 14 ? 2 : 1).forEach((b, i) => { const w = miniWidth(b); g.fillStyle = 'rgba(16,16,32,0.85)'; g.fillRect(1, H - 8 - i * 7, w + 2, 7); drawMini(g, b, 2, H - 7 - i * 7, '#f8f0a0'); });
+    let tag, tcol = PAL.ink;
+    if (G.isCreature(c)) { const p = G.power(c), t = G.toughness(c) - c.damage; tag = `${p}/${t}`; tcol = c.damage ? PAL.red : (c.counters || c.mods.some(m => m.p || m.t) ? '#206830' : PAL.ink); }
+    else if (G.isPW(c)) { tag = `L${c.ctr.loyalty || 0}`; tcol = '#7038b0'; }
+    else tag = G.hasSub(c, 'Aura') ? 'AURA' : G.hasSub(c, 'Equipment') ? 'EQUIP' : G.hasSub(c, 'Food') ? 'FOOD' : G.hasSub(c, 'Treasure') ? 'TREAS' : G.isType(c, 'Artifact') ? 'ARTI' : 'ENCH';
+    const w = miniWidth(tag) + 4, strong = G.isCreature(c) || G.isPW(c);
+    g.fillStyle = INK; g.fillRect(W - w - 1, H - 8, w + 1, 8); g.fillStyle = G.isPW(c) ? '#f0e0ff' : G.isCreature(c) ? PAL.paper : '#e8e0f0'; g.fillRect(W - w, H - 7, w - 1, 6);
+    drawMini(g, tag, W - w + 1, H - 7, strong ? tcol : PAL.mid);
+    return cv;
+  }
+  // tile footprint on screen: tapped permanents are turned 90 degrees clockwise (24 wide x 32 tall)
+  tileBox(c, x, y) { return c.tapped ? { x: x + Math.floor((TW - TH * 0.75) / 2), y, w: 24, h: TH } : { x, y, w: TW, h: TH }; }
+  drawPerm(c, x, y, opts = {}) {
+    let dy = 0;
+    for (const f of this.fxs) if (f.card === c && f.kind === 'lunge') dy = Math.round(Math.sin(f.t / f.dur * Math.PI) * 6) * (c.controller === 0 ? -1 : 1);
+    y += dy;
+    const b = this.tileBox(c, x, y);
+    if (opts.border) { ctx.fillStyle = opts.border; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); }
+    if (c.tapped) {
+      const t = this.renderTile(c, TH, 24);
+      ctx.save(); ctx.translate(b.x + 24, b.y); ctx.rotate(Math.PI / 2); ctx.drawImage(t, 0, 0); ctx.restore();
+    } else ctx.drawImage(this.renderTile(c, TW, TH), b.x, b.y);
+    if (opts.border) { ctx.strokeStyle = opts.border; ctx.lineWidth = 1; ctx.strokeRect(b.x - 0.5, b.y - 0.5, b.w + 1, b.h + 1); }
+    x = b.x; y = b.y;
+    const TWs = b.w, THs = b.h;
+    if (this.attackTargets && this.attackTargets.has(c)) { ctx.fillStyle = PAL.red; ctx.fillRect(x + 1, y + 8, 8, 7); drawMini(ctx, '!' , x + 4, y + 9, '#ffffff'); }
+    if (opts.cursor && blinkOn()) { ctx.strokeStyle = '#f8f8f8'; ctx.lineWidth = 1; ctx.strokeRect(x - 1.5, y - 1.5, TWs + 3, THs + 3); ctx.strokeStyle = PAL.ink; ctx.strokeRect(x - 2.5, y - 2.5, TWs + 5, THs + 5); }
+  }
+  drawSide(pid, hl) {
+    const G = this.G, p = G.P(pid), { head, stats } = this.sideY(pid);
+    // header: portrait, name, life
+    box(ctx, 0, head, 80, 40);
+    const id = pid === 0 ? 'player' : this.npc.name, mood = p.life <= 5 ? 'sad' : (G.P(1 - pid).life <= 5 ? 'happy' : 'normal');
+    ctx.fillStyle = INK; ctx.fillRect(2, head + 2, 36, 36);
+    ctx.drawImage(portrait(id, mood), 7, 3, 34, 34, 3, head + 3, 34, 34);
+    drawMini(ctx, fitMini((pid === 0 ? 'YOU' : p.name).toUpperCase(), 37), 41, head + 4, PAL.frame);
+    if (G.active === pid) { ctx.fillStyle = blinkOn() ? '#f8c040' : '#c88820'; ctx.fillRect(41, head + 11, 34, 2); }
+    const flash = this.lifeFlash[pid] && ((this.lifeFlash[pid] >> 2) & 1);
+    drawD20(ctx, 41, head + 17, flash ? '#f8f8f8' : '#d83830', INK);
+    ctx.save(); ctx.scale(2, 2); drawText(ctx, String(p.life), 26, (head + 15) / 2, flash ? PAL.red : PAL.ink); ctx.restore();
+    let px = 41;
+    for (const col in p.pool) for (let i = 0; i < p.pool[col] && px < 74; i++) { drawManaSym(ctx, col, px, head + 31); px += 8; }
+    if (hl.player === pid && blinkOn()) { ctx.strokeStyle = '#f8f8f8'; ctx.strokeRect(0.5, head + 0.5, 79, 39); ctx.strokeStyle = PAL.red; ctx.strokeRect(1.5, head + 1.5, 77, 37); }
+    // stats: library, graveyard, hand
+    box(ctx, 0, stats, 80, 22);
+    const pp = this.pilePos(pid), n = p.library.length;
+    let lx = pp.lib.x;
+    const sh = this.anim && this.anim.kind === 'shuffle' && this.anim.pid === pid;
+    if (sh) lx += Math.round(Math.sin(this.anim.t / 2.2) * 2);
+    if (n) ctx.drawImage(BACK_SMALL(), lx, pp.lib.y); else { ctx.fillStyle = '#d8d0c0'; ctx.fillRect(pp.lib.x, pp.lib.y, 12, 16); }
+    if (sh) ctx.drawImage(BACK_SMALL(), pp.lib.x - Math.round(Math.sin(this.anim.t / 2.2) * 3), pp.lib.y - (this.anim.t % 6 < 3 ? 2 : 0));
+    drawMini(ctx, String(n), pp.lib.x + 13, pp.lib.y + 6, PAL.ink);
+    const top = p.graveyard[p.graveyard.length - 1];
+    ctx.fillStyle = '#504858'; ctx.fillRect(pp.grave.x, pp.grave.y, 12, 16);
+    if (top) ctx.drawImage(ArtStore.thumbOf(top), 4, 0, 16, 24, pp.grave.x, pp.grave.y, 12, 16); else { ctx.fillStyle = '#c8c0b8'; ctx.fillRect(pp.grave.x + 1, pp.grave.y + 1, 10, 14); }
+    drawMini(ctx, String(p.graveyard.length), pp.grave.x + 13, pp.grave.y + 6, PAL.ink);
+    const hn = p.hand.length;
+    for (let i = 0; i < Math.min(3, Math.max(1, hn)); i++) { ctx.fillStyle = INK; ctx.fillRect(pp.hand.x + i * 3, pp.hand.y + 2 - i, 8, 13); ctx.fillStyle = hn ? '#8858b8' : '#d8d0c0'; ctx.fillRect(pp.hand.x + 1 + i * 3, pp.hand.y + 3 - i, 6, 11); }
+    drawMini(ctx, String(hn), pp.hand.x + 16, pp.hand.y + 6, PAL.ink);
+  }
+  drawPreview(card) {
+    box(ctx, 0, 62, 80, 76);
+    if (!card) { drawMini(ctx, 'NO CARD', 24, 96, PAL.mid); return; }
+    ctx.fillStyle = INK; ctx.fillRect(3, 65, 74, 54); ctx.drawImage(midArt(card), 4, 66);
+    drawMini(ctx, fitMini(card.name.toUpperCase(), 72), 4, 122, PAL.ink);
+    const d = card.def, G = this.G;
+    let tl = d.types.join(' ').toUpperCase(), pt = '';
+    if (d.types.includes('Creature')) pt = card.zone === 'battlefield' ? `${G.power(card)}/${G.toughness(card)}` : `${d.p}/${d.t}`.replace(/\*/g, 'X');
+    drawMini(ctx, fitMini(tl, 72 - (pt ? miniWidth(pt) + 4 : 0)), 4, 129, '#6a6080');
+    if (pt) drawMini(ctx, pt, 76 - miniWidth(pt), 129, PAL.ink);
+  }
+  drawPhases() {
+    const G = this.G, x = 80;
+    ctx.fillStyle = '#28283c'; ctx.fillRect(x, 0, 14, 154);
+    ctx.fillStyle = INK; ctx.fillRect(x, 0, 14, 12); const tt = 'T' + G.turn;
+    drawMini(ctx, tt, x + 7 - miniWidth(tt) / 2, 3, '#f8e070');
+    const cur = LAMP_OF[G.step] || G.step, lit = G.active === 0 ? '#58c8f8' : '#f87858';
+    LAMPS.forEach(([k, lab], i) => {
+      const y = 13 + i * 14, on = k === cur;
+      ctx.fillStyle = INK; ctx.fillRect(x + 1, y, 12, 13);
+      ctx.fillStyle = on ? lit : '#404060'; ctx.fillRect(x + 2, y + 1, 10, 11);
+      if (on) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 2, y + 1, 10, 1); }
+      const ic = PHASE_ICON[k]; ctx.fillStyle = on ? INK : '#9098c0';
+      ic.forEach((r, yy) => { for (let k2 = 0; k2 < 7; k2++) if (r[k2] === '#') ctx.fillRect(x + 4 + k2, y + 3 + yy, 1, 1); });
+      if (k === 'main1' || k === 'main2') { ctx.fillStyle = on ? '#ffffff' : '#c8d0f0'; drawMini(ctx, k === 'main1' ? '1' : '2', x + 10, y + 7, on ? '#ffffff' : '#c8d0f0'); }
+    });
+  }
+  drawBoard(hl = {}, top = null) {
+    const G = this.G;
+    // battlefield wallpaper in each player's colour
+    ctx.fillStyle = manaWallpaper(ctx, DECK_INFO[this.npc.deck].cols[0]); ctx.fillRect(BF.x, 0, BF.w, 76);
+    ctx.fillStyle = manaWallpaper(ctx, DECK_INFO[SAVE.deck].cols[0]); ctx.fillRect(BF.x, 78, BF.w, 76);
+    ctx.fillStyle = INK; ctx.fillRect(BF.x, 76, BF.w, 2); ctx.fillStyle = '#f8d870'; ctx.fillRect(BF.x, 76, BF.w, 1);
+    ctx.fillStyle = '#28283c'; ctx.fillRect(0, 0, 80, SH);
+    this.drawSide(1, hl); this.drawSide(0, hl);
+    this.drawPreview(this.previewCard(top, hl));
+    this.drawPhases();
+    for (const pid of [1, 0]) for (const it of this.landGroups(pid)) {
+      const un = it.g.cards.filter(c => !c.tapped).length, s = `${un}/${it.g.cards.length}`;
+      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(it.x - 1, it.y - 1, 11 + miniWidth(s), 9);
+      const sy = String(it.g.sym);
+      if (sy.length === 2 && /^[WUBRG]{2}$/.test(sy)) { drawManaSym(ctx, sy[0], it.x, it.y); ctx.save(); ctx.beginPath(); ctx.rect(it.x + 4, it.y, 4, 8); ctx.clip(); drawManaSym(ctx, sy[1], it.x, it.y); ctx.restore(); }
+      else drawManaSym(ctx, sy, it.x, it.y);
+      drawMini(ctx, s, it.x + 9, it.y + 1, un ? PAL.ink : PAL.mid);
+      if (hl.land === it.g && blinkOn()) { ctx.strokeStyle = PAL.ink; ctx.strokeRect(it.x - 1.5, it.y - 1.5, 11 + miniWidth(s), 10); }
+    }
+    // suspended cards (right end of the land row): icon + time counters
+    for (const pid of [1, 0]) {
+      const sus = G.suspended(pid), y = BF[pid].land;
+      let x = SW - 4;
+      for (const c of sus.slice().reverse()) {
+        const s = String(c.ctr.time || 0); x -= 10 + miniWidth(s) + 4;
+        ctx.fillStyle = '#5838a0'; ctx.fillRect(x - 1, y - 1, 12 + miniWidth(s), 10);
+        ctx.drawImage(ArtStore.thumbOf(c), 0, 0, THUMB, THUMB, x, y, 8, 8);
+        drawMini(ctx, s, x + 10, y + 1, '#f8f0ff');
+        if (hl.obj === c && blinkOn()) { ctx.strokeStyle = PAL.ink; ctx.strokeRect(x - 1.5, y - 1.5, 13 + miniWidth(s), 11); }
+      }
+    }
+    if (G.stack.length) {
+      const s = 'STACK ' + G.stack.length, w = miniWidth(s) + 6;
+      ctx.fillStyle = INK; ctx.fillRect(SW - w - 2, 70, w, 10); ctx.fillStyle = blinkOn() ? '#f8e070' : '#c8a830'; ctx.fillRect(SW - w - 1, 71, w - 2, 8);
+      drawMini(ctx, s, SW - w + 2, 72, PAL.ink);
+    }
+    for (const pid of [1, 0]) for (const it of this.rowItems(pid)) {
+      let border = null;
+      if (G.combat) {
+        if (G.combat.attackers.some(a => a.c === it.c)) border = PAL.red;
+        if (G.combat.attackers.some(a => a.blockers.includes(it.c))) border = '#2860d0';
+      }
+      if (hl.marks && hl.marks.has(it.c)) border = hl.marks.get(it.c);
+      this.drawPerm(it.c, it.x, it.y, { border, cursor: hl.obj === it.c });
+      const bx = this.tileBox(it.c, it.x, it.y);
+      if (hl.set && hl.set.has(it.c) && hl.obj !== it.c) { ctx.fillStyle = '#f8f8f8'; ctx.fillRect(bx.x + bx.w / 2 - 3, bx.y - 3, 6, 2); }
+      // attachments: cursor / target markers on their name strips
+      this.attachmentsOf(it.c).slice(0, 2).forEach((a, i) => {
+        const sy = it.c.tapped ? null : bx.y + 1 + i * 6;
+        const mark = (col) => { if (it.c.tapped) { ctx.fillStyle = col; ctx.fillRect(bx.x - 3 - i * 3, bx.y + 4, 2, bx.h - 8); } else { ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.strokeRect(bx.x + 0.5, sy - 0.5, bx.w - 1, 7); } };
+        if (hl.obj === a && blinkOn()) mark('#f8f8f8');
+        else if (hl.set && hl.set.has(a)) mark(blinkOn() ? '#f8f8f8' : '#f8e050');
+        else if (hl.marks && hl.marks.has(a)) mark(hl.marks.get(a));
+      });
+    }
+    // floating numbers
+    for (const f of this.fxs) if (f.kind === 'float') {
+      let x, y;
+      if (f.card) { const p = this.posOf(f.card); if (!p) continue; x = p.x + TW / 2; y = p.y + 8; }
+      else { x = 58; y = this.sideY(f.pid).head + 16; }
+      y -= Math.round(f.t / 3);
+      const w = richWidth(f.text);
+      ctx.fillStyle = PAL.ink; ctx.fillRect(x - w / 2 - 1, y - 1, w + 2, 9);
+      drawText(ctx, f.text, x - w / 2, y, f.col === PAL.red ? '#ff8070' : '#80f090');
+    }
+  }
+  previewCard(top, hl) {
+    if (top && top.preview) { const c = top.preview(); if (c) return c; }
+    if (hl.obj && hl.obj.def) return hl.obj;
+    if (hl.land) return hl.land.cards[0];
+    const st = this.G.stack[this.G.stack.length - 1];
+    if (st && (st.card || st.source)) return st.card || st.source;
+    return this.lastCard || null;
+  }
+  drawAnim() {
+    const a = this.anim; if (!a) return;
+    if (a.kind === 'draw') {
+      const pp = this.pilePos(a.pid), from = pp.lib, to = pp.hand;
+      for (let k = 0; k < a.n; k++) {
+        const t = (a.t - k * 5) / 10; if (t <= 0 || t >= 1) continue;
+        const x = from.x + (to.x - from.x) * t, y = from.y + (to.y - from.y) * t - Math.sin(t * Math.PI) * 14;
+        ctx.drawImage(BACK_SMALL(), Math.round(x), Math.round(y));
+      }
+    }
+    if (a.kind === 'shuffle') {
+      const name = a.pid === 0 ? 'YOU' : this.G.P(1).name;
+      const s = `${name} ${a.pid === 0 ? 'shuffle' : 'shuffles'} the deck...`;
+      box(ctx, BF.cx - (richWidth(s) + 16) / 2, 66, richWidth(s) + 16, 20);
+      drawText(ctx, s, BF.cx - richWidth(s) / 2, 72);
+    }
+    if (a.kind === 'step') {
+      const t = a.t, k = Math.min(1, t / 5, (a.dur - t) / 5), mine = a.pid === 0;
+      if (k > 0) {
+        const w = richWidth(a.label) + 20, cx = BF.cx, y = 66 + Math.round((1 - k) * 6);
+        ctx.fillStyle = INK; ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, 18); ctx.fillStyle = mine ? '#f8e8c0' : '#e8d0f0'; ctx.fillRect(cx - w / 2, y, w, 16);
+        ctx.fillStyle = mine ? '#c84838' : '#6848a8'; ctx.fillRect(cx - w / 2, y, 4, 16); ctx.fillRect(cx + w / 2 - 4, y, 4, 16);
+        drawText(ctx, a.label, cx - richWidth(a.label) / 2, y + 4, PAL.ink);
+      }
+    }
+    if (a.kind === 'leave') {
+      const t = a.t;
+      for (const c of a.cards) {
+        const p = this.posOf(c); if (!p) continue;
+        const b = p.strip ? { x: p.x, y: p.y, w: TW, h: 7 } : this.tileBox(c, p.x, p.y);
+        if (t < 12) { if ((t >> 1) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(b.x, b.y, b.w, b.h); } }
+        else {
+          const k = Math.min(1, (t - 12) / 20);
+          ctx.fillStyle = `rgba(40,8,16,${0.25 + 0.55 * k})`; ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = '#f8f0e0';
+          for (let i = 0; i < 6; i++) { const sx = b.x + ((i * 7 + 3) % b.w), sy = b.y + Math.round(((i * 5) % b.h) + k * 10 * (1 + i % 3)); if (sy < b.y + b.h + 8) ctx.fillRect(sx, sy, 2, 2); }
+          ctx.strokeStyle = '#f84838'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x + 3, b.y + 3); ctx.lineTo(b.x + b.w - 3, b.y + b.h - 3); ctx.moveTo(b.x + b.w - 3, b.y + 3); ctx.lineTo(b.x + 3, b.y + b.h - 3); ctx.stroke();
+        }
+        const lab = a.reason, lw = miniWidth(lab) + 6, lx = Math.round(b.x + b.w / 2 - lw / 2), ly = c.controller === 0 ? b.y - 9 : b.y + b.h + 1;
+        ctx.fillStyle = INK; ctx.fillRect(lx, ly, lw, 8); ctx.fillStyle = '#c82828'; ctx.fillRect(lx + 1, ly + 1, lw - 2, 6); drawMini(ctx, lab, lx + 3, ly + 1, '#fff8e0');
+      }
+    }
+    if (a.kind === 'turn') {
+      const t = a.t, pop = Math.min(1, t / 6), out = Math.min(1, (a.dur - t) / 6), k = pop * out;
+      const mine = a.pid === 0, txt = mine ? 'YOUR TURN' : `${this.G.P(1).name}'S TURN`;
+      ctx.fillStyle = `rgba(16,12,24,${0.35 * k})`; ctx.fillRect(0, 0, SW, SH);
+      if (k > 0.5) {
+        const cy = 72 + Math.round((1 - pop) * 10), cx = BF.cx;
+        plaque(ctx, cx, cy, txt, mine ? PLAQUE_MINE : PLAQUE_OPP, richWidth(txt) * 2 + 14 <= BF.w - 4 ? 2 : 1);
+        const sub = `TURN ${this.G.turn}`, sw = miniWidth(sub) + 8;
+        ctx.fillStyle = INK; ctx.fillRect(cx - sw / 2, cy + 14, sw, 9); ctx.fillStyle = PAL.paper; ctx.fillRect(cx - sw / 2 + 1, cy + 15, sw - 2, 7);
+        drawMini(ctx, sub, cx - miniWidth(sub) / 2, cy + 16, PAL.ink);
+      }
+    }
+    if (a.kind === 'cast' || a.kind === 'drew') {
+      const card = a.kind === 'cast' ? a.card : a.cards[a.idx];
+      const cap = a.kind === 'cast' ? `${this.G.P(1).name} PLAYS` : `YOU DREW${a.cards.length > 1 ? ` (${a.idx + 1}/${a.cards.length})` : ''}`;
+      drawCardWindow(a, card, cap, a.kind === 'drew' ? `You drew ${card.name}.` : null);
+    }
+  }
+  drawMessages() {
+    panel(L.panel);
+    const lines = [];
+    for (const m of this.msgs.slice(-6)) lines.push(...wrapRich(m, 226));
+    textLines(lines.slice(-5), 7, L.panel + 4);
+    if (this.pendingSay && blinkOn()) drawText(ctx, '▼', 228, 151);
+  }
+  draw() {
+    if (this.intro) return this.drawFaceOff('intro');
+    if (this.result && this.resultT !== undefined && this.resultT > 40) return this.drawFaceOff('result');
+    const top = this.views[this.views.length - 1];
+    this.drawBoard(top && top.highlight && !top.full ? top.highlight() : {}, top);
+    if (top && top.full) { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.fillRect(0, 0, SW, SH); top.draw(); }
+    else {
+      if (top && top.bigPreview) { const c = top.bigPreview(); if (c) this.drawBigPreview(c); }
+      ctx.save(); ctx.translate(80, 40); if (top) top.draw(); else this.drawMessages(); ctx.restore();
+    }
+    this.drawAnim();
+    if (this.result) {
+      const t = { win: 'YOU WIN!', lose: 'YOU LOSE...', draw: 'DRAW', error: 'ENGINE ERROR' }[this.result];
+      plaque(ctx, BF.cx, 76, t, this.result === 'win' ? PLAQUE_WIN : PLAQUE_LOSE, 2);
+    }
+  }
+  // large card preview over the battlefield (used while browsing the hand): same art size as the card detail
+  drawBigPreview(card) {
+    const G = this.G, d = card.def, x0 = BF.x + 2, w = BF.w - 4;
+    box(ctx, x0, 2, w, 132);
+    const ax = x0 + Math.round((w - ART_W - 2) / 2);
+    drawArtPanel(card, ax, 5);
+    if (d.cost) { const cs = costString(d.cost), cw = richWidth(cs); ctx.fillStyle = PAL.paper; ctx.fillRect(ax + ART_W - cw - 2, 6, cw + 3, 9); drawRich(ctx, cs, ax + ART_W - cw, 7); }
+    const tl = (d.super.length ? d.super.join(' ') + ' ' : '') + d.types.join(' ') + (d.sub.length ? ' - ' + d.sub.join(' ') : '');
+    const pt = d.types.includes('Creature') ? `${d.p}/${d.t}`.replace(/\*/g, 'X') : (G.isPW(card) && d.loyalty ? `L${d.loyalty}` : '');
+    drawRich(ctx, fit(tl, w - 16 - (pt ? richWidth(pt) + 6 : 0)), x0 + 6, 125, '#585068');
+    if (pt) drawText(ctx, pt, x0 + w - 6 - richWidth(pt), 125);
+  }
+  drawFaceOff(mode) {
+    const t = mode === 'intro' ? this.intro.t : this.resultT - 40, me = SAVE.deck, them = this.npc.deck;
+    ctx.fillStyle = boardPattern(ctx, 'paper'); ctx.fillRect(0, 0, 320, 200);
+    // diagonal band
+    const band = (off, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, 132 + off); ctx.lineTo(0, 150 - off); ctx.lineTo(320, 62 - off); ctx.lineTo(320, 44 + off); ctx.fill(); };
+    band(-1, INK); band(0, '#c83820'); band(2, '#f08838'); band(5, '#f8c060');
+    const slide = Math.max(0, 1 - t / 14), moodMe = mode === 'result' ? (this.result === 'win' ? 'happy' : this.result === 'lose' ? 'sad' : 'normal') : 'normal';
+    const moodOpp = mode === 'result' ? (this.result === 'lose' ? 'happy' : this.result === 'win' ? 'sad' : 'normal') : 'normal';
+    const ox = 200 + Math.round(slide * 130), px = 24 - Math.round(slide * 130);
+    drawPortrait(ctx, this.npc.name, moodOpp, ox, 8, 2);
+    drawPortrait(ctx, 'player', moodMe, px, 52, 2);
+    // names & decks
+    const nameBox = (x, y, name, deck) => {
+      const info = DECK_INFO[deck], w = Math.max(richWidth(name), miniWidth(info.name)) + 12 + info.cols.length * 8;
+      box(ctx, x, y, w, 24);
+      drawText(ctx, name, x + 6, y + 5, PAL.frame);
+      info.cols.forEach((c, i) => drawManaSym(ctx, c, x + 6 + i * 8, y + 14));
+      drawMini(ctx, info.name, x + 7 + info.cols.length * 8, y + 15, PAL.ink);
+    };
+    if (slide === 0) { nameBox(8, 8, this.npc.name, them); nameBox(132, 124, 'YOU', me); }
+    if (mode === 'intro') {
+      if (t > 14) { const vs = Math.min(1, (t - 14) / 6); if (vs > 0.5) plaque(ctx, 160, 88, 'VS', PLAQUE_WIN, 2); }
+      box(ctx, 0, 160, 320, 40);
+      drawText(ctx, 'DUEL START!', 8, 167, PAL.red);
+      drawRich(ctx, fit(`${DECK_INFO[me].kind === 'theme deck' ? 'Theme' : DECK_INFO[me].kind === 'custom deck' ? 'Custom' : 'Starter'} deck duel vs ${this.npc.name}.`, 300), 8, 180);
+      if (t > 24 && blinkOn()) drawText(ctx, '▼', 306, 190);
+    } else {
+      if (t > 14) {
+        const won = this.result === 'win', lost = this.result === 'lose';
+        if (won || lost) { plaque(ctx, px + 48, 140, won ? 'WIN' : 'LOSE', won ? PLAQUE_WIN : PLAQUE_LOSE, 1); plaque(ctx, ox + 48, 100, won ? 'LOSE' : 'WIN', won ? PLAQUE_LOSE : PLAQUE_WIN, 1); }
+      }
+      box(ctx, 0, 160, 320, 40);
+      const title = { win: 'YOU WIN THE DUEL!', lose: 'YOU LOST THE DUEL...', draw: 'THE DUEL IS A DRAW', error: 'ENGINE ERROR' }[this.result];
+      drawText(ctx, title, 8, 167, this.result === 'win' ? PAL.red : PAL.ink);
+      drawRich(ctx, `Life: YOU ${this.G.P(0).life} - ${this.npc.name} ${this.G.P(1).life}   Turn ${this.G.turn}`, 8, 180);
+      if (blinkOn()) drawText(ctx, '▼', 306, 190);
+    }
+  }
+  actionsFor(card) {
+    if (!this.req || this.req.type !== 'priority') return [];
+    const G = this.G, out = [];
+    for (const a of this.req.actions) {
+      if (a.card !== card) continue;
+      if (a.kind === 'land') out.push({ label: 'PLAY LAND', short: 'PLAY', fn: () => this.answer(a) });
+      if (a.kind === 'cast') {
+        const v = a.v; let label;
+        const cst = () => costString(G.spellCost(0, card, v)) || '{0}';
+        if (v.free) label = 'CAST FREE (OMNISCIENCE)';
+        else if (v.suspend) label = 'SUSPEND';
+        else if (v.morph) label = 'CAST FACE DOWN {3}';
+        else if (v.buyback) label = 'BUYBACK ' + cst();
+        else if (v.altCost) label = 'CAST ALT. COST ' + cst();
+        else if (v.gyCast || v.muldrotha) label = 'CAST FROM GRAVE ' + cst();
+        else if (v.from === 'exile' && v.mode === undefined) label = 'CAST FROM EXILE ' + cst();
+        else if (v.kicked) label = 'CAST KICKED ' + costString(G.spellCost(0, card, v));
+        else if (v.alt === 'sac') label = 'CAST (SAC A CREATURE)';
+        else if (v.alt === 'pay') label = 'CAST (PAY ' + costString(G.spellCost(0, card, v)) + ')';
+        else if (v.flashback) label = 'FLASHBACK ' + costString(G.spellCost(0, card, v));
+        else if (v.mode !== undefined) label = 'MODE: ' + card.im.modes[v.mode].label.toUpperCase();
+        else if (v.from === 'library') label = 'CAST FROM LIBRARY';
+        else label = 'CAST ' + costString(G.spellCost(0, card, v));
+        out.push({ label, short: richWidth(label) > 100 ? 'CAST' : label, fn: () => this.answer(a) });
+      }
+      if (a.kind === 'ability') out.push({ label: a.ab.label, short: 'USE', fn: () => { this.activating = true; this.answer(a); } });
+    }
+    return out;
+  }
+}
+function panel(y) { box(ctx, 0, y, 240, 160 - y); }
+
+// ---------------- duel views ----------------
+class MenuView {
+  constructor(d) { this.d = d; this.sel = 0; this.opts = null; }
+  items() {
+    const G = this.d.G, myTurn = G.active === 0;
+    let pass = 'PASS';
+    if (myTurn && !G.stack.length) pass = G.step === 'main1' ? 'COMBAT' : G.step === 'main2' ? 'END TURN' : 'PASS';
+    if (G.stack.length) pass = 'RESOLVE';
+    return ['HAND', 'FIELD', 'GRAVE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE'];
+  }
+  update() {
+    const d = this.d, n = 8;
+    if (Input.p('left')) { this.sel = (this.sel + n - 1) % n; Sound.sfx('move'); }
+    if (Input.p('right')) { this.sel = (this.sel + 1) % n; Sound.sfx('move'); }
+    if (Input.p('up') || Input.p('down')) { this.sel = (this.sel + 4) % 8; Sound.sfx('move'); }
+    if (Input.p('start')) { Sound.sfx('select'); d.answer({ kind: 'pass' }); return; }
+    if (Input.p('select')) { d.views.push(new HandView(d)); return; }
+    if (pA()) {
+      const it = this.items()[this.sel];
+      if (it === 'HAND') d.views.push(new HandView(d));
+      else if (it === 'FIELD') d.views.push(new FieldView(d));
+      else if (it === 'GRAVE') d.views.push(new GraveView(d));
+      else if (it === 'LOG') d.views.push(new LogView(d));
+      else if (it === 'STACK') d.views.push(new StackView(d));
+      else if (it === 'OPTIONS') { const ov = new OptionsView(() => d.views.pop()); d.views.push({ full: true, update: () => ov.update(), draw: () => ov.draw() }); }
+      else if (it === 'CONCEDE') d.views.push(new ConfirmView(d, 'Concede this duel?', () => { d.conceded = true; d.G.P(0).lost = true; d.G.over = true; d.G.winner = 1; d.answer({ kind: 'pass' }); if (d.pendingSay) { d.pendingSay.res(); d.pendingSay = null; } if (d.anim) { const a = d.anim; d.anim = null; a.res(); } }));
+      else d.answer({ kind: 'pass' });
+    }
+  }
+  draw() {
+    const G = this.d.G;
+    panel(L.panel);
+    let prompt;
+    const top = G.stack[G.stack.length - 1];
+    if (top && top.controller !== 0) prompt = `${G.P(1).name} casts ${top.name}. Respond?`;
+    else if (G.active === 0) prompt = `Your ${PHASE_NAME[G.step]}. What will you do?`;
+    else prompt = `${G.P(1).name}'s ${PHASE_NAME[G.step]}. Act?`;
+    drawText(ctx, fit(prompt, 226), 7, L.panel + 5, PAL.frame);
+    this.items().forEach((s, i) => {
+      const x = 16 + (i % 4) * 56, y = L.panel + 16 + Math.floor(i / 4) * 11;
+      drawText(ctx, s, x, y, s === 'STACK' && !G.stack.length ? PAL.mid : PAL.ink);
+      if (i === this.sel) drawText(ctx, '▶', x - 8, y);
+    });
+    drawMini(ctx, 'START: ' + this.items()[4] + '   SELECT: HAND' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
+  }
+}
+class HandView {
+  bigPreview() { const h = this.list(); return h[this.sel] || null; }
+  constructor(d) { this.d = d; this.sel = 0; this.scroll = 0; }
+  list() { const G = this.d.G, p = G.P(0), l = p.hand.slice(); if (G.controls(0, c => c.im.castFromTop) && p.library.length) l.push(p.library[0]); return l; }
+  preview() { return this.list()[this.sel]; }
+  update() {
+    const d = this.d, hand = this.list();
+    if (!hand.length) { if (pB() || pA()) d.views.pop(); return; }
+    this.sel = navUD(this.sel, hand.length);
+    if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + 6) this.scroll = this.sel - 5;
+    if (pA()) { const c = hand[this.sel]; d.views.push(new CardDetailView(d, c, d.actionsFor(c))); }
+    else if (pB()) d.views.pop();
+  }
+  draw() {
+    const d = this.d, G = d.G, hand = this.list(), y0 = L.tall;
+    panel(y0);
+    drawText(ctx, `YOUR HAND (${G.P(0).hand.length})`, 7, y0 + 4, PAL.frame);
+    if (hand.length) { const pos = `${this.sel + 1}/${hand.length}`; drawMini(ctx, pos, 233 - miniWidth(pos), y0 + 5, PAL.mid); }
+    if (!hand.length) { drawText(ctx, 'No cards.', 15, y0 + 14); return; }
+    hand.slice(this.scroll, this.scroll + 6).forEach((c, i) => {
+      const y = y0 + 13 + i * 8, idx = this.scroll + i;
+      const playable = d.actionsFor(c).length > 0;
+      const cs = costString(c.def.cost), cw = c.def.cost ? richWidth(cs) : 0;
+      const tcol = CARD_COL[cardKeyColor(c.def)][1];
+      ctx.fillStyle = tcol; ctx.fillRect(15, y + 1, 3, 6);
+      const tag = G.isCreature(c) ? `${c.def.p}/${c.def.t}`.replace(/\*/g, 'X') : c.def.types[c.def.types.length - 1].toUpperCase().slice(0, 5);
+      drawText(ctx, fit((c.zone === 'library' ? '[TOP] ' : '') + c.name, 150 - cw), 21, y, playable ? PAL.ink : PAL.mid);
+      drawMini(ctx, tag, 178 - miniWidth(tag), y + 1, PAL.mid);
+      if (c.def.cost) drawRich(ctx, cs, 233 - cw, y);
+      if (idx === this.sel) drawText(ctx, '▶', 7, y);
+    });
+    if (this.scroll > 0) drawText(ctx, '▲', 226, y0 + 13);
+    if (this.scroll + 6 < hand.length) drawText(ctx, '▼', 226, y0 + 53);
+  }
+}
+class CardDetailView {
+  constructor(d, card, actions) { this.d = d; this.full = true; this.inner = new CardDetail(card, actions, d.G); }
+  update() { this.inner.update(); if (this.inner.done && this.d.views[this.d.views.length - 1] === this) this.d.views.pop(); }
+  draw() { this.inner.draw(); }
+}
+class FieldView {
+  constructor(d) { this.d = d; this.row = 3; this.col = 0; }
+  rows() {
+    const d = this.d, by = (pid, y) => [].concat(...d.rowItems(pid).filter(x => x.y === y).map(x => [{ c: x.c }].concat(d.attachmentsOf(x.c).map(a => ({ c: a })))));
+    return [d.landGroups(1).map(x => ({ land: x.g })), by(1, BF[1].oth), by(1, BF[1].cre), by(0, BF[0].cre), by(0, BF[0].oth), d.landGroups(0).map(x => ({ land: x.g }))];
+  }
+  cur() { const r = this.rows()[this.row]; return r && r[Math.min(this.col, r.length - 1)]; }
+  update() {
+    const d = this.d, rows = this.rows();
+    const N = rows.length;
+    const move = (dir) => { let r = this.row; for (let i = 0; i < N; i++) { r = (r + dir + N) % N; if (rows[r].length) { this.row = r; this.col = Math.min(this.col, rows[r].length - 1); Sound.sfx('move'); return; } } };
+    if (!rows[this.row].length) move(1);
+    if (Input.p('up')) move(-1);
+    if (Input.p('down')) move(1);
+    const r = rows[this.row];
+    if (r.length) {
+      if (Input.p('left')) { this.col = (this.col + r.length - 1) % r.length; Sound.sfx('move'); }
+      if (Input.p('right')) { this.col = (this.col + 1) % r.length; Sound.sfx('move'); }
+    }
+    if (pA()) {
+      const it = this.cur(); if (!it) return;
+      let card = it.c, actions = [];
+      if (it.land) { const cs = it.land.cards; card = cs.find(c => !c.tapped) || cs[0]; for (const c of cs) { actions = d.actionsFor(c); if (actions.length) { card = c; break; } } }
+      else actions = d.actionsFor(card);
+      if (card.faceDown && card.controller === 1) { Sound.sfx('bump'); return; }
+      d.views.push(new CardDetailView(d, card, actions));
+    } else if (pB()) d.views.pop();
+  }
+  highlight() { const it = this.cur(); if (!it) return {}; return it.land ? { land: it.land } : { obj: it.c }; }
+  draw() {
+    const G = this.d.G, y0 = L.panel;
+    panel(y0);
+    const it = this.cur();
+    if (!it) { drawText(ctx, 'Nothing on the field.', 7, y0 + 5); return; }
+    let c = it.c;
+    if (it.land) { const g = it.land; drawText(ctx, `${g.name} x${g.cards.length}  (${g.cards.filter(c => !c.tapped).length} untapped)`, 7, y0 + 5); c = g.cards[0]; }
+    else if (c.faceDown && c.controller === 1) { drawText(ctx, 'Face-down creature  2/2  (OPP)', 7, y0 + 5); textLines(wrapRich('A morph: its controller can turn it face up for its morph cost.', 226), 7, y0 + 14); drawMini(ctx, 'B: BACK', 7, 152, PAL.mid); return; }
+    else drawText(ctx, fit((c.faceDown ? '(face down) ' : '') + c.name + (G.isCreature(c) ? `  ${G.power(c)}/${G.toughness(c)}` : '') + (c.controller === 1 ? '  (OPP)' : '') + (c.attachedTo ? '  on ' + c.attachedTo.name : ''), 226), 7, y0 + 5);
+    textLines(wrapRich(c.def.oracle || '', 226).slice(0, 3), 7, y0 + 14);
+    drawMini(ctx, 'A: DETAILS / USE   B: BACK', 7, 152, PAL.mid);
+  }
+}
+class GraveView {
+  constructor(d) { this.d = d; this.full = true; this.pid = 0; this.sel = 0; this.scroll = 0; this.exile = false; }
+  list() { const p = this.d.G.P(this.pid); return this.exile ? p.exile : p.graveyard; }
+  update() {
+    const d = this.d, l = this.list();
+    if (Input.p('left') || Input.p('right')) { this.pid ^= 1; this.sel = 0; this.scroll = 0; Sound.sfx('move'); }
+    if (Input.p('select')) { this.exile = !this.exile; this.sel = 0; this.scroll = 0; Sound.sfx('move'); }
+    if (l.length) {
+      this.sel = navUD(this.sel, l.length);
+      if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + 18) this.scroll = this.sel - 17;
+      if (pA()) { const c = l[this.sel]; d.views.push(new CardDetailView(d, c, this.pid === 0 ? d.actionsFor(c) : [])); return; }
+    }
+    if (pB()) d.views.pop();
+  }
+  draw() {
+    const G = this.d.G, l = this.list();
+    box(ctx, 0, 0, 320, 200);
+    drawText(ctx, `${this.pid === 0 ? 'YOUR' : G.P(1).name + "'S"} ${this.exile ? 'EXILE' : 'GRAVEYARD'} (${l.length})`, 7, 6, PAL.frame);
+    l.slice(this.scroll, this.scroll + 18).forEach((c, i) => {
+      const y = 18 + i * 9;
+      drawText(ctx, fit(c.name, 132), 15, y, this.d.actionsFor(c).length ? PAL.green : PAL.ink);
+      if (this.scroll + i === this.sel) drawText(ctx, '▶', 7, y);
+    });
+    if (l[this.sel]) { drawArtPanel(l[this.sel], 155, 18); textLines(wrapRich(l[this.sel].def.types.join(' '), 160).slice(0, 2), 156, 139, PAL.mid); }
+    drawMini(ctx, '<>: OTHER PLAYER   SELECT: EXILE   B: BACK', 7, 190, PAL.mid);
+  }
+}
+class StackView {
+  constructor(d) { this.d = d; this.full = true; this.sel = 0; }
+  items() { return this.d.G.stack.slice().reverse(); }
+  update() {
+    const l = this.items();
+    if (l.length) { this.sel = navUD(this.sel, l.length); if (pA()) { const it = l[this.sel]; const card = it.card || it.source; if (card) this.d.views.push(new CardDetailView(this.d, card, [])); return; } }
+    if (pB()) this.d.views.pop();
+  }
+  draw() {
+    const G = this.d.G, l = this.items();
+    box(ctx, 0, 0, 320, 200);
+    drawText(ctx, `THE STACK (${l.length})  - top resolves first`, 7, 6, PAL.frame);
+    if (!l.length) drawText(ctx, 'The stack is empty.', 15, 20);
+    l.slice(0, 9).forEach((it, i) => {
+      const y = 18 + i * 19;
+      const who = it.controller === 0 ? 'YOU' : G.P(1).name;
+      drawText(ctx, fit((it.kind === 'ability' ? 'Ability: ' : '') + it.name, 132), 15, y, it.controller === 0 ? PAL.ink : PAL.red);
+      const tg = (it.targets || []).filter(Boolean).map(t => t.o.name).join(', ');
+      drawMini(ctx, fitMini(`${who}${it.text ? ' - ' + it.text : ''}${tg ? ' -> ' + tg : ''}`.toUpperCase(), 134), 15, y + 9, PAL.mid);
+      if (i === this.sel) drawText(ctx, '▶', 7, y);
+    });
+    const it = l[this.sel], card = it && (it.card || it.source);
+    if (card) drawArtPanel(card, 155, 18);
+    drawMini(ctx, 'A: READ CARD   B: BACK', 7, 190, PAL.mid);
+  }
+}
+class LogView {
+  constructor(d) { this.d = d; this.full = true; this.lines = []; for (const m of d.G.logLines.slice(-150)) this.lines.push(...wrapRich(fixYou(m), 310)); this.scroll = Math.max(0, this.lines.length - 22); }
+  update() {
+    const max = Math.max(0, this.lines.length - 22);
+    if (Input.p('up')) this.scroll = Math.max(0, this.scroll - 1);
+    if (Input.p('down')) this.scroll = Math.min(max, this.scroll + 1);
+    if (Input.p('left')) this.scroll = Math.max(0, this.scroll - 16);
+    if (Input.p('right')) this.scroll = Math.min(max, this.scroll + 16);
+    if (pB() || pA()) this.d.views.pop();
+  }
+  draw() {
+    ctx.fillStyle = PAL.paper; ctx.fillRect(0, 0, 320, 200);
+    this.lines.slice(this.scroll, this.scroll + 22).forEach((l, i) => drawRich(ctx, l, 5, 2 + i * 9, l.startsWith('--') ? PAL.frame : PAL.ink));
+  }
+}
+class ListView {
+  constructor(d, prompt, items, opts = {}) { this.d = d; this.prompt = prompt; this.items = items; this.opts = opts; this.sel = 0; this.scroll = 0; }
+  nvis() { return wrapRich(this.prompt, 226).length > 1 ? 4 : 5; }
+  update() {
+    this.sel = navUD(this.sel, this.items.length);
+    const nv = this.nvis();
+    if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + nv) this.scroll = this.sel - nv + 1;
+    if (pA()) this.opts.onPick(this.items[this.sel]);
+    else if (Input.p('b') && (this.opts.cancelable || this.opts.optional) && this.opts.onCancel) { Sound.sfx('back'); this.opts.onCancel(); }
+    else if (Input.p('select')) {
+      const o = this.items[this.sel].obj; const card = o && (o.def ? o : (o.card ? o.card : null));
+      if (card) this.d.views.push(new CardDetailView(this.d, card, []));
+    }
+  }
+  highlight() {
+    const o = this.items[this.sel] && this.items[this.sel].obj;
+    if (!o) return {};
+    if (o.life !== undefined) return { player: o.id };
+    return { obj: o, set: new Set(this.items.map(i => i.obj)) };
+  }
+  draw() {
+    const y0 = L.tall; panel(y0);
+    const pl = wrapRich(this.prompt, 226).slice(0, 2);
+    textLines(pl, 7, y0 + 4, PAL.frame);
+    const yi = y0 + 5 + pl.length * 8;
+    this.items.slice(this.scroll, this.scroll + this.nvis()).forEach((it, i) => {
+      const y = yi + i * 8;
+      const cw = it.cost ? richWidth(it.cost) : (it.right ? miniWidth(it.right) + 4 : 0);
+      drawRich(ctx, fit(it.label, 218 - cw), 15, y);
+      if (it.cost) drawRich(ctx, it.cost, 233 - cw, y);
+      else if (it.right) drawMini(ctx, it.right, 233 - miniWidth(it.right), y + 1, it.right.endsWith('OPP') ? PAL.red : PAL.mid);
+      if (this.scroll + i === this.sel) drawText(ctx, '▶', 7, y);
+    });
+    const hint = (this.opts.optional ? 'B: SKIP   ' : (this.opts.cancelable ? 'B: CANCEL   ' : '')) + 'SELECT: CARD INFO';
+    drawMini(ctx, hint, 233 - miniWidth(hint), 152, PAL.mid);
+  }
+}
+class YesNoView {
+  constructor(d, req) { this.d = d; this.req = req; this.sel = 0; }
+  update() {
+    if (Input.p('up') || Input.p('down') || Input.p('left') || Input.p('right')) { this.sel ^= 1; Sound.sfx('move'); }
+    if (pA()) this.d.answer(this.sel === 0);
+    else if (Input.p('select') && this.req.card) this.d.views.push(new CardDetailView(this.d, this.req.card, []));
+  }
+  draw() {
+    panel(L.panel);
+    textLines(wrapRich(this.req.prompt, 226).slice(0, 3), 7, L.panel + 5);
+    ['YES', 'NO'].forEach((s, i) => { drawText(ctx, s, 60 + i * 80, 142); if (i === this.sel) drawText(ctx, '▶', 52 + i * 80, 142); });
+    if (this.req.card) drawMini(ctx, 'SELECT: CARD INFO', 233 - miniWidth('SELECT: CARD INFO'), 152, PAL.mid);
+  }
+}
+class ConfirmView {
+  constructor(d, prompt, onYes) { this.d = d; this.prompt = prompt; this.onYes = onYes; this.sel = 1; }
+  update() {
+    if (Input.p('left') || Input.p('right') || Input.p('up') || Input.p('down')) { this.sel ^= 1; Sound.sfx('move'); }
+    if (pA()) { this.d.views.pop(); if (this.sel === 0) this.onYes(); }
+    else if (pB()) this.d.views.pop();
+  }
+  draw() {
+    panel(L.panel); textLines(wrapRich(this.prompt, 226), 7, L.panel + 5);
+    ['YES', 'NO'].forEach((s, i) => { drawText(ctx, s, 60 + i * 80, 142); if (i === this.sel) drawText(ctx, '▶', 52 + i * 80, 142); });
+  }
+}
+class NumberView {
+  constructor(d, req) { this.d = d; this.req = req; this.v = req.max; }
+  update() {
+    if (Input.p('up') || Input.p('right')) { this.v = Math.min(this.req.max, this.v + 1); Sound.sfx('move'); }
+    if (Input.p('down') || Input.p('left')) { this.v = Math.max(this.req.min, this.v - 1); Sound.sfx('move'); }
+    if (pA()) this.d.answer(this.v);
+  }
+  draw() {
+    panel(L.panel);
+    drawText(ctx, this.req.prompt + (this.req.card ? ' for ' + this.req.card.name : ''), 7, L.panel + 5);
+    drawText(ctx, `< X = ${this.v} >`, 120 - 33, L.panel + 20);
+    drawMini(ctx, `MAX ${this.req.max}   A: OK`, 7, 152, PAL.mid);
+  }
+}
+class MulliganView {
+  constructor(d, req) { this.d = d; this.req = req; this.sel = 0; this.full = true; this.cur = 0; }
+  update() {
+    const n = this.d.G.P(0).hand.length;
+    if (Input.p('up')) { this.cur = (this.cur + n - 1) % n; Sound.sfx('move'); }
+    if (Input.p('down')) { this.cur = (this.cur + 1) % n; Sound.sfx('move'); }
+    if (Input.p('left') || Input.p('right')) { this.sel ^= 1; Sound.sfx('move'); }
+    if (pA()) this.d.answer(this.sel === 0);
+    else if (Input.p('select')) this.d.views.push(new CardDetailView(this.d, this.d.G.P(0).hand[this.cur], []));
+  }
+  draw() {
+    const G = this.d.G, hand = G.P(0).hand;
+    box(ctx, 0, 0, 320, 200);
+    drawText(ctx, 'OPENING HAND', 7, 6, PAL.frame);
+    if (this.req.mulls) drawMini(ctx, `MULLIGANS: ${this.req.mulls} (PUT ${this.req.mulls} ON THE BOTTOM IF YOU KEEP)`, 7, 15, PAL.mid);
+    hand.forEach((c, i) => {
+      const y = 24 + i * 12;
+      ctx.drawImage(ArtStore.thumbOf(c), 0, 0, THUMB, THUMB, 14, y - 1, 9, 9);
+      const cs = costString(c.def.cost), cw = c.def.cost ? richWidth(cs) : 0;
+      drawText(ctx, fit(c.name, 118 - cw), 27, y, i === this.cur ? PAL.frame : PAL.ink);
+      if (c.def.cost) drawRich(ctx, cs, 148 - cw, y);
+      if (i === this.cur) drawText(ctx, '•', 6, y, PAL.mid);
+    });
+    const c = hand[this.cur];
+    if (c) { drawArtPanel(c, 155, 24); textLines(wrapRich(c.def.types.join(' ') + (c.def.types.includes('Creature') ? `  ${c.def.p}/${c.def.t}` : ''), 160).slice(0, 2), 156, 145, PAL.mid); }
+    ['KEEP', 'MULLIGAN'].forEach((s, i) => { drawText(ctx, s, 40 + i * 80, 172); if (i === this.sel) drawText(ctx, '▶', 32 + i * 80, 172); });
+    drawMini(ctx, 'UP/DOWN: BROWSE  SELECT: CARD INFO  <>: CHOOSE  A: OK', 7, 190, PAL.mid);
+  }
+}
+class AttackView {
+  constructor(d, req) { this.d = d; this.req = req; this.sel = 0; this.chosen = new Map(); this.pws = (req.planeswalkers || []).slice(); }
+  list() { return this.d.rowItems(0).map(x => x.c).filter(c => this.req.candidates.includes(c)); }
+  targetName(t) { return t ? `${t.name} (L${t.ctr.loyalty || 0})` : this.d.npc.name; }
+  update() {
+    const l = this.list(), c = l[this.sel];
+    if (Input.p('left') || Input.p('up')) { this.sel = (this.sel + l.length - 1) % l.length; Sound.sfx('move'); }
+    if (Input.p('right') || Input.p('down')) { this.sel = (this.sel + 1) % l.length; Sound.sfx('move'); }
+    if (pA() && c) {
+      // A cycles: not attacking -> player -> each planeswalker -> not attacking
+      const opts = [undefined, null].concat(this.pws), cur = this.chosen.has(c) ? this.chosen.get(c) : undefined;
+      const nxt = opts[(opts.indexOf(cur) + 1) % opts.length];
+      if (nxt === undefined) this.chosen.delete(c); else this.chosen.set(c, nxt);
+    }
+    if (Input.p('select') && c) this.d.views.push(new CardDetailView(this.d, c, []));
+    if (Input.p('start')) { Sound.sfx('select'); this.d.attackTargets = null; this.d.answer([...this.chosen].map(([a, t]) => t ? [a, t] : a)); }
+    if (pB()) { if (this.chosen.size) this.chosen.clear(); else { this.d.attackTargets = null; this.d.answer([]); } }
+    this.d.attackTargets = new Set([...this.chosen.values()].filter(Boolean));
+  }
+  highlight() { const marks = new Map(); for (const c of this.chosen.keys()) marks.set(c, PAL.red); return { obj: this.list()[this.sel], marks }; }
+  draw() {
+    const G = this.d.G, y0 = L.panel;
+    panel(y0);
+    drawText(ctx, 'DECLARE ATTACKERS', 7, y0 + 5, PAL.frame);
+    const c = this.list()[this.sel];
+    if (c) {
+      drawText(ctx, fit(`${c.name} ${G.power(c)}/${G.toughness(c)}`, 226), 7, y0 + 14);
+      const on = this.chosen.has(c);
+      drawText(ctx, fit(on ? '-> ATTACKING ' + this.targetName(this.chosen.get(c)) : '-> not attacking', 226), 7, y0 + 23, on ? PAL.red : PAL.mid);
+    }
+    const pw = [...this.chosen.keys()].reduce((s, x) => s + G.power(x), 0);
+    drawText(ctx, `${this.chosen.size} attacker(s), ${pw} power`, 7, y0 + 32);
+    drawMini(ctx, this.pws.length ? 'A: CHOOSE TARGET  START: ATTACK  B: NONE' : 'A: TOGGLE  START: ATTACK  B: NONE  SELECT: INFO', 7, 152, PAL.mid);
+  }
+}
+class BlockView {
+  constructor(d, req) { this.d = d; this.req = req; this.sel = 0; this.blocks = new Map(); this.picking = null; this.warn = 0; }
+  list() { return this.d.rowItems(0).map(x => x.c).filter(c => this.req.candidates.includes(c)); }
+  pairs() { const out = []; for (const [b, as] of this.blocks) for (const a of as) out.push([b, a]); return out; }
+  menaceProblem() { const G = this.d.G; for (const a of this.req.attackers) { if (!G.hasKW(a, 'menace')) continue; const n = this.pairs().filter(p => p[1] === a).length; if (n === 1) return a; } return null; }
+  update() {
+    const G = this.d.G, l = this.list();
+    if (this.warn > 0) this.warn--;
+    if (this.picking) {
+      const opts = this.picking.opts, b = this.picking.b, max = G.maxBlocks(b);
+      this.picking.sel = navUD(this.picking.sel, opts.length);
+      if (pA()) {
+        const o = opts[this.picking.sel];
+        if (!o) { this.blocks.delete(b); this.picking = null; return; }
+        let cur = this.blocks.get(b) || [];
+        if (cur.includes(o)) cur = cur.filter(x => x !== o);
+        else if (max > 1) { cur = cur.concat([o]).slice(-max); }
+        else cur = [o];
+        if (cur.length) this.blocks.set(b, cur); else this.blocks.delete(b);
+        if (max <= 1 || cur.length >= max) this.picking = null;
+      } else if (pB()) this.picking = null;
+      return;
+    }
+    if (Input.p('left') || Input.p('up')) { this.sel = (this.sel + l.length - 1) % l.length; Sound.sfx('move'); }
+    if (Input.p('right') || Input.p('down')) { this.sel = (this.sel + 1) % l.length; Sound.sfx('move'); }
+    if (pA()) { const b = l[this.sel]; const opts = this.req.attackers.filter(a => G.canBlockThis(b, a)); if (opts.length) this.picking = { b, opts: opts.concat([null]), sel: 0 }; }
+    if (Input.p('select')) this.d.views.push(new CardDetailView(this.d, l[this.sel], []));
+    if (Input.p('start')) {
+      if (this.menaceProblem()) { Sound.sfx('bump'); this.warn = 90; return; }
+      Sound.sfx('select'); this.d.answer(this.pairs());
+    }
+    if (pB()) this.blocks.clear();
+  }
+  highlight() {
+    const marks = new Map(); for (const [b] of this.blocks) marks.set(b, '#2860d0');
+    if (this.picking) { const a = this.picking.opts[this.picking.sel]; return { obj: a || this.picking.b, marks }; }
+    return { obj: this.list()[this.sel], marks };
+  }
+  draw() {
+    const G = this.d.G;
+    if (this.picking) {
+      const y0 = L.tall; panel(y0);
+      const b = this.picking.b, max = G.maxBlocks(b), cur = this.blocks.get(b) || [];
+      drawText(ctx, fit(`${b.name} blocks${max > 1 ? ` (up to ${max})` : ''}:`, 226), 7, y0 + 4, PAL.frame);
+      this.picking.opts.slice(0, 6).forEach((a, i) => {
+        const y = y0 + 13 + i * 8;
+        drawText(ctx, a ? fit(`${cur.includes(a) ? '✓ ' : ''}${a.name} ${G.power(a)}/${G.toughness(a)}${G.hasKW(a, 'menace') ? ' (MENACE)' : ''}`, 210) : '(no block)', 15, y);
+        if (i === this.picking.sel) drawText(ctx, '▶', 7, y);
+      });
+      return;
+    }
+    const y0 = L.panel; panel(y0);
+    const inc = this.req.attackers.reduce((s2, a) => s2 + G.power(a), 0);
+    drawText(ctx, `DECLARE BLOCKERS  (${inc} damage incoming)`, 7, y0 + 5, PAL.frame);
+    const b = this.list()[this.sel];
+    if (b) { drawText(ctx, fit(`${b.name} ${G.power(b)}/${G.toughness(b)}`, 226), 7, y0 + 14); const t = this.blocks.get(b); drawText(ctx, fit(t ? `-> blocks ${t.map(x => x.name).join(' + ')}` : '-> not blocking', 226), 7, y0 + 23, t ? '#2860d0' : PAL.mid); }
+    if (this.warn) drawText(ctx, fit(`MENACE: ${this.menaceProblem() ? this.menaceProblem().name : ''} needs 2+ blockers!`, 226), 7, y0 + 34, PAL.red);
+    else { drawText(ctx, `${this.blocks.size} blocker(s)`, 7, y0 + 31); drawMini(ctx, 'A: ASSIGN   START: DONE   B: CLEAR   SELECT: INFO', 7, 152, PAL.mid); }
+  }
+}
+
+// ---------------- boot ----------------
+function boot() {
+  DATA = window.CARD_DATA;
+  SAVE.load();
+  registerAllCustom();
+  if (SAVE.deck && !DATA.decks[SAVE.deck]) SAVE.deck = null;
+  if (SAVE.deck && grantPrecon(SAVE.deck)) SAVE.save();
+  Sound.sfxOn = SAVE.opts.sfx; Sound.musicOn = SAVE.opts.music;
+  ArtStore.init(DATA, SAVE.opts.art, SAVE.opts.artSat);
+  Input.init();
+  const fitScreen = () => {
+    const touch = window.matchMedia('(pointer:coarse)').matches;
+    const s = Math.max(1, Math.floor(Math.min((innerWidth - 16) / SW, (innerHeight - (touch ? 180 : 16)) / SH)));
+    canvas.style.width = SW * s + 'px'; canvas.style.height = SH * s + 'px';
+  };
+  addEventListener('resize', fitScreen); fitScreen();
+  setScene(Title);
+  const loop = () => {
+    frame++;
+    ctx.imageSmoothingEnabled = false;
+    try {
+      scene.update();
+      ctx = screenCtx; scene.draw();
+    } catch (e) { ctx = screenCtx; console.error(e); }
+    Input.endFrame();
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+window.addEventListener('load', boot);
