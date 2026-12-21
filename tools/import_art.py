@@ -1,6 +1,12 @@
 """Card art importer: fills game/art/src/ with each card's art crop, so the game only has to pixelize it.
 
-    python tools/import_art.py                          download whatever is missing from Scryfall
+    python tools/import_art.py                          import from the usual places (below), then download what's missing
+
+Usual places, checked automatically (both inside the workshop folder, both ignored by git):
+    art_cache/                                  the cache folder made by the old add_art.py
+    Foundations Card Club (with art).html       an old build with embedded art (any "* (with art).html")
+
+Other sources:
     python tools/import_art.py --from "<folder>"        copy an old art_cache folder (from add_art.py)
     python tools/import_art.py --from "<file>.html"     extract the art embedded in an old "(with art)" HTML
     python tools/import_art.py --from ... --no-download import only, don't download the rest
@@ -87,6 +93,10 @@ def download_missing(cards):
 def main():
     args = sys.argv[1:]
     sources = [args[i + 1] for i, a in enumerate(args) if a == '--from' and i + 1 < len(args)]
+    # the usual places inside the workshop folder
+    default_cache = os.path.join(ROOT, 'art_cache')
+    if os.path.isdir(default_cache): sources.append(default_cache)
+    sources += [os.path.join(ROOT, f) for f in sorted(os.listdir(ROOT)) if f.lower().endswith('(with art).html')]
     if '-h' in args or '--help' in args: print(__doc__); return
     cards = load_cards()
     os.makedirs(DEST, exist_ok=True)

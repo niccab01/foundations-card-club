@@ -8,6 +8,7 @@ game/
 /art/
 /game/art/
 art_cache/
+* (with art).html
 /portraits/
 /game/portraits/
 tools/portraits/out/

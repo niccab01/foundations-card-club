@@ -25,14 +25,19 @@ python tools/package.py
 
 Then run `game/Foundations Card Club.exe`. On first launch it downloads each card's art from Scryfall and pixelizes it
 into `game/art/` (a few minutes, once). Press B to skip; the rest loads as you play.
-**Card art importer** (optional; fills `game/art/src/` before or instead of the in-game download):
+**Card art importer** (optional; fills `game/art/src/` before or instead of the in-game download).
+Put either or both of these inside the workshop folder (git ignores them):
+
+- `art_cache/`: the cache folder made by the old `add_art.py`
+- `Foundations Card Club (with art).html`: an old build with the art embedded
+
+Then run:
 
 ```
-python tools/import_art.py --from "path/to/art_cache"                      # old add_art.py cache folder
-python tools/import_art.py --from "path/to/Foundations Card Club (with art).html"   # art embedded in an old build
-python tools/import_art.py                                                 # download whatever is still missing
+python tools/import_art.py
 ```
 
+It imports from those two automatically, then downloads whatever is still missing. Other locations: `--from "<folder or .html>"`.
 Imports never overwrite existing files; add `--no-download` to only import. Then start the game: it pixelizes the new art.
 
 **After changing code or data:**
