@@ -39,6 +39,7 @@ async def main():
             print(name, 'scene', await pg.evaluate("scene.constructor.name"))
             if i == 0: await shot('4_duel_start')
             await pg.evaluate("if(scene.G){scene.G.agents[0]=new AI();}0")
+            await key('KeyZ'); await pg.wait_for_timeout(200); await key('KeyZ')
             await pg.wait_for_timeout(6000)
             print('  turn', await pg.evaluate("scene.G?scene.G.turn:-1"), 'errors so far', len(errs))
             if i == 0: await shot('5_duel_mid')

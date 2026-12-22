@@ -20,7 +20,7 @@ def write(path, text):
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(text)
 
-FILES = ['platform', 'engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg', 'cards_mir',
+FILES = ['platform', 'engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg', 'cards_mir', 'cards_vis',
          'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'ui', 'world', 'world2', 'world_mir', 'ui_decks']
 
 def page():

@@ -59,6 +59,8 @@ class AI {
       case 'choice': return this.choice(G, pid, req);
       case 'number': {
         if (req.kind === 'bandDamage') return this.bandDamage(G, pid, req);
+        if (req.kind === 'abilityX' && req.card && req.card.name === 'Crypt Rats') return this.cryptX(G, pid, req.card, req.max);
+        if (req.kind === 'remedyN') return req.max;
         if (req.kind === 'divide' && req.target) { const need = G.isCreature(req.target) ? Math.max(1, G.toughness(req.target) - req.target.damage) : (req.target.ctr.loyalty || 1); return Math.max(req.min, Math.min(req.max, need)); }
         if (req.card && req.card.name === 'Molder') { const ts = G.perms(G.opp(pid)).filter(x => (G.isType(x, 'Artifact') || G.isType(x, 'Enchantment')) && G.cmc(x) <= req.max); const t = bestBy(ts, x => value(G, x)); return t ? G.cmc(t) : 0; }
         return req.max;
@@ -689,6 +691,7 @@ class AI {
   // ---------------- misc choices ----------------
   yesno(G, pid, req) {
     const me = G.P(pid);
+    { const r = this.yesnoVIS(G, pid, req); if (r !== undefined) return r; }
     switch (req.kind) {
       case 'mulligan': { const n = me.hand.filter(c => G.isLand(c)).length; return req.mulls >= 1 || (n >= 2 && n <= 5); }
       case 'surveil': {
@@ -719,6 +722,7 @@ class AI {
   }
   card(G, pid, req) {
     if (req.kind === 'bandLead' || req.kind === 'bandMember') return this.bandPick(G, pid, req);
+    { const r = this.cardVIS(G, pid, req); if (r !== undefined) return r; }
     const me = G.P(pid), opts = req.options;
     const lands = G.lands(pid).length;
     const worst = () => {
@@ -830,4 +834,118 @@ AI.prototype.bandPick = function (G, pid, req) {
   const lead = req.band[0];
   return bestBy(opts.filter(o => goodPair(lead, o)), o => lethalNeeded(G, o)) || null;
 };
+
+// ---- Visions / Weatherlight ----
+AI.prototype.cryptX = function (G, pid, rats, max) {
+  // the X that kills the most enemy value without killing me or more of my own value
+  const opp = G.opp(pid); let best = 0, bestScore = 0;
+  for (let x = 1; x <= max; x++) {
+    if (G.P(pid).life <= x) break;
+    const dead = (l) => l.filter(c => !G.proFrom(c, rats) && lethalNeeded(G, c) <= x).reduce((t, c) => t + value(G, c), 0);
+    const sc = dead(G.creatures(opp)) - dead(G.creatures(pid).filter(c => c !== rats)) + (G.P(opp).life <= x ? 100 : 0) + x * 0.3;
+    if (sc > bestScore) { bestScore = sc; best = x; }
+  }
+  return best;
+};
+AI.prototype.yesnoVIS = function (G, pid, req) {
+  const me = G.P(pid), c = req.card;
+  switch (req.kind) {
+    case 'cumUpkeep': {
+      if (req.life) return me.life - req.life >= 8 && req.n <= 3;
+      if (req.m1) return G.toughness(c) - req.m1 >= 3;
+      const tot = Object.values(req.cost || {}).reduce((t, v) => t + v, 0);
+      return tot <= Math.max(2, Math.floor(G.lands(pid).length / 2));
+    }
+    case 'coral': return !G.isLand(req.card) || G.lands(G.opp(pid)).length >= 5;
+    case 'ophidian': return true;
+    case 'bullElephant': return G.lands(pid).length >= 5;
+    case 'sentinel': return true;
+    case 'etherBottom': return true;
+  }
+  return undefined;
+};
+AI.prototype.cardVIS = function (G, pid, req) {
+  const opts = req.options || [];
+  switch (req.kind) {
+    case 'arrange': { // own library: best card first; an opponent's: worst first
+      const mine = req.owner === pid, score = (c) => (G.isLand(c) ? (G.lands(pid).length < 5 ? 6 : 1) : Math.min(8, G.cmc(c) + 2));
+      return bestBy(opts, c => mine ? score(c) : -score(c));
+    }
+    case 'impulse': { const needLand = G.lands(pid).length < 4 && !G.P(pid).hand.some(x => G.isLand(x)); return bestBy(opts, c => needLand ? (G.isLand(c) ? 10 : 0) : (G.isLand(c) ? 0 : G.cmc(c) + (G.isCreature(c) ? 1 : 0))); }
+    case 'coercion': case 'sealedFate': return bestBy(opts.filter(c => !G.isLand(c)).concat(opts.filter(c => G.isLand(c))), c => G.isLand(c) ? 0 : G.cmc(c) + (G.isCreature(c) ? 1 : 0));
+    case 'returnLand': return bestBy(opts, c => (c.tapped ? 1 : 0));
+    case 'horrorDiscard': return bestBy(opts, c => -G.cmc(c));
+    case 'vandal': return bestBy(opts, c => G.cmc(c));
+    case 'bounceOwn': return bestBy(opts, c => (c.flags.wasCast && G.cmc(c) <= 2 ? 5 : 0) - value(G, c)); // cheap ETB creatures first, else the least valuable
+  }
+  return undefined;
+};
+{
+  const prevAbility = AI.prototype.abilityMIR;
+  AI.prototype.abilityMIR = function (G, pid, a, k) {
+    const r0 = prevAbility.call(this, G, pid, a, k); if (r0 !== undefined) return r0;
+    const ab = a.ab, c = a.card, opp = k.opp;
+    switch (ab.ai) {
+      case 'never': case 'saveaura': case 'tribute': return 0;
+      case 'healer': return 0;
+      case 'attackpump': { if (!k.myTurn || !G.combat || k.step !== 'blockers') return 0; return G.combat.attackers.some(e => e.blockers.length && G.toughness(e.c) + 1 > Math.max(...e.blockers.map(b => G.power(b))) && G.toughness(e.c) <= Math.max(...e.blockers.map(b => G.power(b)))) ? 30 : (G.combat.attackers.some(e => !e.blockers.length) ? 8 : 0); }
+      case 'noblock': return k.myTurn && (k.step === 'main1' || k.step === 'begincombat') && G.creatures(opp).some(x => !x.tapped && value(G, x) >= 3) && G.creatures(pid).some(x => G.canAttack(x)) ? 20 : 0;
+      case 'fog1': { if (k.myTurn || !G.combat || k.step !== 'blockers') return 0; const t = bestBy(G.combat.attackers.filter(e => !e.blockers.length).map(e => e.c), x => G.power(x)); return t && G.power(t) >= 4 ? 30 : 0; }
+      case 'magmaadd': return k.oppEnd && k.spare >= 4 ? 6 : 0;
+      case 'magmafire': { const n = G.ctrOf(c, 'pressure'); if (n >= G.P(opp).life) return 200; const t = bestBy(G.creatures(opp).filter(x => lethalNeeded(G, x) <= n), x => value(G, x)); return t && value(G, t) >= 4 && (k.main || k.oppEnd) ? 30 : 0; }
+      case 'necrosavant': return G.creatures(pid).some(x => value(G, x) <= 3 && x.name !== 'Necrosavant') ? 30 : 0;
+      case 'shoreline': { const t = bestBy(G.creatures(opp), x => value(G, x)); return t && value(G, t) >= 6 && k.oppEnd ? 25 : 0; }
+      case 'caterpillar': return k.oppEnd && G.creatures(opp).some(x => G.hasKW(x, 'flying')) === false && G.P(opp).life <= 6 ? 10 : 0;
+      case 'toughpump': return 0;
+      case 'untapself': return 0;
+      case 'soothsayer': return k.myTurn && G.combat && k.step === 'blockers' && G.combat.attackers.length >= 3 ? 25 : 0;
+      case 'artkill': { const t = bestBy(G.perms(opp).filter(x => G.isType(x, 'Artifact') && G.cmc(x) < G.toughness(c) - c.damage), x => value(G, x) + G.cmc(x)); return t && (k.main || k.oppEnd) ? 25 : 0; }
+      case 'cryptrats': { if (!(k.main || k.oppEnd)) return 0; let mx = 0; while (mx < 20 && G.planPayment(pid, { g: 0, B: mx + 1 })) mx++; const x = this.cryptX(G, pid, c, mx); return x > 0 ? 30 : 0; }
+      case 'combattrick': return k.myTurn && G.combat && k.step === 'blockers' && G.combat.attackers.some(e => e.blockers.length) ? 25 : 0;
+      case 'behemoth': return 0;
+      case 'mindstone': return k.oppEnd && G.lands(pid).length >= 6 ? 8 : 0;
+      case 'necratog': return k.myTurn && G.combat && k.step === 'blockers' && G.isAttacking(c) ? 20 : 0;
+      case 'strands': return k.main && G.P(pid).life > 6 && G.lands(pid).filter(l => G.hasSub(l, 'Swamp')).length >= 4 && G.P(pid).graveyard.some(x => G.isCreature(x) && G.cmc(x) >= 4) ? 30 : 0;
+      case 'biskelion': { if (!(k.main || k.oppEnd)) return 0; const t = bestBy(G.creatures(opp).filter(x => lethalNeeded(G, x) <= 1 && !x.dt), x => value(G, x)); return t && value(G, t) >= 2 && G.toughness(c) > 1 ? 25 : 0; }
+      case 'illusionist': { if (k.myTurn || !G.combat || k.step !== 'blockers') return 0; const t = bestBy(G.combat.attackers.filter(e => !e.blockers.length).map(e => e.c), x => G.power(x)); return t && G.power(t) >= 3 ? 30 : 0; }
+      case 'sling': return 0;
+      case 'kukemssa': return 0;
+    }
+    return undefined;
+  };
+  const prevSpell = AI.prototype.spellMIR;
+  AI.prototype.spellMIR = function (G, pid, a, k) {
+    const r0 = prevSpell.call(this, G, pid, a, k); if (r0 !== undefined) return r0;
+    const c = a.card, v = a.v, ai = c.im.ai || {}, kind = ai.kind, opp = k.opp;
+    const myV = G.creatures(pid).reduce((t, x) => t + value(G, x), 0), thV = G.creatures(opp).reduce((t, x) => t + value(G, x), 0);
+    switch (kind) {
+      case 'blinding': return k.myTurn && k.step === 'main1' && G.creatures(opp).filter(x => !x.tapped && !G.isColor(x, 'W')).length >= 1 && G.creatures(pid).filter(x => G.canAttack(x)).length >= 2 ? 30 : 0;
+      case 'meek': { if (!k.main) return 0; const big = (p) => G.creatures(p).filter(x => G.power(x) >= 4).reduce((t, x) => t + value(G, x), 0); return big(opp) - big(pid) >= 5 ? 50 : 0; }
+      case 'twister': { if (!k.main || !v.x) return 0; const dead = (p) => G.creatures(p).filter(x => lethalNeeded(G, x) <= v.x).reduce((t, x) => t + value(G, x), 0); const d = dead(opp) - dead(pid); return d >= 5 ? 40 + d : 0; }
+      case 'thunderbolt': { if (v.mode === 0) return G.P(opp).life <= 3 ? 500 : (k.oppEnd && G.P(opp).life <= 8 ? 10 : 0); const t = bestBy(G.creatures(opp).filter(x => G.hasKW(x, 'flying') && lethalNeeded(G, x) <= 4), x => value(G, x)); return t && (k.main || k.oppEnd) && value(G, t) >= 3 ? 40 + value(G, t) : 0; }
+      case 'naturalorder': { if (!k.main) return 0; const big = bestBy(G.P(pid).library.filter(x => G.isCreature(x) && G.isColor(x, 'G')), x => G.cmc(x)); const fod = bestBy(G.creatures(pid).filter(x => G.isColor(x, 'G')), x => -value(G, x)); return big && fod && G.cmc(big) >= 5 && value(G, fod) <= 3 ? 45 : 0; }
+      case 'crypt': return k.main && v.x >= 2 && G.P(pid).life > v.x + 6 && G.P(pid).hand.length <= 2 ? 25 + v.x : 0;
+      case 'sealedfate': return k.oppEnd && v.x >= 2 ? 12 : 0;
+      case 'rockslide': { if (!G.combat || k.step !== 'blockers' || !v.x) return 0; const t = bestBy(G.creatures(opp).filter(x => (G.isAttacking(x) || G.isBlocking(x)) && !G.hasKW(x, 'flying') && lethalNeeded(G, x) <= v.x), x => value(G, x)); return t && value(G, t) >= 3 ? 40 + value(G, t) : 0; }
+      case 'songofblood': return k.myTurn && k.step === 'main1' && G.creatures(pid).filter(x => G.canAttack(x)).length >= 3 ? 20 : 0;
+      case 'firestorm': { if (!v.x || !(k.main || k.oppEnd)) return 0; if (G.P(opp).life <= v.x) return 400; const kills = G.creatures(opp).filter(x => lethalNeeded(G, x) <= v.x).sort((x, y) => value(G, y) - value(G, x)).slice(0, v.x); return kills.length >= v.x && v.x >= 1 && kills.reduce((t, x) => t + value(G, x), 0) >= 4 * v.x ? 40 : 0; }
+      case 'buried': return 0;
+      case 'remedy': return 0;
+      case 'charm': return this.charmScore(G, pid, a, k);
+      case 'auraSteal': { if (!k.main) return 0; const t = bestBy(G.creatures(opp), x => value(G, x)); return t && value(G, t) >= 5 ? 45 + value(G, t) : 0; }
+    }
+    return undefined;
+  };
+  AI.prototype.charmScore = function (G, pid, a, k) {
+    const c = a.card, m = a.v.mode, opp = k.opp, n = c.name;
+    const killWith = (dmg) => bestBy(G.creatures(opp).filter(x => lethalNeeded(G, x) <= dmg && !G.hexproofFrom(x, pid)), x => value(G, x));
+    if (n === 'Chaos Charm') { if (m === 0) return G.creatures(opp).some(x => G.hasSub(x, 'Wall') && value(G, x) >= 2) && k.main ? 30 : 0; if (m === 1) { const t = killWith(1); return t && value(G, t) >= 2 && (k.main || k.oppEnd) ? 30 + value(G, t) : 0; } return 0; }
+    if (n === 'Hope Charm') { if (m === 2) return G.perms(opp).some(x => G.hasSub(x, 'Aura') && x.attachedTo && x.attachedTo.controller === opp) && k.main ? 25 : 0; if (m === 1) return k.oppEnd && G.P(pid).life <= 5 ? 10 : 0; return 0; }
+    if (n === 'Funeral Charm') { if (m === 0) return k.main && G.P(opp).hand.length >= 1 && G.P(opp).hand.length <= 2 ? 20 : 0; if (m === 2) return k.myTurn && k.step === 'main1' && G.lands(opp).some(l => G.hasSub(l, 'Swamp')) && G.creatures(pid).some(x => G.canAttack(x) && G.power(x) >= 3) ? 20 : 0; return 0; }
+    if (n === 'Emerald Charm') { if (m === 1) return G.perms(opp).some(x => G.isType(x, 'Enchantment') && !G.hasSub(x, 'Aura')) && k.main ? 25 : 0; return 0; }
+    if (n === 'Hearth Charm') { if (m === 0) { const t = bestBy(G.creatures(opp).filter(x => G.isType(x, 'Artifact')), x => value(G, x)); return t && k.main ? 30 : 0; } if (m === 1) return k.myTurn && G.combat && k.step === 'blockers' && G.combat.attackers.filter(e => !e.blockers.length).length >= 2 ? 20 : 0; return 0; }
+    if (n === 'Vision Charm') return 0;
+    return 0;
+  };
+}
 if (typeof module !== 'undefined') module.exports = { AI, value };

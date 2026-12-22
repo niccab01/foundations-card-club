@@ -91,6 +91,9 @@ node test/unit_mir.js      # Mirage card unit tests
 node test/unit_banding.js  # banding rules
 node test/sim_new.js burningsky,junglejam,nightterrors,ridelikethewind   # Mirage deck duels
 python test/mirage_tower.py   # Mirage tower rooms, duelists, boosters (after build.py --test)
+node test/unit_vis.js      # Visions/Weatherlight card unit tests
+node test/sim_new.js legionofglory,savagestompdown,unnaturalforces,wildeyedfrenzy,airforces,deadandalive,fieryfury,gatecrasher
+python test/mirage_upper.py   # Mirage tower 2F/3F stairs, rooms, duelists, boosters
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/
 ```
@@ -132,6 +135,16 @@ a library with Mirage books and boosters. Deck lists come from Forge's precons; 
 mtg.wtf's copies of the MTGO lists. New engine rules: phasing (with auras phasing along), next-upkeep delayed triggers,
 coin flips, spells-only damage reduction, "can't be the target of" restrictions, black-only X costs, additional life costs.
 Simplified for now: Kaervek's Torch doesn't tax spells that target it.
+
+**Mirage tower 2F and 3F (2026-12-22):** the tower is complete. 2F VISIONS (IMANI, KOFI, ZURI, GRIX: Legion of Glory,
+Savage Stompdown, Unnatural Forces, Wild-Eyed Frenzy) and 3F WEATHERLIGHT (SKYE, MORDA, EMBER, ROOK: Air Forces, Dead and
+Alive, Fiery Fury, Gatecrasher), each with a hall, a dueling court and a library with books and boosters. All eight MTGO
+theme deck lists were checked card for card against mtg.wtf. 129 new cards (src/cards_vis.js). New engine rules:
+cumulative upkeep (mana, life or -1/-1 counters, Heart of Bogardan's eruption), discard-X costs (Firestorm), sacrifice/exile
+alternative costs (Fireblast, Spinning Darkness), "lethal damage from one source" (Ogre Enforcer), per-turn land type
+changes, non-tapping mana (Wall of Roots), "becomes unblocked" triggers (Ophidian, Coral Fighters, Goblin Vandal), Talruum
+Piper's lure, regenerate-and-steal (Debt of Loyalty). Simplified: Circling Vultures can't be discarded at instant speed;
+Vision Charm's land mode changes one basic type to another for the turn. Fixed: Mirage duelists now reward Mirage boosters.
 
 **Banding (2026-12-22), after CR 702.22:** attacking bands (one or more creatures with banding plus up to one without,
 same target, asked right after attackers are declared); blocking one member blocks the whole band (702.22h); an attacker

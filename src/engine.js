@@ -123,6 +123,7 @@ class Game {
   isPW(c) { return this.isType(c, 'Planeswalker'); }
   hasSub(c, s) {
     const ov = this.override(c);
+    if (c.flags && c.flags.turn_landType && c.zone === 'battlefield' && ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'].includes(s)) return s === c.flags.turn_landType;
     if (ov === 'citizen') return s === 'Citizen';
     if (ov === 'land' || ov === 'facedown') return false;
     if (c.def.sub.includes(s) || (c.flags.animated && c.flags.animated.sub && (c.flags.animated.sub.includes(s) || c.flags.animated.sub.includes('*')))) return true;
@@ -186,6 +187,7 @@ class Game {
   toughness(c) { return this.rawPT(c).t; }
   hasKW(c, k) {
     if (k === 'flying' && c.flags && c.flags.turn_noFly) return false;
+    if (k === 'first strike' && c.flags && c.flags.turn_noFS) return false;
     if (this.blanked(c)) { for (const m of c.mods) if (m.kw && m.kw.includes(k)) return true; return this.staticMods(c).kw.has(k); }
     if ((c.im.kw || []).includes(k)) return true;
     if (c.flags.addKW && c.flags.addKW.includes(k)) return true;
@@ -308,7 +310,7 @@ class Game {
         continue;
       }
       if (this.isLand(c)) {
-        col = c.im.mana; pri = col === 'C' ? 0 : (col && col.length === 2 ? 2 : 1);
+        col = c.flags.turn_landType ? BASIC_COLOR[c.flags.turn_landType] : c.im.mana; pri = col === 'C' ? 0 : (col && col.length === 2 ? 2 : 1);
         if (c.im.mining && !(c.ctr.mining > 0)) col = null;
         if (col === 'any') pri = 4;
       } else if (c.im.mana && !(this.isCreature(c) && c.sick && !this.hasKW(c, 'haste'))) {
@@ -355,6 +357,7 @@ class Game {
       if (s.pool) { const pl = this.P(s.pid).pool; pl[s.pool] = Math.max(0, (pl[s.pool] || 0) - 1); continue; }
       const c = s.c;
       if (s.storage) { if (!storageDone.has(c)) { storageDone.add(c); c.ctr.storage = 0; } continue; }
+      if (c.im.onMana) { await c.im.onMana(this, c); continue; }
       c.tapped = true;
       if (c.im.sacOnMana && c.zone === 'battlefield') { await this.sacrifice(c); continue; }
       if (c.im.mining) { c.ctr.mining = Math.max(0, (c.ctr.mining || 0) - 1); if (!c.ctr.mining) { await this.sacrifice(c); await this.msg(`${c.name} is sacrificed (no mining counters).`); } }
@@ -385,7 +388,7 @@ class Game {
     if (v.alt === 'pay') cost = this.addCost(cost, card.im.altPay);
     if (v.altCost) cost = { ...card.im.altCost.cost };
     if (v.tempFb) cost = { ...(card.def.cost || { g: 0 }) }, delete cost.X;
-    if (v.x) { if (card.im.xColor) cost[card.im.xColor] = (cost[card.im.xColor] || 0) + v.x; else cost.g += v.x; }
+    if (v.x && !card.im.chooseX) { if (card.im.xColor) cost[card.im.xColor] = (cost[card.im.xColor] || 0) + v.x; else cost.g += v.x; }
     let red = 0;
     for (const s of this.perms(pid)) if (s.im.reduce && !this.blanked(s)) red += s.im.reduce(this, s, card);
     if (card.im.selfReduce) red += card.im.selfReduce(this, pid, card, v);
@@ -615,6 +618,7 @@ class Game {
     c.tapped = true; c.damage = 0; c.dt = false;
     if (this.combat) { for (const a of this.combat.attackers) a.blockers = a.blockers.filter(b => b !== c); this.combat.attackers = this.combat.attackers.filter(a => a.c !== c); }
     await this.msg(`${c.name} regenerates.`);
+    if (c.flags.turn_debtTo !== undefined && c.controller !== c.flags.turn_debtTo) { await this.gainControl(c, c.flags.turn_debtTo); await this.msg(`${c.name} now serves ${this.P(c.controller).name} (Debt of Loyalty).`); }
   }
   async destroy(c, opts = {}) {
     if (c.zone !== 'battlefield') return;
@@ -779,7 +783,7 @@ class Game {
       let moved = 0;
       while (target.redirect.length && n > 0) {
         const r = target.redirect.shift();
-        if (r && r.zone === 'battlefield' && this.isCreature(r)) { moved++; n--; await this.damage(source, r, 1, opts); }
+        if (r && ((r.zone === 'battlefield' && this.isCreature(r)) || r.life !== undefined)) { moved++; n--; await this.damage(source, r, 1, opts); }
       }
     }
     // prevention shields
@@ -803,7 +807,7 @@ class Game {
     else if (this.isPW(target) && !this.isCreature(target)) {
       this.removeCtr(target, 'loyalty', n); this.fx('damage', { card: target, n });
     } else {
-      target.damage += n;
+      target.damage += n; target.dmgBy = target.dmgBy || {}; target.dmgBy[source.id] = (target.dmgBy[source.id] || 0) + n;
       this.fx('damage', { card: target, n });
       if (isCreatureSrc && this.hasKW(source, 'deathtouch')) target.dt = true;
       if (this.isPW(target)) this.removeCtr(target, 'loyalty', n);
@@ -899,7 +903,8 @@ class Game {
         if (this.isCreature(c)) {
           const t = this.toughness(c);
           if (t <= 0) { toGy.add(c); continue; }
-          if ((c.damage >= t || (c.dt && c.damage > 0)) && !this.hasKW(c, 'indestructible')) toDestroy.add(c);
+          const lethalHit = c.im.singleSourceLethal && !this.blanked(c) ? Object.values(c.dmgBy || {}).some(d => d >= t) : c.damage >= t;
+          if ((lethalHit || (c.dt && c.damage > 0)) && !this.hasKW(c, 'indestructible')) toDestroy.add(c);
         }
         if (this.isPW(c) && !this.isCreature(c) && (c.ctr.loyalty || 0) <= 0) toGy.add(c);
         if (this.hasSub(c, 'Equipment') && c.attachedTo && (c.attachedTo.zone !== 'battlefield' || !this.isCreature(c.attachedTo) || c.attachedTo.controller !== c.controller)) c.attachedTo = null;
@@ -990,6 +995,7 @@ class Game {
     const im = card.im;
     if (v.morph) return [];
     if (v.mode !== undefined && im.modes) return im.modes[v.mode].targets || [];
+    if (im.slotsFor) return im.slotsFor(this, v);
     if (this.hasSub(card, 'Aura')) return [im.auraTarget || { prompt: 'Enchant which creature?', kind: 'creature' }];
     return im.targets || [];
   }
@@ -1091,6 +1097,10 @@ class Game {
       v.x = await this.ask(pid, { type: 'number', prompt: 'Choose X', min: 0, max, card });
       v.x = Math.max(0, Math.min(max, v.x | 0));
     }
+    if (card.im.chooseX && !v.free) { // X that isn't mana (Firestorm: the number of cards discarded)
+      const max = Math.max(0, card.im.chooseX(this, pid, card) | 0);
+      v.x = Math.max(0, Math.min(max, (await this.ask(pid, { type: 'number', prompt: card.im.chooseXPrompt || 'Choose X', min: 0, max, card })) | 0));
+    }
     const slots = this.spellSlots(card, v);
     const item = { kind: 'spell', id: this.nextId++, card, controller: pid, name: card.name, slots, v, x: v.x || 0, kicked: !!v.kicked, buyback: !!v.buyback, fromHand: v.from === 'hand', inMain: this.active === pid && (this.step === 'main1' || this.step === 'main2') };
     const targets = await this.chooseTargets(slots, pid, item);
@@ -1103,12 +1113,14 @@ class Game {
       const pick = cs.includes(s) ? s : cs[0];
       await this.sacrifice(pick); await this.msg(`${p.name} sacrifices ${pick.name}.`);
     }
+    if (v.altCost && card.im.altCost.pay) await card.im.altCost.pay(this, pid, card);
+    if (card.im.discardX && v.x) { for (let i = 0; i < v.x; i++) { const o = p.hand.filter(x => x !== card); if (!o.length) break; const d = await this.ask(pid, { type: 'card', prompt: `Discard a card (${i + 1} of ${v.x})`, options: o, kind: 'discardCost' }); await this.discardCard(pid, o.includes(d) ? d : o[0]); } }
     if (v.flashback && card.im.flashbackSac) {
       const picks = await this.chooseN(pid, this.creatures(pid), card.im.flashbackSac, 'Sacrifice a creature', 'sacCost');
       await this.putIntoGraveyard(picks); await this.msg(`${p.name} sacrifices ${picks.map(c => c.name).join(', ')}.`);
     }
     if (this.addlOf(card, v) && this.addlOf(card, v).sac && !v.suspend && !v.morph) {
-      const cs = this.creatures(pid);
+      const cs = this.creatures(pid).filter(x => !this.addlOf(card, v).sacFilter || this.addlOf(card, v).sacFilter(this, x));
       const s2 = await this.ask(pid, { type: 'card', prompt: 'Sacrifice a creature (additional cost)', options: cs, kind: 'sacCost' });
       const pick = cs.includes(s2) ? s2 : cs[0];
       if (pick) { await this.sacrifice(pick); await this.msg(`${p.name} sacrifices ${pick.name}.`); }
@@ -1210,12 +1222,17 @@ class Game {
     const item = { kind: 'ability', id: this.nextId++, source: c, controller: pid, name: c.name, text: ab.label, slots: ab.targets || [], resolve: ab.effect, data: {}, aiName: ab.aiName };
     if (ab.targets) { const t = await this.chooseTargets(ab.targets, pid, item); if (!t) return false; item.targets = t; this.emitTargeted(item); }
     const k = ab.costs || {};
-    if (ab.cost) { const plan = this.planPayment(pid, ab.cost, { exclude: ab.tap ? c.id : null }); if (!plan) return false; await this.payPlan(plan); }
+    if (ab.xColor) {
+      let max = 0; const base = ab.cost || { g: 0 };
+      while (this.planPayment(pid, this.addCost(base, { [ab.xColor]: max + 1 }), { exclude: ab.tap ? c.id : null })) max++;
+      const x = Math.max(0, Math.min(max, (await this.ask(pid, { type: 'number', prompt: 'Choose X', min: 0, max, card: c, kind: 'abilityX', ab })) | 0));
+      item.data.x = x; const plan = this.planPayment(pid, this.addCost(base, { [ab.xColor]: x }), { exclude: ab.tap ? c.id : null }); if (!plan) return false; await this.payPlan(plan);
+    } else if (ab.cost) { const plan = this.planPayment(pid, ab.cost, { exclude: ab.tap ? c.id : null }); if (!plan) return false; await this.payPlan(plan); }
     if (ab.tap) c.tapped = true;
     if (ab.payLife) await this.loseLife(pid, ab.payLife);
     if (ab.once) c.flags['once' + ab.label] = true;
     if (ab.pw !== undefined) { c.flags.turn_pw = true; if (ab.pw > 0) this.addCtr(c, 'loyalty', ab.pw); else this.removeCtr(c, 'loyalty', -ab.pw); }
-    if (k.tapOthers) { const opts2 = this.creatures(pid).filter(x => x !== c && !x.tapped && (!k.tapOthers.filter || k.tapOthers.filter(this, x))); const picks = opts2.length <= k.tapOthers.n ? opts2 : await this.chooseN(pid, opts2, k.tapOthers.n, k.tapOthers.prompt || 'Tap a creature', 'tapCost'); for (const x of picks) x.tapped = true; }
+    if (k.tapOthers) { const opts2 = this.creatures(pid).filter(x => x !== c && !x.tapped && (!k.tapOthers.filter || k.tapOthers.filter(this, x))); const picks = opts2.length <= k.tapOthers.n ? opts2 : await this.chooseN(pid, opts2, k.tapOthers.n, k.tapOthers.prompt || 'Tap a creature', 'tapCost'); for (const x of picks) x.tapped = true; item.data.tapped = picks; }
     if (k.removeAnyCounters) { let left = k.removeAnyCounters; for (const x of this.creatures(pid).sort((a, b) => b.counters - a.counters)) { const t = Math.min(left, x.counters); x.counters -= t; left -= t; if (!left) break; } }
     if (k.removeCtr) { item.data.removed = this.removeCtr(c, k.removeCtr.type, k.removeCtr.n); }
     if (k.sac) {
@@ -1462,7 +1479,7 @@ class Game {
     if (!this.controls(ap, s => s.im.noMaxHand)) while (P.hand.length > 7) await this.discard(ap, 1, 'Discard down to 7');
     for (const c of this.battlefield) if (c.flags.turn_controlFrom !== undefined) { c.controller = c.flags.turn_controlFrom; }
     for (const c of this.battlefield) {
-      c.damage = 0; c.dt = false; c.mods = []; c.regen = 0; c.prevent = 0; c.redirect = [];
+      c.damage = 0; c.dmgBy = {}; c.dt = false; c.mods = []; c.regen = 0; c.prevent = 0; c.redirect = [];
       delete c.flags.exileIfDies; delete c.flags.noRegenTurn; if (!(c.flags.animated && c.flags.animated.permanent)) delete c.flags.animated;
       for (const k in c.flags) if (k.startsWith('turn_')) delete c.flags[k];
     }
@@ -1489,7 +1506,8 @@ class Game {
     const targetOf = new Map();
     let chosen = answer.map(x => { if (Array.isArray(x)) { targetOf.set(x[0], x[1]); return x[0]; } return x; });
     chosen = chosen.filter(c => cands.includes(c) && this.canAttack(c));
-    for (const c of cands) if ((c.im.mustAttack || this.hasKW(c, 'mustattack')) && !chosen.includes(c)) chosen.push(c);
+    for (const c of cands) if ((c.im.mustAttack || this.hasKW(c, 'mustattack') || (c.im.mustAttackIf && c.im.mustAttackIf(this, c))) && !chosen.includes(c)) chosen.push(c);
+    if (chosen.length) for (const c of cands) if (c.im.attacksIfAnyAttacks && !this.blanked(c) && !chosen.includes(c)) chosen.push(c);
     if (!chosen.length) { this.combat = null; return; }
     this.P(ap).attackedThisTurn = true;
     for (const c of chosen) { if (!this.hasKW(c, 'vigilance')) c.tapped = true; const tg = targetOf.get(c); this.combat.attackers.push({ c, blockers: [], target: tg && pws.includes(tg) ? tg : null }); }
@@ -1515,6 +1533,12 @@ class Game {
       }
       // menace: an attacker with menace can't be blocked by just one creature
       for (const e of this.combat.attackers) if (e.blockers.length === 1 && this.hasKW(e.c, 'menace')) e.blockers = [];
+      // Talruum Piper: every creature with flying able to block it does so
+      for (const e of this.combat.attackers) if (e.c.im.lureFlyers && !this.blanked(e.c)) for (const b of bc) {
+        if (!this.hasKW(b, 'flying') || e.blockers.includes(b) || !this.canBlockThis(b, e.c) || (used.get(b) || 0) >= this.maxBlocks(b)) continue;
+        if ((used.get(b) || 0) > 0) { for (const x of this.combat.attackers) x.blockers = x.blockers.filter(y => y !== b); used.set(b, 0); }
+        used.set(b, 1); e.blockers.push(b);
+      }
       // banding: a creature blocking one member of an attacking band blocks every member of it
       for (const band of this.bandsOf()) {
         const all = []; for (const e of band) for (const b of e.blockers) if (!all.includes(b)) all.push(b);
@@ -1530,7 +1554,7 @@ class Game {
       if (!k) continue;
       for (const b of e.blockers) if (!this.hasKW(b, 'flanking')) { this.pump(b, -k, -k); await this.msg(`Flanking: ${b.name} gets -${k}/-${k}.`); }
     }
-    for (const e of this.combat.attackers) { if (e.blocked) this.emit({ type: 'blocked', card: e.c, blockers: e.blockers.slice() }); for (const b of e.blockers) this.emit({ type: 'blocks', card: b, attacker: e.c }); }
+    for (const e of this.combat.attackers) { if (e.blocked) this.emit({ type: 'blocked', card: e.c, blockers: e.blockers.slice() }); else this.emit({ type: 'unblocked', card: e.c }); for (const b of e.blockers) this.emit({ type: 'blocks', card: b, attacker: e.c }); }
     await this.priority(); if (this.over) return; if (this.endTurn || !this.combat) { this.combat = null; return; }
     const anyFS = () => this.combat.attackers.some(e => this.hasKW(e.c, 'first strike') || this.hasKW(e.c, 'double strike') || e.blockers.some(b => this.hasKW(b, 'first strike') || this.hasKW(b, 'double strike')));
     if (anyFS()) { await this.setStep('fsdamage'); await this.combatDamage(true); await this.priority(); if (this.over) return; if (this.endTurn || !this.combat) { this.combat = null; return; } }
