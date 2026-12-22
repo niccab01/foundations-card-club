@@ -104,8 +104,11 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 ## Design ideas (not built yet)
 
 **Set range and early-era towers (2026-12-22)**
-- Current range starts at the Ice Age block: Ice Age, Alliances and **Coldsnap**, which replaces Homelands as the
-  block's third set (Coldsnap was made as its "lost" third set).
+- Current range: from the **Ice Age block** to the **Scars of Mirrodin block**. Ice Age's block is Ice Age, Alliances
+  and **Coldsnap**, which replaces Homelands as its third set (Coldsnap was made as the block's "lost" third set).
+- Towers in that range: Ice Age, Mirage, Tempest, Urza, Masques, Invasion, Odyssey, Onslaught, Mirrodin, Kamigawa,
+  Ravnica, Time Spiral, Lorwyn-Shadowmoor, Shards of Alara, Zendikar, Scars of Mirrodin. Core sets of the same era
+  (Fourth Edition to Magic 2012) go to the citadel.
 - Pre-Ice Age sets, later, in two towers:
   - Arabian Nights, Legends and Homelands;
   - Antiquities, The Dark and Fallen Empires (a block lore-wise).
