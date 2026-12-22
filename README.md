@@ -48,6 +48,9 @@ python build.py
 
 That rewrites `game/resources/app/`. Press **F5** in the game to reload. No need to repackage.
 
+**Controls:** arrows = D-pad, Z/Space = A, X/Backspace = B, Enter = START, Shift/C = SELECT, Q = L, W = R.
+L/R page through long lists; in a duel's main menu L opens FIELD and R opens the LOG; in FIELD they jump between your side and your opponent's.
+
 **Keys in the exe:** F11 or Alt+Enter = fullscreen (remembered), F5 = reload, F12 = developer tools.
 The window opens at 1440x900: duels are 480x300 at 3x, rooms 320x200 at 4x.
 Saves: `%APPDATA%\Foundations Card Club\save.json` (previous version kept as `save.json.bak`).

@@ -17,7 +17,7 @@ function drawArtPanel(card, x, y) { ctx.fillStyle = INK; ctx.fillRect(x, y, ART_
 let frame = 0;
 
 // ---------------- input ----------------
-const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyZ: 'a', Space: 'a', KeyJ: 'a', KeyX: 'b', Backspace: 'b', KeyK: 'b', Enter: 'start', ShiftLeft: 'select', ShiftRight: 'select', KeyC: 'select' };
+const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyZ: 'a', Space: 'a', KeyJ: 'a', KeyX: 'b', Backspace: 'b', KeyK: 'b', Enter: 'start', ShiftLeft: 'select', ShiftRight: 'select', KeyC: 'select', KeyQ: 'l', KeyW: 'r' }; // L and R shoulder buttons, GBA style
 const Input = {
   down: {}, pressed: {}, held: {},
   init() {
@@ -43,6 +43,9 @@ function navUD(sel, n) {
   if (!n) return sel;
   if (Input.p('up')) { Sound.sfx('move'); return (sel + n - 1) % n; }
   if (Input.p('down')) { Sound.sfx('move'); return (sel + 1) % n; }
+  // L / R: page up / down through long lists (no wrap-around)
+  if (Input.p('l') && sel > 0) { Sound.sfx('move'); return Math.max(0, sel - 6); }
+  if (Input.p('r') && sel < n - 1) { Sound.sfx('move'); return Math.min(n - 1, sel + 6); }
   return sel;
 }
 function pA() { if (Input.p('a')) { Sound.sfx('select'); return true; } return false; }
@@ -228,7 +231,7 @@ const Title = {
     ids.forEach((id, i) => { const x = Math.round(((this.t * 0.5 + i * 36) % 366) - 30); drawChar(ctx, id, 'right', ((this.t >> 3) + i) % 2 === 0, 0, x, 152); });
     const st = !Platform.native ? 'TEST BUILD: NO CARD ART' : ArtStore.offline ? 'CARD ART: OFFLINE (PLACEHOLDERS)' : `CARD ART ${ArtStore.loaded}/${ArtStore.total}${ArtStore.failed ? ' (' + ArtStore.failed + ' FAILED)' : ''}`;
     drawMini(ctx, st, 160 - miniWidth(st) / 2, 178, '#c8d8f8');
-    drawMini(ctx, 'Z=A  X=B  ENTER=START  SHIFT=SELECT (OPTIONS)', 160 - miniWidth('Z=A  X=B  ENTER=START  SHIFT=SELECT (OPTIONS)') / 2, 189, '#a8c0e8');
+    drawMini(ctx, 'Z=A  X=B  Q=L  W=R  ENTER=START  SHIFT=SELECT', 160 - miniWidth('Z=A  X=B  Q=L  W=R  ENTER=START  SHIFT=SELECT') / 2, 189, '#a8c0e8');
   },
 };
 
@@ -1332,6 +1335,8 @@ class MenuView {
     if (Input.p('up') || Input.p('down')) { this.sel = (this.sel + 4) % 8; Sound.sfx('move'); }
     if (Input.p('start')) { Sound.sfx('select'); d.answer({ kind: 'pass' }); return; }
     if (Input.p('select')) { d.views.push(new HandView(d)); return; }
+    if (Input.p('l')) { Sound.sfx('select'); d.views.push(new FieldView(d)); return; }
+    if (Input.p('r')) { Sound.sfx('select'); d.views.push(new LogView(d)); return; }
     if (pA()) {
       const it = this.items()[this.sel];
       if (it === 'HAND') d.views.push(new HandView(d));
@@ -1358,7 +1363,7 @@ class MenuView {
       drawText(ctx, s, x, y, s === 'STACK' && !G.stack.length ? PAL.mid : PAL.ink);
       if (i === this.sel) drawText(ctx, '▶', x - 8, y);
     });
-    drawMini(ctx, 'START: ' + this.items()[4] + '   SELECT: HAND' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
+    drawMini(ctx, 'START: ' + this.items()[4] + '   SELECT: HAND   L: FIELD   R: LOG' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
   }
 }
 class HandView {
@@ -1416,6 +1421,10 @@ class FieldView {
     if (!rows[this.row].length) move(1);
     if (Input.p('up')) move(-1);
     if (Input.p('down')) move(1);
+    if (Input.p('l') || Input.p('r')) { // jump to the other player's side
+      const order = this.row >= 3 ? [2, 1, 0] : [3, 4, 5];
+      const r2 = order.find(i => rows[i].length); if (r2 !== undefined) { this.row = r2; this.col = Math.min(this.col, rows[r2].length - 1); Sound.sfx('move'); }
+    }
     const r = rows[this.row];
     if (r.length) {
       if (Input.p('left')) { this.col = (this.col + r.length - 1) % r.length; Sound.sfx('move'); }
@@ -1503,8 +1512,8 @@ class LogView {
     const max = Math.max(0, this.lines.length - 22);
     if (Input.p('up')) this.scroll = Math.max(0, this.scroll - 1);
     if (Input.p('down')) this.scroll = Math.min(max, this.scroll + 1);
-    if (Input.p('left')) this.scroll = Math.max(0, this.scroll - 16);
-    if (Input.p('right')) this.scroll = Math.min(max, this.scroll + 16);
+    if (Input.p('left') || Input.p('l')) this.scroll = Math.max(0, this.scroll - 16);
+    if (Input.p('right') || Input.p('r')) this.scroll = Math.min(max, this.scroll + 16);
     if (pB() || pA()) this.d.views.pop();
   }
   draw() {
