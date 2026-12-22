@@ -119,8 +119,15 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - Island 2, the modern-frame era (the wider multiverse): Mirrodin, Kamigawa, Ravnica, Time Spiral,
   Lorwyn-Shadowmoor, Shards of Alara, Zendikar, Scars of Mirrodin.
 - Travel between them by ship (the Weatherlight). Island art: Forge img2img from the layout sketches in
-  `tools/maps/` (`make_layout.py`), converted to 320x200. Towers are separate sprites the game places at the spots
-  in `island*_spots.json`, so they can show locked/unlocked states.
+  `tools/maps/` (`make_layout.py`). Towers are separate sprites the game places at the spots in
+  `island*_spots.json`, so they can show locked/unlocked states.
+- Island 1's shape: the real Dominarian landmasses (Fleischer's official map) fused into one island, layout
+  variant C (Otaria hangs north from Jamuraa, Mercadia sits between Rath and Zhalfir).
+- **Scrolling overworld:** each island map is 640x400 game px (twice the screen; Forge works at 1280x800 and is
+  halved), the camera follows the player, so towers can be 48-64 px sprites. The overworld stays at 320x200 like
+  the rooms. A **mini-map** (Select or L) shows the whole island shrunk to the screen, with "you are here" and
+  open/sealed towers.
+- Open question: where the Core Set Citadel goes (on island 1, or a small home island of its own).
 
 **World progression (2026-12-22)**
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.
