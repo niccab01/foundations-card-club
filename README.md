@@ -76,6 +76,7 @@ python build.py
 ```
 
 It uses `island1_art.png` when it exists (otherwise the sketch), shrinks it to 640x400 and writes `assets/maps/`.
+Island 2 works the same way: `make_layout2.py` makes `island2_layout.png`, and Forge's version goes in `island2_art.png`.
 Roads between towers are in `WORLD_ROADS` in `src/world.js`.
 
 **Tests** (need Node.js; the `.py` screenshot scripts use Playwright and run in Claude's workspace):
@@ -143,12 +144,14 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - **Citadel Isle (built 2026-12-22):** the Core Set Citadel stands on a home island of its own. Beating the five
   Foundations duelists opens a door in the back wall of the Foundations Spire, up to the citadel's SKYSHIP DOCK.
   The skyship (gangplank, or ask the captain) lets you choose a destination; you board again at each island's dock.
-- Built so far: Citadel Isle, Dominaria (island 1; scrolling 640x400 map from the layout sketch, Urza's Tower open,
-  the rest sealed) and, until island 2 is drawn, TIME-TORN DOMINARIA: the same island map faded and cracked by
-  time rifts (Time Spiral is Dominaria centuries later), with the Time Spiral tower on Zhalfir. You arrive through
-  the Tolarian Rift (where Tolaria used to be).
-- **Plan for island 2:** the Time Spiral tower's slot on island 2 is a rift; stepping through it leads to
-  Time-Torn Dominaria. Until island 2 exists, the skyship sails there directly and the rift opens back onto it.
+- Built so far: Citadel Isle; **Dominaria** (island 1; Urza's Tower open, the rest sealed); **the Multiverse**
+  (island 2, all sealed but the rift); and **Time-Torn Dominaria**, reached only through the Time Rift on island 2:
+  the island 1 map faded and cracked by time rifts (Time Spiral is Dominaria centuries later), with the Time Spiral
+  tower on Zhalfir. You arrive at the Tolarian Rift (where Tolaria used to be), which leads back to island 2.
+- Island 2's shape is invented (there's no official map of the multiverse): `tools/maps/make_layout2.py`. Ravnica's
+  city in the middle; Mirrodin and Scars of Mirrodin side by side in the west (the same plane, before and after
+  Phyrexia); Kamigawa north-east; Lorwyn-Shadowmoor east (half meadow, half twilight); Shards of Alara south (five
+  wedges); Zendikar south-west; the rocky cape with the Time Rift in the north; the skyship dock on the west coast.
 
 **World progression (2026-12-22)**
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.

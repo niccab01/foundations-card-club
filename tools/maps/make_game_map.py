@@ -16,7 +16,8 @@ COLORS = 48
 # spot labels in island<N>_spots.json -> node ids used by the game
 IDS = {1: {'ICE AGE (TERISIARE)': 'ice', 'URZA (TOLARIA)': 'usg', 'INVASION (BENALIA)': 'inv', 'TEMPEST (RATH)': 'tmp',
            'MASQUES (MERCADIA)': 'mmq', 'MIRAGE (ZHALFIR)': 'mir', 'ONSLAUGHT (KROSA)': 'ons', 'ODYSSEY (OTARIA)': 'ody',
-           'WEATHERLIGHT DOCK': 'dock1'}}
+           'WEATHERLIGHT DOCK': 'dock1'},
+       2: None}   # island 2's spots already use the game's ids
 
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -28,7 +29,7 @@ def main():
         im.save(os.path.join(OUT, f'island{n}.png'))
         spots = json.load(open(os.path.join(HERE, f'island{n}_spots.json'), encoding='utf-8'))
         sx, sy = MAP_W / 320, MAP_H / 200          # spots are stored in 320x200 units
-        out = {ids[k]: [round(x * sx), round(y * sy)] for k, (x, y) in spots.items()}
+        out = {(ids[k] if ids else k): [round(x * sx), round(y * sy)] for k, (x, y) in spots.items()}
         json.dump(out, open(os.path.join(OUT, f'island{n}.json'), 'w', encoding='utf-8'), indent=1)
         print(f'island{n}: from {os.path.basename(src)} -> assets/maps/island{n}.png, island{n}.json')
 

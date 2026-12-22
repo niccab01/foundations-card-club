@@ -38,7 +38,7 @@ async def main():
         for k, name in [('ArrowLeft', 'usg'), ('ArrowRight', 'back'), ('ArrowUp', 'inv'), ('ArrowRight', 'tmp'), ('ArrowRight', 'ice')]:
             await key(k); await pg.wait_for_timeout(3500); print(' ', k, '->', await where(), 'cam', await pg.evaluate("[Math.round(World.cam.x),Math.round(World.cam.y)]"))
         await shot('5_ice')
-        print('edge keys:', await pg.evaluate("WORLD_EDGES.map(e=>e.a+'>'+e.b+':'+e.ka+'/'+e.kb).join('  ')"))
+        print('edge keys:', await pg.evaluate("WORLD_EDGES.map(e=>e.a+'>'+e.b+':'+e.ka+'/'+e.kb).join('  ')")); print('warnings:', await pg.evaluate('window.__warns||[]'))
         # mini-map
         await key('ShiftLeft'); await pg.wait_for_timeout(300); print('minimap', await pg.evaluate("World.menu&&World.menu.constructor.name")); await shot('6_minimap')
         await key('KeyX'); await pg.wait_for_timeout(200); print('closed', await pg.evaluate("!World.menu"))
@@ -47,13 +47,20 @@ async def main():
         # Urza's tower is open: enter and leave
         await pg.evaluate("World.arrive('usg');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await pg.wait_for_timeout(1200); await clear(); print('urza', await where())
         await pg.evaluate("Room.px=10;Room.py=10;0"); await hold('ArrowDown', 300); await pg.wait_for_timeout(500); await clear(); print('out of urza', await where())
-        # board at the dock: Time Spiral isle
+        # board at the dock: the Multiverse (island 2), then through the rift to Time-Torn Dominaria
         await pg.evaluate("World.arrive('dock1');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await pg.wait_for_timeout(200)
         print('ship menu here:', await pg.evaluate("World.menu&&World.menu.items"))
-        await key('ArrowDown'); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('rift', await where()); await shot('7_rift')
-        await key('ArrowRight'); await pg.wait_for_timeout(3000); print('walk', await where()); await shot('7b_rift_tower'); await key('KeyZ'); await pg.wait_for_timeout(1200); await clear(); print('tsp', await where())
+        await key('ArrowDown'); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('island 2', await where()); await shot('7_multiverse')
+        for k in ['ArrowRight', 'ArrowUp', 'ArrowRight']:
+            await key(k); await pg.wait_for_timeout(3500); print(' ', k, '->', await where())
+        await shot('7a_rift2')
+        await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('through the rift', await where())
+        await key('ArrowRight'); await pg.wait_for_timeout(4000); print('walk', await where()); await shot('7b_rift_tower')
+        await key('KeyZ'); await pg.wait_for_timeout(1200); await clear(); print('tsp', await where())
+        await pg.evaluate("Room.px=10;Room.py=10;0"); await hold('ArrowDown', 300); await pg.wait_for_timeout(500); await clear(); print('out of tsp', await where())
+        await pg.evaluate("World.arrive('rift1');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('rift back', await where())
         # back home by ship
-        await pg.evaluate("World.arrive('rift1');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('home', await where())
+        await pg.evaluate("World.arrive('dock2');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('home', await where())
         await pg.evaluate("Room.px=10;Room.py=10;0"); await hold('ArrowDown', 300); await pg.wait_for_timeout(500); await clear(); print('dock exit', await where())
         await pg.evaluate("Room.px=10;Room.py=10;0"); await hold('ArrowDown', 300); await pg.wait_for_timeout(500); await clear(); print('spire exit', await where()); await shot('8_home')
         # legacy save at the old s1 node

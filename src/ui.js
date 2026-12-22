@@ -250,7 +250,7 @@ const ROOMS = { room1: ROOM1 };
 // pick up where the save left off: a room position or a node on the world map
 function resumeGame() {
   const L2 = SAVE.loc;
-  const OLD_NODES = { s1: 'usg', s2: 'fdn', s3: 'fdn', dock2: 'rift1' }; // world-map nodes of saves made before the skyship
+  const OLD_NODES = { s1: 'usg', s2: 'fdn', s3: 'fdn' }; // world-map nodes of saves made before the skyship
   if (L2 && L2.world && OLD_NODES[L2.world]) L2.world = OLD_NODES[L2.world];
   if (L2 && L2.world && typeof World !== 'undefined' && WORLD_NODES[L2.world]) { World.node = L2.world; setScene(World); return; }
   if (L2 && L2.room && ROOMS[L2.room]) { Room.cfg = ROOMS[L2.room]; Room.px = L2.px; Room.py = L2.py; Room.dir = L2.dir || 'down'; Room.visited[L2.room] = true; }

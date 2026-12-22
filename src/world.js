@@ -112,6 +112,7 @@ const VIEW_W = 320, VIEW_H = 176;
 const WORLD_MAPS = {
   home: { name: 'CITADEL ISLE', w: 320, h: 176, bg: () => drawHomeBg() },
   dominaria: { name: 'DOMINARIA', w: 640, h: 400, bg: () => drawDominariaBg(), img: 'island1' },
+  multiverse: { name: 'THE MULTIVERSE', w: 640, h: 400, bg: () => drawIslandBg('island2', 'multiverse'), img: 'island2' },
   rift: { name: 'TIME-TORN DOMINARIA', w: 640, h: 400, bg: () => drawRiftBg(), img: 'island1' }, // Time Spiral: the same plane, centuries later
 };
 // tower: how the node is drawn (open towers get their own art; the rest are sealed)
@@ -126,7 +127,17 @@ const WORLD_NODES = {
   ice: { map: 'dominaria', name: 'ICE AGE TOWER', desc: 'Terisiare. Sealed.' },
   ons: { map: 'dominaria', name: 'ONSLAUGHT TOWER', desc: 'Krosa. Sealed.' },
   ody: { map: 'dominaria', name: 'ODYSSEY TOWER', desc: 'Otaria. Sealed.' },
-  rift1: { map: 'rift', name: 'THE TOLARIAN RIFT', desc: 'A tear in time, where Tolaria used to be.', open: true, ship: 'rift', rift: true },
+  rift1: { map: 'rift', name: 'THE TOLARIAN RIFT', desc: 'A tear in time. It leads back to the Multiverse.', open: true, rift: true, portal: 'rift2' },
+  // island 2: the modern-frame planes
+  dock2: { map: 'multiverse', name: 'SKYSHIP DOCK', desc: 'The skyship waits here.', open: true, ship: 'multiverse' },
+  rav: { map: 'multiverse', name: 'RAVNICA TOWER', desc: 'Ravnica. Sealed.' },
+  mrd: { map: 'multiverse', name: 'MIRRODIN TOWER', desc: 'Mirrodin. Sealed.' },
+  som: { map: 'multiverse', name: 'SCARS TOWER', desc: 'Scars of Mirrodin. Sealed.' },
+  chk: { map: 'multiverse', name: 'KAMIGAWA TOWER', desc: 'Kamigawa. Sealed.' },
+  lrw: { map: 'multiverse', name: 'LORWYN TOWER', desc: 'Lorwyn-Shadowmoor. Sealed.' },
+  ala: { map: 'multiverse', name: 'ALARA TOWER', desc: 'Shards of Alara. Sealed.' },
+  zen: { map: 'multiverse', name: 'ZENDIKAR TOWER', desc: 'Zendikar. Sealed.' },
+  rift2: { map: 'multiverse', name: 'THE TIME RIFT', desc: 'Time Spiral: it opens onto Dominaria, centuries on.', open: true, rift: true, portal: 'rift1' },
   tsp: { map: 'rift', name: 'TIME SPIRAL TOWER', desc: 'Zhalfir, returned. Open: 1F TIME SPIRAL', open: true, tower: drawTspTower, enter: () => Room.goto('tsp_entrance', 9, 10, 'up') },
 };
 // Dominaria's node spots come from the map asset (tools/maps/make_game_map.py)
@@ -134,11 +145,15 @@ const WORLD_NODES = {
   for (const id in WORLD_NODES) if (WORLD_NODES[id].map === 'dominaria') { const p = sp[id] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; }
   // time-torn Dominaria reuses the same spots: the ship moors at the Weatherlight dock, the tower stands on Zhalfir
   for (const [id, at] of [['rift1', 'usg'], ['tsp', 'mir']]) { const p = sp[at] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
+{ const sp = (window.MAPS && window.MAPS.island2 && window.MAPS.island2.spots) || {};
+  for (const id in WORLD_NODES) if (WORLD_NODES[id].map === 'multiverse') { const p = sp[id] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
 // roads: [a, b, bends between them]; which key walks a road is worked out from its direction
 const WORLD_ROADS = [
   ['dock1', 'usg', [[160, 195], [130, 200]]], ['dock1', 'inv'], ['dock1', 'mir'], ['inv', 'tmp'], ['tmp', 'mmq'], ['tmp', 'ice'], ['mmq', 'mir'],
   ['mir', 'ody', [[300, 330], [470, 330]]], ['ody', 'ons'],
   ['rift1', 'tsp', [[130, 200], [160, 195], [204, 234]]],
+  ['dock2', 'som'], ['som', 'mrd'], ['som', 'rav'], ['som', 'zen', [[140, 320]]], ['mrd', 'rift2', [[250, 110]]],
+  ['rift2', 'rav'], ['rift2', 'chk'], ['chk', 'lrw'], ['rav', 'lrw'], ['rav', 'ala'], ['zen', 'ala'], ['lrw', 'ala', [[490, 290]]],
 ];
 const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES[a].x, WORLD_NODES[a].y], ...(mid || []), [WORLD_NODES[b].x, WORLD_NODES[b].y]] }));
 // keys: the road's main direction from each end, plus its second direction when no other road there uses it
@@ -164,12 +179,11 @@ const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES
 const DESTINATIONS = [
   { map: 'home', name: 'CORE SET CITADEL', go: () => Room.goto('citadel_dock', 9, 5, 'down') },
   { map: 'dominaria', name: 'DOMINARIA', go: () => World.arrive('dock1') },
-  // Time-Torn Dominaria will be reached through a rift on island 2; until island 2 exists the skyship sails there
-  { map: 'rift', name: 'TIME-TORN DOMINARIA', go: () => World.arrive('rift1') },
+  { map: 'multiverse', name: 'THE MULTIVERSE', go: () => World.arrive('dock2') },
 ];
-function skyshipMenu(here, rift) {
+function skyshipMenu(here) {
   const dests = DESTINATIONS.filter(d => d.map !== here);
-  return new MiniMenu(rift ? 'THE RIFT' : 'THE SKYSHIP', rift ? ['It opens onto the skyship\'s deck.'] : ['Where shall we sail?'], dests.map(d => d.name).concat(['STAY HERE']), (i, m) => {
+  return new MiniMenu('THE SKYSHIP', ['Where shall we sail?'], dests.map(d => d.name).concat(['STAY HERE']), (i, m) => {
     m.done = true;
     if (i < dests.length) { Sound.sfx('door'); dests[i].go(); }
   }, { w: 176 });
@@ -272,13 +286,14 @@ function drawRiftBg() {
   drawNodes(x, 'rift');
   return c;
 }
-function drawDominariaBg() {
-  const im = mapImgs.island1;
+function drawDominariaBg() { return drawIslandBg('island1', 'dominaria'); }
+function drawIslandBg(key, mapId) {
+  const im = mapImgs[key];
   const c = mkCanvas(640, 400), x = c.getContext('2d');
-  if (!im) { if (window.MAPS && window.MAPS.island1) return null; drawSea(x, 640, 400); } // image still loading
+  if (!im) { if (window.MAPS && window.MAPS[key]) return null; drawSea(x, 640, 400); } // image still loading
   else x.drawImage(im, 0, 0, 640, 400);
-  drawRoads(x, 'dominaria');
-  drawNodes(x, 'dominaria');
+  drawRoads(x, mapId);
+  drawNodes(x, mapId);
   return c;
 }
 
@@ -317,7 +332,8 @@ const World = {
     }
     if (Input.p('a')) {
       const n = WORLD_NODES[this.node];
-      if (n.ship) { Sound.sfx('select'); this.menu = skyshipMenu(n.ship, n.rift); }
+      if (n.portal) { Sound.sfx('door'); this.arrive(n.portal); }
+      else if (n.ship) { Sound.sfx('select'); this.menu = skyshipMenu(n.ship); }
       else if (n.open) { Sound.sfx('door'); this.enterT = 14; }
       else { Sound.sfx('bump'); this.msg = new Dialog(['A strange seal covers the door of this tower. It isn\'t open yet... maybe in a future update.']); }
     }
