@@ -1487,6 +1487,7 @@ class Game {
       }
     }
     if (fs) for (const [s] of assigns) s.flags.dealtFS = true;
+    if (assigns.length && this.anim.strike) await this.anim.strike([...new Set(assigns.map(x => x[0]))]); // creatures lunge at each other
     const lines = [];
     for (const [s, t, n] of assigns) { const dealt = await this.damage(s, t, n, { combat: true }); lines.push(`${s.name} deals ${dealt} to ${t.name}`); }
     if (lines.length) await this.msg(lines.join('. ') + '.');

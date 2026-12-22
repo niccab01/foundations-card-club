@@ -115,6 +115,10 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - Unlocked by beating the towers. The NPCs play heavily modified precons, so the player's deck restrictions are lifted.
 - Rewards for towers and challenge modes: to be decided.
 
+**Combat effects by creature type (later)**
+- Strike effects that match the creature: sword slashes for Soldiers and Knights, claw, tusk or bite marks for Beasts, and so on.
+- For now: blockers line up across from the attacker they block, and creatures lunge at each other when combat damage is dealt.
+
 **Basic lands per set**
 - Basic lands need each set's own illustrations downloaded too (an Urza's Saga Forest uses the Urza's Saga art).
 

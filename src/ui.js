@@ -594,7 +594,7 @@ function cardWinLayout(a, card) {
 }
 function drawCardWindow(a, card, caption) {
   const lay = cardWinLayout(a, card), d = card.def, [light, dark] = CARD_COL[cardKeyColor(d)];
-  const pop = Math.min(1, a.t / 6), X = CW.x, Wd = CW.w, Y0 = CW.frameY + Math.round((1 - pop) * 30);
+  const pop = Math.min(1, a.t / 6), X = a.winX !== undefined ? a.winX : CW.x, Wd = CW.w, Y0 = CW.frameY + Math.round((1 - pop) * 30);
   box(ctx, X, Y0, Wd, SH - Y0 - 1);
   ctx.save(); ctx.beginPath(); ctx.rect(X + 3, Y0 + 3, Wd - 6, SH - Y0 - 7); ctx.clip();
   let y = Y0 + 4 - a.scroll;
@@ -630,6 +630,10 @@ function drawCardWindow(a, card, caption) {
     const th = Math.max(8, Math.round((SH - Y0 - 14) * CW.viewH / lay.h)), ty = Y0 + 6 + Math.round((SH - Y0 - 14 - th) * a.scroll / maxS);
     ctx.fillStyle = '#e8d8c0'; ctx.fillRect(X + Wd - 5, Y0 + 6, 1, SH - Y0 - 14); ctx.fillStyle = PAL.frame; ctx.fillRect(X + Wd - 5, ty, 1, th);
   }
+  if (a.item && a.item.targets && a.item.targets.length) {
+    const names = a.item.targets.filter(t => t && t.o).map(t => t.o.life !== undefined && !t.o.def ? (t.o.id === 0 ? 'YOU' : t.o.name) : t.o.name);
+    if (names.length) { const s = fitMini('TARGET: ' + names.join(', ').toUpperCase(), Wd - 16), w = miniWidth(s) + 8; ctx.fillStyle = INK; ctx.fillRect(X + Wd / 2 - w / 2, SH - 21, w, 9); ctx.fillStyle = '#f8f040'; ctx.fillRect(X + Wd / 2 - w / 2 + 1, SH - 20, w - 2, 7); drawMini(ctx, s, X + Wd / 2 - w / 2 + 4, SH - 19, INK); }
+  }
   if (a.hold && a.t > 16) { const h = 'A: CONTINUE   SELECT: FULL CARD', w = miniWidth(h) + 8; ctx.fillStyle = INK; ctx.fillRect(X + Wd / 2 - w / 2, SH - 11, w, 9); drawMini(ctx, h, X + Wd / 2 - w / 2 + 4, SH - 9, '#f8f0c0'); }
   else if (a.t > 16) { const k = 1 - a.t / a.dur; ctx.fillStyle = '#e0a050'; ctx.fillRect(X + 4, SH - 3, Math.round((Wd - 8) * k), 1); }
 }
@@ -655,7 +659,8 @@ class Duel {
             if (pid === 0 && this.G.turn > 0 && SAVE.opts.drawPopups && !(this.G.over && this.conceded)) return this.playAnim({ kind: 'drew', pid, cards: cards.slice(), idx: 0, dur: 150, scroll: 0 });
           }),
           shuffle: (pid) => this.playAnim({ kind: 'shuffle', pid, dur: 34 }),
-          cast: (pid, card, item) => (item && item.v && item.v.morph && pid === 1) ? (Sound.sfx('cast'), Promise.resolve()) : this.castAnim(pid, card),
+          cast: (pid, card, item) => (item && item.v && item.v.morph && pid === 1) ? (Sound.sfx('cast'), Promise.resolve()) : this.castAnim(pid, card, item),
+          strike: (cards) => { for (const c of cards) this.fxs.push({ kind: 'lunge', card: c, t: 0, dur: 18 }); Sound.sfx('attack'); return this.playAnim({ kind: 'strike', dur: 18 }); },
           step: (st) => {
             if (!['cleanup', 'endcombat'].includes(st)) Sound.sfx('phase');
             // pause on the phases that are easy to miss, so you can tell combat, main 2 and the end step apart
@@ -690,10 +695,10 @@ class Duel {
     if (a.kind === 'shuffle') Sound.sfx('shuffle');
     return new Promise(res => { a.t = 0; a.res = res; this.anim = a; });
   }
-  castAnim(pid, card) {
+  castAnim(pid, card, item) {
     Sound.sfx('cast');
     this.lastCard = card;
-    if (pid === 1 && SAVE.opts.popMode) return this.playAnim({ kind: 'cast', pid, card, dur: 130, scroll: 0, hold: SAVE.opts.popMode === 2 });
+    if (pid === 1 && SAVE.opts.popMode) return this.playAnim({ kind: 'cast', pid, card, item, dur: 130, scroll: 0, hold: SAVE.opts.popMode === 2 });
     return Promise.resolve();
   }
   onFx(type, d) {
@@ -813,14 +818,46 @@ class Duel {
     const perms = G.battlefield.filter(c => !G.isLand(c) && !(c.attachedTo && c.attachedTo.zone === 'battlefield' && c.attachedTo !== c) && c.controller === pid);
     const cre = perms.filter(c => G.isCreature(c)).sort((a, b) => a.id - b.id), oth = perms.filter(c => !G.isCreature(c)).sort((a, b) => a.id - b.id);
     const Y = BF[pid];
-    const place = (list, y) => {
+    const lay = this.combatColumns();
+    if (lay) {
+      const pos = lay.get(pid);
+      return cre.map(c => ({ c, x: pos.has(c) ? pos.get(c) : BF.x + 2, y: Y.cre })).concat(this.placeRow(oth, Y.oth));
+    }
+    return this.placeRow(cre, Y.cre).concat(this.placeRow(oth, Y.oth));
+  }
+  placeRow(list, y) {
+    {
       const n = list.length, maxW = BF.w - 4, step = TW + 2, fitN = Math.floor((maxW + 2) / step);
       const sp = n <= fitN ? step : Math.floor((maxW - TW) / (n - 1));
       const total = n <= fitN ? n * step - 2 : maxW;
       const x0 = Math.round(BF.x + 2 + (maxW - total) / 2);
       return list.map((c, i) => ({ c, x: x0 + i * sp, y }));
-    };
-    return place(cre, Y.cre).concat(place(oth, Y.oth));
+    }
+  }
+  // during combat, blockers stand right across from the attacker they block
+  combatColumns() {
+    const G = this.G, cb = G.combat;
+    if (!cb || !cb.attackers.length || !cb.attackers.some(e => e.blockers && e.blockers.length)) return null;
+    const ap = G.active, dp = 1 - ap, isCre = (c, pid) => c.zone === 'battlefield' && c.controller === pid && G.isCreature(c) && !(c.attachedTo && c.attachedTo.zone === 'battlefield' && c.attachedTo !== c);
+    const cols = { [ap]: [], [dp]: [] }; // each column: { a: attacker, bs: [blockers] }
+    const used = new Set(), groups = [];
+    for (const e of cb.attackers) { if (!isCre(e.c, ap)) continue; const bs = (e.blockers || []).filter(b => isCre(b, dp) && !used.has(b)); bs.forEach(b => used.add(b)); groups.push({ a: e.c, bs }); used.add(e.c); }
+    const restA = G.battlefield.filter(c => isCre(c, ap) && !used.has(c)).sort((a, b) => a.id - b.id);
+    const restD = G.battlefield.filter(c => isCre(c, dp) && !used.has(c)).sort((a, b) => a.id - b.id);
+    const slots = groups.reduce((n, g) => n + Math.max(1, g.bs.length), 0) + Math.max(restA.length, restD.length);
+    const maxW = BF.w - 4, step = Math.min(TW + 2, Math.floor((maxW - TW) / Math.max(1, slots - 1)));
+    const x0 = Math.round(BF.x + 2 + (maxW - ((slots - 1) * step + TW)) / 2);
+    const pos = new Map([[ap, new Map()], [dp, new Map()]]);
+    let k = 0;
+    for (const g of groups) {
+      const w = Math.max(1, g.bs.length);
+      pos.get(ap).set(g.a, x0 + Math.round((k + (w - 1) / 2) * step));
+      g.bs.forEach((b, i) => pos.get(dp).set(b, x0 + (k + i) * step));
+      k += w;
+    }
+    restA.forEach((c, i) => pos.get(ap).set(c, x0 + (k + i) * step));
+    restD.forEach((c, i) => pos.get(dp).set(c, x0 + (k + i) * step));
+    return pos;
   }
   posOf(card) {
     for (const pid of [0, 1]) for (const it of this.rowItems(pid)) if (it.c === card) return it;
@@ -1046,6 +1083,32 @@ class Duel {
       drawText(ctx, f.text, x - w / 2, y, f.col === PAL.red ? '#ff8070' : '#80f090');
     }
   }
+  // what the spell or ability on top of the stack (or in the pop-up) is aimed at
+  currentTargets() {
+    const G = this.G, a = this.anim, item = a && a.kind === 'cast' && a.item ? a.item : G.stack[G.stack.length - 1];
+    const out = { cards: new Set(), players: new Set(), spells: new Set(), item };
+    if (!item || !item.targets) return out;
+    for (const t of item.targets) {
+      const o = t && t.o; if (!o) continue;
+      if (o.life !== undefined && o.id !== undefined && !o.def) out.players.add(o.id);
+      else if (o.kind === 'spell' || o.kind === 'ability') out.spells.add(o);
+      else if (o.zone === 'battlefield') out.cards.add(o);
+    }
+    return out;
+  }
+  drawTargetMarks() {
+    const T = this.currentTargets(); if (!T.item) return;
+    const on = (frame >> 3) & 1, col = on ? '#f8f040' : '#f84838', mine = T.item.controller === 0;
+    const reticle = (x, y, w, h) => {
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(x - 3.5, y - 3.5, w + 7, h + 7);
+      ctx.strokeStyle = col; ctx.strokeRect(x - 2.5, y - 2.5, w + 5, h + 5);
+      ctx.fillStyle = col; for (const [cx, cy] of [[x - 4, y - 4], [x + w + 1, y - 4], [x - 4, y + h + 1], [x + w + 1, y + h + 1]]) ctx.fillRect(cx, cy, 3, 3);
+    };
+    for (const c of T.cards) { const p = this.posOf(c); if (!p) continue; const b = p.land ? p : p.strip ? { x: p.x, y: p.y, w: TW, h: 7 } : this.tileBox(c, p.x, p.y); reticle(b.x, b.y, b.w, b.h); }
+    for (const pid of T.players) { const h = this.sideY(pid).head; reticle(3, h + 3, 74, 34); }
+    if (T.spells.size) { const s = 'TARGETS A SPELL', w = miniWidth(s) + 6; ctx.fillStyle = INK; ctx.fillRect(SW - w - 2, BF.mid + 6, w, 9); ctx.fillStyle = col; ctx.fillRect(SW - w - 1, BF.mid + 7, w - 2, 7); drawMini(ctx, s, SW - w + 2, BF.mid + 8, INK); }
+    if (!mine && !this.anim) { const n = T.cards.size + T.players.size + T.spells.size; if (n) { const s = n === 1 ? 'TARGET' : `${n} TARGETS`; drawMini(ctx, s, BF.x + 4, BF.mid + 3, PAL.red); } }
+  }
   previewCard(top, hl) {
     if (top && top.preview) { const c = top.preview(); if (c) return c; }
     if (hl.obj && hl.obj.def) return hl.obj;
@@ -1110,6 +1173,11 @@ class Duel {
     if (a.kind === 'cast' || a.kind === 'drew') {
       const card = a.kind === 'cast' ? a.card : a.cards[a.idx];
       const cap = a.kind === 'cast' ? `${this.G.P(1).name} PLAYS` : `YOU DREW${a.cards.length > 1 ? ` (${a.idx + 1}/${a.cards.length})` : ''}`;
+      if (a.kind === 'cast' && a.winX === undefined) { // keep the window clear of the cards it targets
+        const boxes = [...this.currentTargets().cards].map(c => this.posOf(c)).filter(Boolean).map(p => [p.x - 4, p.x + (p.w || TW) + 4]);
+        const cover = (x) => boxes.reduce((n, [l, r]) => n + Math.max(0, Math.min(r, x + CW.w) - Math.max(l, x)), 0);
+        a.winX = [CW.x, BF.x + 4, SW - CW.w - 4].reduce((best, x) => cover(x) < cover(best) ? x : best);
+      }
       drawCardWindow(a, card, cap, a.kind === 'drew' ? `You drew ${card.name}.` : null);
     }
   }
@@ -1127,6 +1195,7 @@ class Duel {
     this.drawBoard(top && top.highlight && !top.full ? top.highlight() : {}, top);
     if (top && top.full) { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.fillRect(0, 0, SW, SH); ctx.save(); ctx.translate((SW - 320) >> 1, (SH - 200) >> 1); top.draw(); ctx.restore(); } // full views are 320x200 windows
     else {
+      this.drawTargetMarks();
       if (top && top.bigPreview) { const c = top.bigPreview(); if (c) this.drawBigPreview(c); }
       ctx.save(); ctx.translate(80, SH - 160); if (top) top.draw(); else this.drawMessages(); ctx.restore();
     }
