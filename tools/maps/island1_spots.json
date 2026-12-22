@@ -1,40 +1,38 @@
 {
- "towers": {
-  "ICE AGE": [
-   75,
-   42
-  ],
-  "URZA (TOLARIA)": [
-   175,
-   35
-  ],
-  "TEMPEST (RATH)": [
-   250,
-   58
-  ],
-  "INVASION": [
-   160,
-   100
-  ],
-  "ONSLAUGHT": [
-   82,
-   118
-  ],
-  "ODYSSEY (OTARIA)": [
-   140,
-   160
-  ],
-  "MIRAGE (JAMURAA)": [
-   215,
-   155
-  ],
-  "MASQUES (MERCADIA)": [
-   260,
-   118
-  ]
- },
- "port": [
-  42,
-  160
+ "ICE AGE (TERISIARE)": [
+  283,
+  74
+ ],
+ "URZA (TOLARIA)": [
+  7,
+  62
+ ],
+ "INVASION (BENALIA)": [
+  41,
+  61
+ ],
+ "TEMPEST (RATH)": [
+  170,
+  55
+ ],
+ "MASQUES (MERCADIA)": [
+  220,
+  163
+ ],
+ "MIRAGE (ZHALFIR)": [
+  120,
+  101
+ ],
+ "ONSLAUGHT (KROSA)": [
+  251,
+  81
+ ],
+ "ODYSSEY (OTARIA)": [
+  256,
+  107
+ ],
+ "WEATHERLIGHT DOCK": [
+  60,
+  81
  ]
 }

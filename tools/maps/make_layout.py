@@ -1,17 +1,63 @@
-"""Island layout sketches for img2img in Forge (1280x800), plus a labeled key.
+"""Island 1 layout sketch for img2img in Forge (1280x800), traced from the official Dominaria map, plus a labeled key.
 
     python tools/maps/make_layout.py
 
-Writes island1_layout.png (no text: feed this to img2img) and island1_key.png (labels + tower spots).
-Tower spots are also saved to island1_spots.json (in 320x200 game pixels) for placing the tower sprites.
+Reads  ref/dominaria_vector_map.png  (Ethan Fleischer's 2018 vector map of Dominaria, from Wizards' "Dominarian
+       Cartography" article; save the screenshot there yourself, it is not committed). Needs numpy, scipy, Pillow.
+Writes island1_layout.png (no text: feed this to img2img), island1_key.png (labels, tower spots, dock)
+       and island1_spots.json (tower spots in 320x200 game pixels).
 """
-import json, math, os, random
+import json, os
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-W, H = 1280, 800
 HERE = os.path.dirname(os.path.abspath(__file__))
-rng = np.random.default_rng(7)
+W, H = 1280, 800
+CROP = (30, 18, 800, 499)   # part of the reference map used (x0, y0, x1, y1): 1.6:1 like the canvas
+
+def to_canvas(x, y): return ((x - CROP[0]) * W / (CROP[2] - CROP[0]), (y - CROP[1]) * H / (CROP[3] - CROP[1]))
+
+# biome seeds in reference-map pixels: (x, y, base colour, texture colour)
+BIOMES = [
+    (400, 40, (232, 238, 244), (205, 215, 230)),   # Northland: snow
+    (400, 475, (232, 238, 244), (205, 215, 230)),  # Frozen Reaches: snow
+    (130, 118, (232, 238, 244), (205, 215, 230)),  # Icehaven: snow
+    (720, 200, (196, 214, 206), (160, 184, 176)),  # Terisiare: tundra and ice
+    (800, 150, (232, 238, 244), (205, 215, 230)),  # Greater Videnth: snow
+    (635, 212, (80, 128, 80), (56, 100, 62)),      # northern Otaria: Krosan forest
+    (648, 280, (214, 190, 132), (190, 160, 104)),  # southern Otaria: desert
+    (552, 160, (150, 92, 70), (116, 64, 52)),      # Shiv: volcanic
+    (330, 140, (160, 172, 150), (128, 140, 122)),  # Stahaan: steppe
+    (150, 165, (150, 190, 110), (118, 160, 88)),   # Aerona: plains and forests
+    (60, 200, (96, 156, 86), (70, 124, 66)),       # Spice Isles: jungle
+    (285, 232, (96, 74, 70), (70, 52, 52)),        # Burning Isles and Urborg: volcanic swamp
+    (240, 190, (120, 140, 110), (92, 112, 86)),    # Orvada
+    (370, 212, (176, 160, 120), (146, 128, 96)),   # Corondor: hills
+    (330, 272, (210, 196, 110), (176, 160, 80)),   # western Jamuraa: savanna
+    (455, 245, (92, 150, 80), (66, 122, 60)),      # central Jamuraa: jungle
+    (470, 335, (150, 176, 96), (120, 146, 72)),    # southern Jamuraa: grassland
+    (780, 355, (120, 110, 120), (92, 84, 96)),     # Sarpadia: dark lands
+    (245, 330, (132, 170, 110), (104, 140, 86)),   # Madara
+    (575, 375, (110, 160, 100), (84, 132, 78)),    # Caliman
+]
+# extra islets for the planes that aren't on Dominaria (reached through rifts): (x, y, rx, ry, colour, texture)
+RIFTS = [
+    (440, 150, 26, 18, (78, 58, 96), (52, 38, 70)),     # Rath
+    (560, 410, 26, 18, (176, 166, 160), (140, 130, 128)),  # Mercadia
+]
+# towers and the dock, in reference-map pixels
+TOWERS = [
+    ('ICE AGE (TERISIARE)', 712, 196),
+    ('URZA (TOLARIA)', 48, 168),
+    ('INVASION (BENALIA)', 128, 165, 'up'),
+    ('TEMPEST (RATH)', 440, 150),
+    ('MASQUES (MERCADIA)', 560, 410),
+    ('MIRAGE (ZHALFIR)', 318, 262),
+    ('ONSLAUGHT (KROSA)', 634, 214),
+    ('ODYSSEY (OTARIA)', 646, 276),
+]
+DOCK = ('WEATHERLIGHT DOCK', 175, 212)
 
 def noise(scale, seed):
     r = np.random.default_rng(seed)
@@ -19,68 +65,53 @@ def noise(scale, seed):
     img = Image.fromarray((small * 255).astype('uint8')).resize((W + scale * 2, H + scale * 2), Image.BICUBIC)
     return np.asarray(img, dtype=float)[:H, :W] / 255
 
-# island 1: Dominaria and the Weatherlight saga. Seeds in 1280x800 space: (x, y, name, color, texture color)
-REGIONS = [
-    (300, 170, 'ICE AGE', (226, 234, 242), (190, 205, 222)),        # snowy north-west
-    (700, 140, 'URZA (TOLARIA)', (150, 196, 150), (110, 160, 120)),  # green academy coast, north
-    (1000, 230, 'TEMPEST (RATH)', (92, 70, 110), (60, 45, 80)),     # dark stormy east
-    (640, 400, 'INVASION', (168, 120, 92), (130, 90, 70)),          # scarred central plain
-    (330, 470, 'ONSLAUGHT', (70, 110, 70), (50, 85, 55)),           # forests and swamps, west
-    (560, 640, 'ODYSSEY (OTARIA)', (220, 196, 140), (196, 166, 110)), # desert, south-west
-    (860, 620, 'MIRAGE (JAMURAA)', (196, 186, 96), (120, 160, 70)), # savanna and jungle, south
-    (1040, 470, 'MASQUES (MERCADIA)', (180, 172, 170), (140, 130, 132)), # city, east
-]
-PORT = (170, 640)  # the Weatherlight's dock, south-west coast
-
 def main():
+    ref = Image.open(os.path.join(HERE, 'ref', 'dominaria_vector_map.png')).convert('L')
+    a = np.asarray(ref).copy()
+    a[340:430, 0:340] = 255                       # drop the title, compass and scale bar (they sit on the sea)
+    land = Image.fromarray(np.where(a < 215, 255, 0).astype('uint8')).crop(CROP).resize((W, H), Image.LANCZOS)
+    land = land.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))   # close the holes left by labels
+    land = np.asarray(land.filter(ImageFilter.GaussianBlur(1.5))) > 128
+    lab, n = ndimage.label(land)                  # drop specks (stray label letters, tiny islets)
+    sizes = ndimage.sum(land, lab, range(1, n + 1))
+    land = np.isin(lab, 1 + np.flatnonzero(sizes >= 120))
     yy, xx = np.mgrid[0:H, 0:W]
-    # island mask: elliptical falloff + two octaves of noise
-    d = np.sqrt(((xx - W / 2) / (W * 0.46)) ** 2 + ((yy - H / 2) / (H * 0.44)) ** 2)
-    n = 0.6 * noise(80, 1) + 0.4 * noise(24, 2)
-    land = (d + (n - 0.5) * 0.55) < 0.92
-    # regions: nearest seed with wobbly borders
-    wob = (noise(60, 3) - 0.5) * 160, (noise(60, 4) - 0.5) * 160
-    px, py = xx + wob[0], yy + wob[1]
-    dist = np.stack([(px - x) ** 2 + (py - y) ** 2 for x, y, *_ in REGIONS])
+    for x, y, rx, ry, *_ in RIFTS:
+        cx, cy = to_canvas(x, y); sx, sy = rx * W / (CROP[2] - CROP[0]), ry * H / (CROP[3] - CROP[1])
+        land |= ((xx - cx) / sx) ** 2 + ((yy - cy) / sy) ** 2 + (noise(12, int(x)) - 0.5) * 0.6 < 1
+    # biomes: nearest seed, with wobbly borders
+    wob = (noise(50, 3) - 0.5) * 70, (noise(50, 4) - 0.5) * 70
+    seeds = [to_canvas(x, y) + (c, t) for x, y, c, t in BIOMES] + [to_canvas(x, y) + (c, t) for x, y, _, _, c, t in RIFTS]
+    dist = np.stack([(xx + wob[0] - sx) ** 2 + (yy + wob[1] - sy) ** 2 for sx, sy, *_ in seeds])
     reg = dist.argmin(0)
-    tex = noise(10, 5)
-    img = np.zeros((H, W, 3), dtype=float)
-    sea = np.array([60, 110, 190]); deep = np.array([40, 80, 160])
-    img[:] = sea * (1 - d[..., None] * 0.25).clip(0.7, 1)
-    img[d > 1.15] = deep
-    for i, (_, _, _, col, tcol) in enumerate(REGIONS):
+    tex = noise(8, 5) > 0.55
+    img = np.zeros((H, W, 3), dtype=float); img[:] = (52, 100, 182)
+    near = np.asarray(Image.fromarray((land * 255).astype('uint8')).filter(ImageFilter.MaxFilter(15))) > 128
+    img[near & ~land] = (86, 144, 206)
+    polar = (yy < 95) | (yy > 690)                # the Northland and the Frozen Reaches are ice all the way across
+    reg[polar] = 0
+    for i, (_, _, col, tcol) in enumerate(seeds):
         m = land & (reg == i)
-        mix = (tex > 0.55)[..., None]
-        img[m] = np.where(mix[m], np.array(tcol), np.array(col))
-    # beaches
-    edge = np.asarray(Image.fromarray((land * 255).astype('uint8')).filter(ImageFilter.MinFilter(9))) < 128
-    img[land & edge] = (230, 214, 160)
-    # shallow water ring
-    near = np.asarray(Image.fromarray((land * 255).astype('uint8')).filter(ImageFilter.MaxFilter(25))) > 128
-    img[near & ~land] = (90, 150, 210)
-    out = Image.fromarray(img.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.2))
-    out.save(os.path.join(HERE, 'island1_layout.png'))  # no roads or text: the game draws roads and towers itself
-    # key: roads, labels and tower spots
-    out = out.copy(); dr = ImageDraw.Draw(out)
-    spots = [(x, y) for x, y, *_ in REGIONS]
-    hub = REGIONS[3][:2]
-    for s in spots:
-        if s != hub: dr.line([hub, s], fill=(214, 190, 140), width=7)
-    for a, b in [(0, 1), (1, 2), (2, 7), (7, 6), (6, 5), (5, 4), (4, 0)]: dr.line([spots[a], spots[b]], fill=(214, 190, 140), width=5)
-    dr.line([spots[5], PORT], fill=(214, 190, 140), width=5)
-    key = out; dk = dr
-    try: f = ImageFont.truetype('DejaVuSans-Bold.ttf', 22)
+        img[m & tex] = tcol; img[m & ~tex] = col
+    coast = np.asarray(Image.fromarray((land * 255).astype('uint8')).filter(ImageFilter.MinFilter(5))) < 128
+    img[land & coast & ~polar & (reg > 2)] = (228, 212, 160)   # beaches (not on the polar ice)
+    out = Image.fromarray(img.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))
+    out.save(os.path.join(HERE, 'island1_layout.png'))
+    # key
+    key = out.copy(); dk = ImageDraw.Draw(key)
+    try: f = ImageFont.truetype('DejaVuSans-Bold.ttf', 17)
     except OSError: f = ImageFont.load_default()
-    for x, y, name, *_ in REGIONS:
-        dk.ellipse([x - 12, y - 12, x + 12, y + 12], fill=(200, 40, 40), outline=(255, 255, 255), width=3)
-        tw = dk.textlength(name, font=f); dk.rectangle([x - tw / 2 - 6, y + 16, x + tw / 2 + 6, y + 44], fill=(20, 20, 30))
-        dk.text((x - tw / 2, y + 18), name, font=f, fill=(255, 255, 255))
-    dk.rectangle([PORT[0] - 14, PORT[1] - 14, PORT[0] + 14, PORT[1] + 14], fill=(240, 200, 60), outline=(255, 255, 255), width=3)
-    dk.text((PORT[0] - 60, PORT[1] + 18), 'WEATHERLIGHT DOCK', font=f, fill=(255, 255, 255))
+    spots = {}
+    for name, x, y, *pos in TOWERS + [DOCK]:
+        cx, cy = to_canvas(x, y)
+        ly = cy - 49 if pos == ['up'] else cy
+        if name == DOCK[0]: dk.rectangle([cx - 10, cy - 10, cx + 10, cy + 10], fill=(240, 200, 60), outline=(255, 255, 255), width=3)
+        else: dk.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(200, 40, 40), outline=(255, 255, 255), width=3)
+        tw = dk.textlength(name, font=f); lx = min(max(cx - tw / 2, 4), W - tw - 4)
+        dk.rectangle([lx - 5, ly + 13, lx + tw + 5, ly + 36], fill=(20, 20, 30)); dk.text((lx, ly + 15), name, font=f, fill=(255, 255, 255))
+        spots[name] = [round(cx / 4), round(cy / 4)]
     key.save(os.path.join(HERE, 'island1_key.png'))
-    sc = 320 / W
-    json.dump({'towers': {name: [round(x * sc), round(y * sc)] for x, y, name, *_ in REGIONS}, 'port': [round(PORT[0] * sc), round(PORT[1] * sc)]},
-              open(os.path.join(HERE, 'island1_spots.json'), 'w', encoding='utf-8'), indent=1)
+    json.dump(spots, open(os.path.join(HERE, 'island1_spots.json'), 'w', encoding='utf-8'), indent=1)
     print('wrote island1_layout.png, island1_key.png, island1_spots.json')
 
 if __name__ == '__main__':
