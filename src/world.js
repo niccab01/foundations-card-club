@@ -126,19 +126,19 @@ const WORLD_NODES = {
   ice: { map: 'dominaria', name: 'ICE AGE TOWER', desc: 'Terisiare. Sealed.' },
   ons: { map: 'dominaria', name: 'ONSLAUGHT TOWER', desc: 'Krosa. Sealed.' },
   ody: { map: 'dominaria', name: 'ODYSSEY TOWER', desc: 'Otaria. Sealed.' },
-  dock2: { map: 'rift', name: 'SKYSHIP MOORING', desc: 'The skyship waits here.', open: true, ship: 'rift' },
+  rift1: { map: 'rift', name: 'THE TOLARIAN RIFT', desc: 'A tear in time, where Tolaria used to be.', open: true, ship: 'rift', rift: true },
   tsp: { map: 'rift', name: 'TIME SPIRAL TOWER', desc: 'Zhalfir, returned. Open: 1F TIME SPIRAL', open: true, tower: drawTspTower, enter: () => Room.goto('tsp_entrance', 9, 10, 'up') },
 };
 // Dominaria's node spots come from the map asset (tools/maps/make_game_map.py)
 { const sp = (window.MAPS && window.MAPS.island1 && window.MAPS.island1.spots) || {};
   for (const id in WORLD_NODES) if (WORLD_NODES[id].map === 'dominaria') { const p = sp[id] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; }
   // time-torn Dominaria reuses the same spots: the ship moors at the Weatherlight dock, the tower stands on Zhalfir
-  for (const [id, at] of [['dock2', 'dock1'], ['tsp', 'mir']]) { const p = sp[at] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
+  for (const [id, at] of [['rift1', 'usg'], ['tsp', 'mir']]) { const p = sp[at] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
 // roads: [a, b, bends between them]; which key walks a road is worked out from its direction
 const WORLD_ROADS = [
   ['dock1', 'usg', [[160, 195], [130, 200]]], ['dock1', 'inv'], ['dock1', 'mir'], ['inv', 'tmp'], ['tmp', 'mmq'], ['tmp', 'ice'], ['mmq', 'mir'],
   ['mir', 'ody', [[300, 330], [470, 330]]], ['ody', 'ons'],
-  ['dock2', 'tsp'],
+  ['rift1', 'tsp', [[130, 200], [160, 195], [204, 234]]],
 ];
 const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES[a].x, WORLD_NODES[a].y], ...(mid || []), [WORLD_NODES[b].x, WORLD_NODES[b].y]] }));
 // keys: the road's main direction from each end, plus its second direction when no other road there uses it
@@ -164,11 +164,12 @@ const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES
 const DESTINATIONS = [
   { map: 'home', name: 'CORE SET CITADEL', go: () => Room.goto('citadel_dock', 9, 5, 'down') },
   { map: 'dominaria', name: 'DOMINARIA', go: () => World.arrive('dock1') },
-  { map: 'rift', name: 'TIME-TORN DOMINARIA', go: () => World.arrive('dock2') },
+  // Time-Torn Dominaria will be reached through a rift on island 2; until island 2 exists the skyship sails there
+  { map: 'rift', name: 'TIME-TORN DOMINARIA', go: () => World.arrive('rift1') },
 ];
-function skyshipMenu(here) {
+function skyshipMenu(here, rift) {
   const dests = DESTINATIONS.filter(d => d.map !== here);
-  return new MiniMenu('THE SKYSHIP', ['Where shall we sail?'], dests.map(d => d.name).concat(['STAY HERE']), (i, m) => {
+  return new MiniMenu(rift ? 'THE RIFT' : 'THE SKYSHIP', rift ? ['It opens onto the skyship\'s deck.'] : ['Where shall we sail?'], dests.map(d => d.name).concat(['STAY HERE']), (i, m) => {
     m.done = true;
     if (i < dests.length) { Sound.sfx('door'); dests[i].go(); }
   }, { w: 176 });
@@ -204,10 +205,17 @@ function drawRoads(x, mapId) {
 function drawNodes(x, mapId) {
   for (const id in WORLD_NODES) {
     const n = WORLD_NODES[id]; if (n.map !== mapId) continue;
-    if (n.ship) drawSkyship(x, n.x, n.y - 16);
+    if (n.rift) drawRiftPortal(x, n.x, n.y - 14);
+    else if (n.ship) drawSkyship(x, n.x, n.y - 16);
     else if (n.open && n.tower) n.tower(x, n.x, n.y - 10);
     else drawSealedTower(x, n.x, n.y - 8);
   }
+}
+// a swirling tear in time, standing upright
+function drawRiftPortal(x, cx, cy) {
+  shade(x, cx, cy + 16, 12, 3, 0.3);
+  for (let r = 14; r > 0; r -= 2) pxEll(x, cx, cy, r * 0.6, r, ['#2a1040', '#5a3a90', '#8868d0', '#c890ff'][(14 - r) / 2 % 4]);
+  pxEll(x, cx, cy, 2, 5, '#f8ecff');
 }
 // a small flying ship: wooden hull, a mast with a sail and two swept wings
 function drawSkyship(x, cx, cy) {
@@ -309,7 +317,7 @@ const World = {
     }
     if (Input.p('a')) {
       const n = WORLD_NODES[this.node];
-      if (n.ship) { Sound.sfx('select'); this.menu = skyshipMenu(n.ship); }
+      if (n.ship) { Sound.sfx('select'); this.menu = skyshipMenu(n.ship, n.rift); }
       else if (n.open) { Sound.sfx('door'); this.enterT = 14; }
       else { Sound.sfx('bump'); this.msg = new Dialog(['A strange seal covers the door of this tower. It isn\'t open yet... maybe in a future update.']); }
     }
@@ -341,7 +349,7 @@ const World = {
       const n = WORLD_NODES[this.node];
       drawText(ctx, n.name, 8, 180, n.open ? PAL.frame : PAL.mid);
       drawMini(ctx, n.desc, 8, 191, PAL.mid);
-      const hint = (n.ship ? 'A: BOARD   ' : n.open ? 'A: ENTER   ' : '') + 'SELECT: MAP';
+      const hint = (n.rift ? 'A: STEP IN   ' : n.ship ? 'A: BOARD   ' : n.open ? 'A: ENTER   ' : '') + 'SELECT: MAP';
       drawMini(ctx, hint, 312 - miniWidth(hint), 182, PAL.ink);
     } else drawMini(ctx, 'WALKING...', 8, 186, PAL.mid);
     drawMini(ctx, this.map.name, 312 - miniWidth(this.map.name), 191, PAL.mid);

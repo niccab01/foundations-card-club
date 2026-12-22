@@ -145,7 +145,10 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
   The skyship (gangplank, or ask the captain) lets you choose a destination; you board again at each island's dock.
 - Built so far: Citadel Isle, Dominaria (island 1; scrolling 640x400 map from the layout sketch, Urza's Tower open,
   the rest sealed) and, until island 2 is drawn, TIME-TORN DOMINARIA: the same island map faded and cracked by
-  time rifts (Time Spiral is Dominaria centuries later), with the Time Spiral tower on Zhalfir.
+  time rifts (Time Spiral is Dominaria centuries later), with the Time Spiral tower on Zhalfir. You arrive through
+  the Tolarian Rift (where Tolaria used to be).
+- **Plan for island 2:** the Time Spiral tower's slot on island 2 is a rift; stepping through it leads to
+  Time-Torn Dominaria. Until island 2 exists, the skyship sails there directly and the rift opens back onto it.
 
 **World progression (2026-12-22)**
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.
