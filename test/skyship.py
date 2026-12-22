@@ -51,7 +51,7 @@ async def main():
         await pg.evaluate("World.arrive('dock1');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await pg.wait_for_timeout(200)
         print('ship menu here:', await pg.evaluate("World.menu&&World.menu.items"))
         await key('ArrowDown'); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('rift', await where()); await shot('7_rift')
-        await key('ArrowRight'); await pg.wait_for_timeout(3000); print('walk', await where()); await key('KeyZ'); await pg.wait_for_timeout(1200); await clear(); print('tsp', await where())
+        await key('ArrowRight'); await pg.wait_for_timeout(3000); print('walk', await where()); await shot('7b_rift_tower'); await key('KeyZ'); await pg.wait_for_timeout(1200); await clear(); print('tsp', await where())
         # back home by ship
         await pg.evaluate("World.arrive('dock2');World.fade=0"); await pg.wait_for_timeout(300); await key('KeyZ'); await key('KeyZ'); await pg.wait_for_timeout(900); await clear(); print('home', await where())
         await pg.evaluate("Room.px=10;Room.py=10;0"); await hold('ArrowDown', 300); await pg.wait_for_timeout(500); await clear(); print('dock exit', await where())

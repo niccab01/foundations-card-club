@@ -112,7 +112,7 @@ const VIEW_W = 320, VIEW_H = 176;
 const WORLD_MAPS = {
   home: { name: 'CITADEL ISLE', w: 320, h: 176, bg: () => drawHomeBg() },
   dominaria: { name: 'DOMINARIA', w: 640, h: 400, bg: () => drawDominariaBg(), img: 'island1' },
-  rift: { name: 'TIME SPIRAL ISLE', w: 320, h: 176, bg: () => drawRiftBg() },
+  rift: { name: 'TIME-TORN DOMINARIA', w: 640, h: 400, bg: () => drawRiftBg(), img: 'island1' }, // Time Spiral: the same plane, centuries later
 };
 // tower: how the node is drawn (open towers get their own art; the rest are sealed)
 const WORLD_NODES = {
@@ -126,17 +126,19 @@ const WORLD_NODES = {
   ice: { map: 'dominaria', name: 'ICE AGE TOWER', desc: 'Terisiare. Sealed.' },
   ons: { map: 'dominaria', name: 'ONSLAUGHT TOWER', desc: 'Krosa. Sealed.' },
   ody: { map: 'dominaria', name: 'ODYSSEY TOWER', desc: 'Otaria. Sealed.' },
-  dock2: { map: 'rift', x: 96, y: 128, name: 'SKYSHIP MOORING', desc: 'The skyship waits here.', open: true, ship: 'rift' },
-  tsp: { map: 'rift', x: 212, y: 84, name: 'TIME SPIRAL TOWER', desc: 'Open: 1F TIME SPIRAL', open: true, tower: drawTspTower, enter: () => Room.goto('tsp_entrance', 9, 10, 'up') },
+  dock2: { map: 'rift', name: 'SKYSHIP MOORING', desc: 'The skyship waits here.', open: true, ship: 'rift' },
+  tsp: { map: 'rift', name: 'TIME SPIRAL TOWER', desc: 'Zhalfir, returned. Open: 1F TIME SPIRAL', open: true, tower: drawTspTower, enter: () => Room.goto('tsp_entrance', 9, 10, 'up') },
 };
 // Dominaria's node spots come from the map asset (tools/maps/make_game_map.py)
 { const sp = (window.MAPS && window.MAPS.island1 && window.MAPS.island1.spots) || {};
-  for (const id in WORLD_NODES) if (WORLD_NODES[id].map === 'dominaria') { const p = sp[id] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
+  for (const id in WORLD_NODES) if (WORLD_NODES[id].map === 'dominaria') { const p = sp[id] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; }
+  // time-torn Dominaria reuses the same spots: the ship moors at the Weatherlight dock, the tower stands on Zhalfir
+  for (const [id, at] of [['dock2', 'dock1'], ['tsp', 'mir']]) { const p = sp[at] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
 // roads: [a, b, bends between them]; which key walks a road is worked out from its direction
 const WORLD_ROADS = [
   ['dock1', 'usg', [[160, 195], [130, 200]]], ['dock1', 'inv'], ['dock1', 'mir'], ['inv', 'tmp'], ['tmp', 'mmq'], ['tmp', 'ice'], ['mmq', 'mir'],
   ['mir', 'ody', [[300, 330], [470, 330]]], ['ody', 'ons'],
-  ['dock2', 'tsp', [[150, 128], [150, 84]]],
+  ['dock2', 'tsp'],
 ];
 const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES[a].x, WORLD_NODES[a].y], ...(mid || []), [WORLD_NODES[b].x, WORLD_NODES[b].y]] }));
 // keys: the road's main direction from each end, plus its second direction when no other road there uses it
@@ -162,7 +164,7 @@ const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES
 const DESTINATIONS = [
   { map: 'home', name: 'CORE SET CITADEL', go: () => Room.goto('citadel_dock', 9, 5, 'down') },
   { map: 'dominaria', name: 'DOMINARIA', go: () => World.arrive('dock1') },
-  { map: 'rift', name: 'TIME SPIRAL ISLE', go: () => World.arrive('dock2') },
+  { map: 'rift', name: 'TIME-TORN DOMINARIA', go: () => World.arrive('dock2') },
 ];
 function skyshipMenu(here) {
   const dests = DESTINATIONS.filter(d => d.map !== here);
@@ -234,14 +236,30 @@ function drawHomeBg() {
   drawSkyship(x, 232, 50);
   return c;
 }
+// Time Spiral's Dominaria: the island map drained of colour, cracked by glowing rifts, with tears hanging in the sky
 function drawRiftBg() {
-  const c = mkCanvas(320, 176), x = c.getContext('2d');
-  drawSea(x, 320, 176);
-  drawBlobIsland(x, [[160, 96, 110, 56], [96, 120, 52, 34], [224, 80, 58, 44]], 320, 176);
-  // a time rift hanging in the sky over the tower
-  for (let r = 14; r > 0; r -= 3) pxEll(x, 266, 30, r, r * 0.45, r % 2 ? '#5a3a90' : '#8868d0');
-  pxEll(x, 266, 30, 3, 1.5, '#f8f0ff');
-  for (const [fx, fy, n] of [[60, 104, 4], [250, 120, 5], [130, 150, 3]]) for (let i = 0; i < n; i++) drawTree(x, fx + (i % 3) * 9 + (i > 2 ? 4 : 0), fy + Math.floor(i / 3) * 8);
+  const im = mapImgs.island1;
+  const c = mkCanvas(640, 400), x = c.getContext('2d');
+  if (!im) { if (window.MAPS && window.MAPS.island1) return null; drawSea(x, 640, 400); }
+  else x.drawImage(im, 0, 0, 640, 400);
+  const d = x.getImageData(0, 0, 640, 400), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], g = p[i + 1], b = p[i + 2], l = r * 0.3 + g * 0.55 + b * 0.15, sea = b > r + 40 && b > g;
+    const tint = sea ? [70, 60, 120] : [150, 118, 120];             // violet sea, ashen land
+    for (let k = 0; k < 3; k++) p[i + k] = Math.round(l * 0.35 + tint[k] * 0.25 + [r, g, b][k] * 0.4);
+  }
+  x.putImageData(d, 0, 0);
+  // jagged rifts across the land (seeded, so the map looks the same every time)
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [sx, sy, len] of [[120, 150, 60], [420, 60, 70], [300, 230, 50], [470, 300, 40], [220, 330, 55], [560, 140, 35]]) {
+    let px = sx, py = sy, a = rnd() * Math.PI;
+    for (let k = 0; k < len; k++) { a += (rnd() - 0.5) * 0.9; px += Math.cos(a) * 1.5; py += Math.sin(a) * 1.5;
+      R(x, 'rgba(176,112,240,0.35)', Math.round(px) - 3, Math.round(py) - 3, 7, 7); R(x, '#2a1040', Math.round(px) - 2, Math.round(py) - 2, 4, 4);
+      R(x, k % 5 ? '#c890ff' : '#f8ecff', Math.round(px) - 1, Math.round(py) - 1, 2, 2); }
+  }
+  for (const [cx, cy, r] of [[60, 60, 18], [600, 360, 16], [590, 40, 12], [40, 360, 14]]) {
+    for (let k = r; k > 0; k -= 3) pxEll(x, cx, cy, k, k * 0.45, k % 2 ? '#5a3a90' : '#8868d0'); pxEll(x, cx, cy, 3, 1.5, '#f8f0ff');
+  }
   drawRoads(x, 'rift');
   drawNodes(x, 'rift');
   return c;
