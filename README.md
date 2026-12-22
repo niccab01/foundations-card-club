@@ -122,6 +122,18 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - Strike effects that match the creature: sword slashes for Soldiers and Knights, claw, tusk or bite marks for Beasts, and so on.
 - For now: blockers line up across from the attacker they block, and creatures lunge at each other when combat damage is dealt.
 
+**Spell effects (later)**
+- Bolts or fire flying from burn spells to the player or creature they hit, a growth effect for pump spells
+  like Giant Growth, a fizzle for counterspells, and so on.
+
+**Sets without enough precons (open question)**
+- Antiquities and other early sets have no precons at all.
+- From War of the Spark on, sets have only two small planeswalker decks (WAR: Gideon, the Oathsworn and
+  Jace, Arcane Strategist), and later Commander precons, which don't fit block-restricted towers.
+- Options: our own theme decks built from each set's archetypes and lore (Antiquities: Urza against Mishra);
+  sealed towers where the gatekeeper hands out boosters to build from instead of a precon; planeswalker decks
+  topped up with custom decks.
+
 **Basic lands per set**
 - Basic lands need each set's own illustrations downloaded too (an Urza's Saga Forest uses the Urza's Saga art).
 

@@ -987,7 +987,8 @@ class Duel {
     const top = p.graveyard[p.graveyard.length - 1];
     ctx.fillStyle = '#504858'; ctx.fillRect(pp.grave.x, pp.grave.y, 12, 16);
     if (top) ctx.drawImage(ArtStore.thumbOf(top), 4, 0, 16, 24, pp.grave.x, pp.grave.y, 12, 16); else { ctx.fillStyle = '#c8c0b8'; ctx.fillRect(pp.grave.x + 1, pp.grave.y + 1, 10, 14); }
-    drawMini(ctx, String(p.graveyard.length), pp.grave.x + 13, pp.grave.y + 6, PAL.ink);
+    drawMini(ctx, String(p.graveyard.length), pp.grave.x + 13, pp.grave.y + (p.exile.length ? 2 : 6), PAL.ink);
+    if (p.exile.length) drawMini(ctx, 'X' + p.exile.length, pp.grave.x + 13, pp.grave.y + 10, '#6838b0'); // exile count
     const hn = p.hand.length;
     for (let i = 0; i < Math.min(3, Math.max(1, hn)); i++) { ctx.fillStyle = INK; ctx.fillRect(pp.hand.x + i * 3, pp.hand.y + 2 - i, 8, 13); ctx.fillStyle = hn ? '#8858b8' : '#d8d0c0'; ctx.fillRect(pp.hand.x + 1 + i * 3, pp.hand.y + 3 - i, 6, 11); }
     drawMini(ctx, String(hn), pp.hand.x + 16, pp.hand.y + 6, PAL.ink);
@@ -1326,13 +1327,13 @@ class MenuView {
     let pass = 'PASS';
     if (myTurn && !G.stack.length) pass = G.step === 'main1' ? 'COMBAT' : G.step === 'main2' ? 'END TURN' : 'PASS';
     if (G.stack.length) pass = 'RESOLVE';
-    return ['HAND', 'FIELD', 'GRAVE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE'];
+    return ['HAND', 'FIELD', 'GRAVE', 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE'];
   }
   update() {
-    const d = this.d, n = 8;
+    const d = this.d, n = 9; // two rows of five (the last slot is empty)
     if (Input.p('left')) { this.sel = (this.sel + n - 1) % n; Sound.sfx('move'); }
     if (Input.p('right')) { this.sel = (this.sel + 1) % n; Sound.sfx('move'); }
-    if (Input.p('up') || Input.p('down')) { this.sel = (this.sel + 4) % 8; Sound.sfx('move'); }
+    if (Input.p('up') || Input.p('down')) { this.sel = this.sel < 5 ? Math.min(n - 1, this.sel + 5) : this.sel - 5; Sound.sfx('move'); }
     if (Input.p('start')) { Sound.sfx('select'); d.answer({ kind: 'pass' }); return; }
     if (Input.p('select')) { d.views.push(new HandView(d)); return; }
     if (Input.p('l')) { Sound.sfx('select'); d.views.push(new FieldView(d)); return; }
@@ -1342,6 +1343,7 @@ class MenuView {
       if (it === 'HAND') d.views.push(new HandView(d));
       else if (it === 'FIELD') d.views.push(new FieldView(d));
       else if (it === 'GRAVE') d.views.push(new GraveView(d));
+      else if (it === 'EXILE') { const v = new GraveView(d); v.exile = true; d.views.push(v); }
       else if (it === 'LOG') d.views.push(new LogView(d));
       else if (it === 'STACK') d.views.push(new StackView(d));
       else if (it === 'OPTIONS') { const ov = new OptionsView(() => d.views.pop()); d.views.push({ full: true, update: () => ov.update(), draw: () => ov.draw() }); }
@@ -1359,11 +1361,12 @@ class MenuView {
     else prompt = `${G.P(1).name}'s ${PHASE_NAME[G.step]}. Act?`;
     drawText(ctx, fit(prompt, PTW), 7, L.panel + 5, PAL.frame);
     this.items().forEach((s, i) => {
-      const x = 16 + (i % 4) * 96, y = L.panel + 16 + Math.floor(i / 4) * 11;
-      drawText(ctx, s, x, y, s === 'STACK' && !G.stack.length ? PAL.mid : PAL.ink);
+      const x = 16 + (i % 5) * 76, y = L.panel + 16 + Math.floor(i / 5) * 11;
+      const empty = (s === 'STACK' && !G.stack.length) || (s === 'EXILE' && !G.P(0).exile.length && !G.P(1).exile.length);
+      drawText(ctx, s, x, y, empty ? PAL.mid : PAL.ink);
       if (i === this.sel) drawText(ctx, '▶', x - 8, y);
     });
-    drawMini(ctx, 'START: ' + this.items()[4] + '   SELECT: HAND   L: FIELD   R: LOG' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
+    drawMini(ctx, 'START: ' + this.items()[5] + '   SELECT: HAND   L: FIELD   R: LOG' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
   }
 }
 class HandView {
@@ -1470,14 +1473,23 @@ class GraveView {
   draw() {
     const G = this.d.G, l = this.list();
     box(ctx, 0, 0, 320, 200);
-    drawText(ctx, `${this.pid === 0 ? 'YOUR' : G.P(1).name + "'S"} ${this.exile ? 'EXILE' : 'GRAVEYARD'} (${l.length})`, 7, 6, PAL.frame);
+    const P = G.P(this.pid);
+    drawText(ctx, this.pid === 0 ? 'YOUR' : G.P(1).name + "'S", 7, 6, PAL.frame);
+    const tabs = [['GRAVEYARD', P.graveyard.length, false], ['EXILE', P.exile.length, true]];
+    let tx = 12 + richWidth(this.pid === 0 ? 'YOUR' : G.P(1).name + "'S");
+    for (const [name, n, ex] of tabs) {
+      const t = `${name} ${n}`, w = richWidth(t) + 8, on = this.exile === ex;
+      ctx.fillStyle = on ? (ex ? '#5838a0' : PAL.frame) : '#d8d0c0'; ctx.fillRect(tx, 4, w, 11);
+      drawText(ctx, t, tx + 4, 6, on ? '#ffffff' : PAL.mid); tx += w + 3;
+    }
     l.slice(this.scroll, this.scroll + 18).forEach((c, i) => {
       const y = 18 + i * 9;
       drawText(ctx, fit(c.name, 132), 15, y, this.d.actionsFor(c).length ? PAL.green : PAL.ink);
       if (this.scroll + i === this.sel) drawText(ctx, '▶', 7, y);
     });
     if (l[this.sel]) { drawArtPanel(l[this.sel], 155, 18); textLines(wrapRich(l[this.sel].def.types.join(' '), 160).slice(0, 2), 156, 139, PAL.mid); }
-    drawMini(ctx, '<>: OTHER PLAYER   SELECT: EXILE   B: BACK', 7, 190, PAL.mid);
+    if (!l.length) drawText(ctx, this.exile ? 'No exiled cards.' : 'The graveyard is empty.', 15, 20, PAL.mid);
+    drawMini(ctx, '<>: OTHER PLAYER   SELECT: GRAVEYARD / EXILE   B: BACK', 7, 190, PAL.mid);
   }
 }
 class StackView {
