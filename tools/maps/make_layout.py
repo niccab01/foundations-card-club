@@ -1,7 +1,7 @@
 """Island 1 layout sketch for img2img in Forge (1280x800): the Dominarian landmasses of the island-1 blocks,
 cut from the official map, pulled together and fused into a single island. Also writes a labeled key.
 
-    python tools/maps/make_layout.py          (current layout)
+    python tools/maps/make_layout.py          (the chosen layout, variant C)
     python tools/maps/make_layout.py B        (alternate layout B; see VARIANTS)
 
 Reads  ref/dominaria_vector_map.png  (Ethan Fleischer's 2018 vector map of Dominaria, from Wizards' "Dominarian
@@ -101,6 +101,8 @@ VARIANTS = {
                        ('aerona', 'rath', 110), ('aerona', 'jamuraa', 110), ('rath', 'mercadia', 120),
                        ('mercadia', 'jamuraa', 120), ('mercadia', 'otaria', 80)]),
 }
+
+CHOSEN = 'C'   # the layout the game uses
 
 def use_variant(v):
     """Rewrites PIECES, BLOBS and BRIDGES in place for a variant; returns its closing radius."""
@@ -239,6 +241,6 @@ def main(suffix='', close=0):
 
 if __name__ == '__main__':
     import sys
-    # no argument: the current layout; a variant letter (A-D): writes island1_*_<letter>.*
+    # no argument: the chosen layout (island1_*.*); a variant letter (A-D): writes island1_*_<letter>.*
     v = sys.argv[1].upper() if len(sys.argv) > 1 else ''
-    main('_' + v if v else '', use_variant(v) if v else 0)
+    main('_' + v if v else '', use_variant(v or CHOSEN))
