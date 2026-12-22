@@ -133,6 +133,12 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - Options: our own theme decks built from each set's archetypes and lore (Antiquities: Urza against Mishra);
   sealed towers where the gatekeeper hands out boosters to build from instead of a precon; planeswalker decks
   topped up with custom decks.
+- Sets after the end of blocks get grouped into themed towers, still deck-restricted to the group: for example a
+  "Hat sets" tower (Murders at Karlov Manor, Outlaws of Thunder Junction, Aetherdrift, Duskmourn), one floor per set,
+  or towers by plane or story arc.
+- Invented precons for those floors: 4 two-color archetypes per set, 60 cards at old theme-deck power (mostly
+  commons/uncommons, one or two rares as the face card), built from Forge's exact card data, balanced with the AI
+  simulations, each with an NPC from the set's story. Only the precons' cards need implementing to open a floor.
 
 **Basic lands per set**
 - Basic lands need each set's own illustrations downloaded too (an Urza's Saga Forest uses the Urza's Saga art).
