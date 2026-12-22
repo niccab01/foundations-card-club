@@ -20,7 +20,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 1280, 800
-SHIFT = (90, 20)   # moves the whole island, to centre it on the canvas
+SHIFT = (90, 20)   # moves the whole island on the work canvas
+MARGIN = 24        # sea left around the island in the final, zoomed frame (work-canvas px)
 SEA, SHALLOW, BEACH = (52, 100, 182), (86, 144, 206), (228, 212, 160)
 SNOW = ((232, 238, 244), (205, 215, 230))
 
@@ -217,6 +218,16 @@ def main(suffix='', close=0):
     snowy = np.isin(reg, [i for i, (c, _) in enumerate(colors) if c == SNOW[0]])
     img[coast & ~snowy] = BEACH
     out = Image.fromarray(img.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))
+    # zoom: frame the island tightly (MARGIN px of sea around it, screen aspect) and scale that frame up to W x H
+    ys, xs = np.nonzero(land)
+    fx0, fx1, fy0, fy1 = xs.min() - MARGIN, xs.max() + MARGIN, ys.min() - MARGIN, ys.max() + MARGIN
+    fw, fh = fx1 - fx0, fy1 - fy0
+    if fw / fh < W / H: fx0 -= (fh * W / H - fw) / 2; fw = fh * W / H
+    else: fy0 -= (fw * H / W - fh) / 2; fh = fw * H / W
+    zoom = W / fw
+    print(f'zoom x{zoom:.2f}')
+    out = out.crop((round(fx0), round(fy0), round(fx0 + fw), round(fy0 + fh))).resize((W, H), Image.LANCZOS)
+    def frame(x, y): return (x - fx0) * zoom, (y - fy0) * zoom
     out.save(os.path.join(HERE, f'island1_layout{suffix}.png'))
     # key
     key = out.copy(); dk = ImageDraw.Draw(key)
@@ -227,10 +238,11 @@ def main(suffix='', close=0):
     for name, piece, x, y in TOWERS + [DOCK]:
         cx, cy = place(piece, x, y) if piece in PIECES else (x + SHIFT[0], y + SHIFT[1])
         if name == DOCK[0]:
-            k = np.argmin((cx_ - cx) ** 2 + (cy_ - cy) ** 2); cx, cy = float(cx_[k]), float(cy_[k])
+            k = np.argmin((cx_ - cx) ** 2 + (cy_ - cy) ** 2); cx, cy = frame(float(cx_[k]), float(cy_[k]))
             dk.rectangle([cx - 10, cy - 10, cx + 10, cy + 10], fill=(240, 200, 60), outline=(255, 255, 255), width=3)
         else:
             if not land[int(cy), int(cx)]: print('warning: tower off the island:', name)
+            cx, cy = frame(cx, cy)
             dk.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(200, 40, 40), outline=(255, 255, 255), width=3)
         tw = dk.textlength(name, font=f); lx = min(max(cx - tw / 2, 4), W - tw - 4)
         dk.rectangle([lx - 5, cy + 13, lx + tw + 5, cy + 36], fill=(20, 20, 30)); dk.text((lx, cy + 15), name, font=f, fill=(255, 255, 255))

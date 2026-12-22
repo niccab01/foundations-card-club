@@ -1,38 +1,38 @@
 {
  "ICE AGE (TERISIARE)": [
-  244,
-  52
+  267,
+  33
  ],
  "URZA (TOLARIA)": [
-  60,
-  99
- ],
- "INVASION (BENALIA)": [
-  76,
-  63
- ],
- "TEMPEST (RATH)": [
-  165,
-  52
- ],
- "MASQUES (MERCADIA)": [
-  175,
-  100
- ],
- "MIRAGE (ZHALFIR)": [
-  133,
-  135
- ],
- "ONSLAUGHT (KROSA)": [
-  255,
+  36,
   92
  ],
+ "INVASION (BENALIA)": [
+  56,
+  46
+ ],
+ "TEMPEST (RATH)": [
+  168,
+  33
+ ],
+ "MASQUES (MERCADIA)": [
+  180,
+  93
+ ],
+ "MIRAGE (ZHALFIR)": [
+  128,
+  137
+ ],
+ "ONSLAUGHT (KROSA)": [
+  281,
+  83
+ ],
  "ODYSSEY (OTARIA)": [
-  262,
-  130
+  289,
+  131
  ],
  "WEATHERLIGHT DOCK": [
-  101,
-  106
+  87,
+  101
  ]
 }
