@@ -243,13 +243,15 @@ const ROOM1 = {
   npcs: () => NPCS, decks: DECK_ORDER, shelfX: 7, set: 'fdn', trophy: true,
   doors: [{ cell: [9, 11], to: 'world', node: 'fdn' }, { cell: [10, 11], to: 'world', node: 'fdn' }],
   drawBg: () => drawRoom1Bg(),
-  welcome: () => ['Welcome to the FOUNDATIONS SPIRE, heart of the Foundations Citadel!', SAVE.deck ? `You are carrying the ${DECK_INFO[SAVE.deck].name} deck. Talk to a duelist at a table to play, or buy booster packs at the vending machine. The exit at the bottom leads out to the world map. Press START for DECKS to build your own.` : 'Grab a starter deck from the shelf at the back of the room, then challenge a duelist at one of the tables. Press START for the menu.'],
+  welcome: () => ['Welcome to the FOUNDATIONS SPIRE, heart of the Foundations Citadel!', SAVE.deck ? `You are carrying the ${DECK_INFO[SAVE.deck].name} deck. Talk to a duelist at a table to play, or buy booster packs at the vending machine. The exit at the bottom leads out to Citadel Isle; the door in the back wall leads to the skyship dock once you beat all five duelists here. Press START for DECKS to build your own.` : 'Grab a starter deck from the shelf at the back of the room, then challenge a duelist at one of the tables. Press START for the menu.'],
   look: { P: 'A healthy potted plant. It looks well watered.', B: 'A shelf full of strategy books. "The Fundamentals of Combat", "So You Drew Seven Lands"...', O: 'A comfy sofa. Not now, there are duels to play!' },
 };
 const ROOMS = { room1: ROOM1 };
 // pick up where the save left off: a room position or a node on the world map
 function resumeGame() {
   const L2 = SAVE.loc;
+  const OLD_NODES = { s1: 'usg', s2: 'fdn', s3: 'fdn' }; // world-map nodes of saves made before the skyship
+  if (L2 && L2.world && OLD_NODES[L2.world]) L2.world = OLD_NODES[L2.world];
   if (L2 && L2.world && typeof World !== 'undefined' && WORLD_NODES[L2.world]) { World.node = L2.world; setScene(World); return; }
   if (L2 && L2.room && ROOMS[L2.room]) { Room.cfg = ROOMS[L2.room]; Room.px = L2.px; Room.py = L2.py; Room.dir = L2.dir || 'down'; Room.visited[L2.room] = true; }
   else { Room.cfg = ROOM1; Room.px = 10; Room.py = 10; Room.dir = 'up'; }
@@ -302,6 +304,8 @@ const Room = {
     for (const d in dirs) if (Input.down[d]) {
       this.dir = d;
       const [dx, dy] = dirs[d];
+      const door = (this.cfg.doors || []).find(o => o.cell[0] === this.px + dx && o.cell[1] === this.py + dy);
+      if (door && door.locked && door.locked()) { if (Input.pressed[d]) { Sound.sfx('bump'); this.dialog = new Dialog(door.lockedMsg()); } return; }
       if (!this.solid(this.px + dx, this.py + dy)) { this.mdx = dx; this.mdy = dy; this.moving = 10; this.step++; }
       else if (Input.pressed[d]) Sound.sfx('bump');
       return;

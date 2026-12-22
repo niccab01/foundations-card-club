@@ -5,7 +5,7 @@
 
 The exe itself is made once by tools/package.py; this script only refreshes the game code.
 """
-import os, shutil, sys
+import base64, json, os, shutil, sys
 
 # Always read and write UTF-8: on Windows, Python's default is cp1252,
 # which can't decode characters used in the card data and source files.
@@ -28,6 +28,13 @@ def page():
     pj = os.path.join(ROOT, 'assets', 'portraits', 'portraits.json')
     if os.path.exists(pj):
         parts.append('<script>window.PORTRAITS_PNG=' + read('assets/portraits/portraits.json') + ';</script>')
+    maps = {}   # overworld maps made by tools/maps/make_game_map.py, embedded as data URLs
+    for n in range(1, 10):
+        png = os.path.join(ROOT, 'assets', 'maps', f'island{n}.png')
+        if os.path.exists(png):
+            with open(png, 'rb') as f: data = base64.b64encode(f.read()).decode('ascii')
+            maps[f'island{n}'] = {'png': 'data:image/png;base64,' + data, 'spots': json.loads(read(f'assets/maps/island{n}.json'))}
+    parts.append('<script>window.MAPS=' + json.dumps(maps) + ';</script>')
     for f in FILES:
         parts.append('<script>\n' + read(f'src/{f}.js') + '\n</script>')
     return read('src/shell.html').replace('<!--SCRIPTS-->', '\n'.join(parts))

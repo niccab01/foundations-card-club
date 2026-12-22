@@ -16,7 +16,7 @@ async def main():
         await pg.evaluate("localStorage.clear();ArtStore.offline=true;SAVE.deck='white';grantPrecon('white')")
         for rid in ['tsp_hall','plc_hall','plc_duel','plc_library','usg_entrance','usg_hall','usg_duel','usg_library']:
             await cap(f"Room.goto('{rid}',9,10,'up');Room.fade=0;Room.dialog=null;Room.banner=null", rid)
-        await cap("World.arrive('s1');World.fade=0","world",600)
+        await cap("World.arrive('usg');World.fade=0","world",600)
         await cap("Room.goto('plc_library',17,9,'right');Room.fade=0;Room.dialog=null;Room.menu=new VendingMenu('plc')","vend_plc")
         await cap("Room.menu.open(1,false)","pack_plc",500)
         await cap("const P=Room.menu.sub;P.phase='summary'","pack_plc_sum",400)

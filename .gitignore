@@ -44,6 +44,8 @@ Thumbs.db
 !assets/portraits/*.png
 !tools/portraits/sources/
 !tools/portraits/sources/*.png
+!assets/maps/
+!assets/maps/*.png
 
 # Electron download cache
 tools/.cache/

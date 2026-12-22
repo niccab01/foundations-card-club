@@ -11,6 +11,7 @@ Not for distribution: the game shows real card art, which is downloaded locally 
 | `electron/` | The exe's shell: `main.js` (window, saves, art files, downloads) and `preload.js` (the bridge the game uses). |
 | `data/` | Card data (`carddata.json`), Forge card scripts and theme decks used to generate it. |
 | `assets/portraits/` | Portraits the game uses: 96 px masters and 64 px duel icons. |
+| `assets/maps/` | Overworld island maps (640x400) and their tower spots, made by `tools/maps/make_game_map.py`. |
 | `tools/` | `package.py` (makes the exe folder), `import_art.py` (card art importer), `forge_sets.py` (Forge sets → card data), `portraits/` (portrait pipeline and Forge prompts). |
 | `test/` | Unit tests, duel simulations and screenshot scripts. |
 | `game/` | The playable game (made by `package.py`). Ignored by git. |
@@ -66,6 +67,17 @@ Ids: `player_white`/`blue`/`black`/`red`/`green`, NPC names in lower case with `
 Mood variants: `<id>_happy.png`, `<id>_sad.png`. Anyone without an image uses the old code-drawn portrait.
 Needs Pillow and NumPy (`pip install pillow numpy`).
 
+**Island maps:** `tools/maps/make_layout.py` draws the island sketch (`island1_layout.png`, 1280x800) and its tower
+spots. For the painted version, save the Forge result as `tools/maps/island1_art.png` (same size), then:
+
+```
+python tools/maps/make_game_map.py
+python build.py
+```
+
+It uses `island1_art.png` when it exists (otherwise the sketch), shrinks it to 640x400 and writes `assets/maps/`.
+Roads between towers are in `WORLD_ROADS` in `src/world.js`.
+
 **Tests** (need Node.js; the `.py` screenshot scripts use Playwright and run in Claude's workspace):
 
 ```
@@ -74,6 +86,7 @@ node test/unit_tsp.js      # Time Spiral card unit tests
 node test/sim3.js          # 20 AI-vs-AI duels
 node test/sim_new.js       # Planar Chaos / Urza's Saga duels
 node test/sim_pool.js plc  # booster-pool duels (plc or usg)
+python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/
 ```
 
@@ -127,7 +140,11 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
   halved), the camera follows the player, so towers can be 48-64 px sprites. The overworld stays at 320x200 like
   the rooms. A **mini-map** (Select or L) shows the whole island shrunk to the screen, with "you are here" and
   open/sealed towers.
-- Open question: where the Core Set Citadel goes (on island 1, or a small home island of its own).
+- **Citadel Isle (built 2026-12-22):** the Core Set Citadel stands on a home island of its own. Beating the five
+  Foundations duelists opens a door in the back wall of the Foundations Spire, up to the citadel's SKYSHIP DOCK.
+  The skyship (gangplank, or ask the captain) lets you choose a destination; you board again at each island's dock.
+- Built so far: Citadel Isle, Dominaria (island 1; scrolling 640x400 map from the layout sketch, Urza's Tower open,
+  the rest sealed) and, until island 2 is drawn, a small TIME SPIRAL ISLE that holds the Time Spiral tower.
 
 **World progression (2026-12-22)**
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.

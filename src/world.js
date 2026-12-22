@@ -105,57 +105,304 @@ const TSP_LIBRARY = {
 };
 Object.assign(ROOMS, { tsp_entrance: TSP_ENTRANCE, tsp_hall: TSP_HALL, tsp_duel: TSP_DUEL, tsp_library: TSP_LIBRARY });
 
-// ---------- overworld map ----------
-const WORLD_NODES = {
-  fdn: { x: 160, y: 140, name: 'FOUNDATIONS CITADEL', desc: 'The core sets. Open: FOUNDATIONS SPIRE', open: true, enter: () => Room.goto('room1', 10, 10, 'up') },
-  tsp: { x: 264, y: 70, name: 'TIME SPIRAL TOWER', desc: 'Open: 1F TIME SPIRAL', open: true, enter: () => Room.goto('tsp_entrance', 9, 10, 'up') },
-  s1: { x: 48, y: 92, name: '???', desc: 'A sealed tower. Not open yet.' },
-  s2: { x: 128, y: 48, name: '???', desc: 'A sealed tower. Not open yet.' },
-  s3: { x: 272, y: 148, name: '???', desc: 'A sealed tower. Not open yet.' },
+// ---------- overworld: several maps, travelled between by skyship ----------
+// The screen shows a 320x176 window of a map (the info box covers the bottom 24 px); bigger maps scroll with the
+// player. Node ids are unique across maps, so a room door only needs a node id to land on the right map.
+const VIEW_W = 320, VIEW_H = 176;
+const WORLD_MAPS = {
+  home: { name: 'CITADEL ISLE', w: 320, h: 176, bg: () => drawHomeBg() },
+  dominaria: { name: 'DOMINARIA', w: 640, h: 400, bg: () => drawDominariaBg(), img: 'island1' },
+  rift: { name: 'TIME SPIRAL ISLE', w: 320, h: 176, bg: () => drawRiftBg() },
 };
-// edges: keys pressed at a / at b, and the road from a to b
-const WORLD_EDGES = [
-  { a: 'fdn', b: 's1', ka: ['left'], kb: ['right'], pts: [[160, 140], [96, 140], [96, 92], [48, 92]] },
-  { a: 'fdn', b: 'tsp', ka: ['right'], kb: ['down'], pts: [[160, 140], [220, 140], [220, 100], [264, 100], [264, 70]] },
-  { a: 'fdn', b: 's3', ka: ['down'], kb: ['left', 'down'], pts: [[160, 140], [160, 162], [272, 162], [272, 148]] },
-  { a: 's1', b: 's2', ka: ['up'], kb: ['left'], pts: [[48, 92], [48, 48], [128, 48]] },
-  { a: 's2', b: 'tsp', ka: ['right'], kb: ['left', 'up'], pts: [[128, 48], [200, 48], [200, 70], [264, 70]] },
+// tower: how the node is drawn (open towers get their own art; the rest are sealed)
+const WORLD_NODES = {
+  fdn: { map: 'home', x: 160, y: 140, name: 'CORE SET CITADEL', desc: 'Open: FOUNDATIONS SPIRE', open: true, tower: drawCitadel, enter: () => Room.goto('room1', 10, 10, 'up') },
+  dock1: { map: 'dominaria', name: 'WEATHERLIGHT DOCK', desc: 'The skyship waits here.', open: true, ship: 'dominaria' },
+  usg: { map: 'dominaria', name: 'URZA\'S TOWER', desc: 'Tolaria. Sealed.', tower: drawUrzaTower },
+  inv: { map: 'dominaria', name: 'INVASION TOWER', desc: 'Benalia. Sealed.' },
+  tmp: { map: 'dominaria', name: 'TEMPEST TOWER', desc: 'Rath. Sealed.' },
+  mmq: { map: 'dominaria', name: 'MERCADIAN TOWER', desc: 'Mercadia. Sealed.' },
+  mir: { map: 'dominaria', name: 'MIRAGE TOWER', desc: 'Zhalfir. Sealed.' },
+  ice: { map: 'dominaria', name: 'ICE AGE TOWER', desc: 'Terisiare. Sealed.' },
+  ons: { map: 'dominaria', name: 'ONSLAUGHT TOWER', desc: 'Krosa. Sealed.' },
+  ody: { map: 'dominaria', name: 'ODYSSEY TOWER', desc: 'Otaria. Sealed.' },
+  dock2: { map: 'rift', x: 96, y: 128, name: 'SKYSHIP MOORING', desc: 'The skyship waits here.', open: true, ship: 'rift' },
+  tsp: { map: 'rift', x: 212, y: 84, name: 'TIME SPIRAL TOWER', desc: 'Open: 1F TIME SPIRAL', open: true, tower: drawTspTower, enter: () => Room.goto('tsp_entrance', 9, 10, 'up') },
+};
+// Dominaria's node spots come from the map asset (tools/maps/make_game_map.py)
+{ const sp = (window.MAPS && window.MAPS.island1 && window.MAPS.island1.spots) || {};
+  for (const id in WORLD_NODES) if (WORLD_NODES[id].map === 'dominaria') { const p = sp[id] || [320, 200]; WORLD_NODES[id].x = p[0]; WORLD_NODES[id].y = p[1]; } }
+// roads: [a, b, bends between them]; which key walks a road is worked out from its direction
+const WORLD_ROADS = [
+  ['dock1', 'usg', [[160, 195], [130, 200]]], ['dock1', 'inv'], ['dock1', 'mir'], ['inv', 'tmp'], ['tmp', 'mmq'], ['tmp', 'ice'], ['mmq', 'mir'],
+  ['mir', 'ody', [[300, 330], [470, 330]]], ['ody', 'ons'],
+  ['dock2', 'tsp', [[150, 128], [150, 84]]],
 ];
-let worldBg = null;
-function drawWorldBg() {
-  const c = mkCanvas(320, 200), x = c.getContext('2d');
-  // sea
-  R(x, '#3868c8', 0, 0, 320, 200);
-  for (let y = 2; y < 200; y += 6) for (let k = (y * 7) % 13; k < 320; k += 13) { R(x, '#5888e0', k, y, 4, 1); }
-  // island: union of ellipses, with a beach rim
-  const blobs = [[160, 96, 150, 82], [70, 120, 70, 56], [250, 120, 72, 56], [150, 40, 120, 44], [160, 150, 110, 30]];
-  const inside = (px, py, grow) => blobs.some(([cx, cy, rx, ry]) => ((px - cx) / (rx + grow)) ** 2 + ((py - cy) / (ry + grow)) ** 2 <= 1);
-  for (let py = 0; py < 176; py++) for (let px = 0; px < 320; px++) {
-    if (inside(px, py, 3)) { x.fillStyle = inside(px, py, 0) ? ((px * 3 + py * 7) % 23 === 0 ? '#58a838' : (px + py) % 2 && (px * py) % 7 === 1 ? '#70c048' : '#78c850') : '#f0e0a0'; x.fillRect(px, py, 1, 1); }
+const WORLD_EDGES = WORLD_ROADS.map(([a, b, mid]) => ({ a, b, pts: [[WORLD_NODES[a].x, WORLD_NODES[a].y], ...(mid || []), [WORLD_NODES[b].x, WORLD_NODES[b].y]] }));
+// keys: the road's main direction from each end, plus its second direction when no other road there uses it
+(function assignKeys() {
+  const dirOf = (p, q, second) => { const dx = q[0] - p[0], dy = q[1] - p[1], horiz = Math.abs(dx) >= Math.abs(dy);
+    return (horiz !== !!second) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); };
+  const ends = {};
+  for (const e of WORLD_EDGES) {
+    const n = e.pts.length;
+    (ends[e.a] = ends[e.a] || []).push({ e, side: 'ka', p: e.pts[0], q: e.pts[1] });
+    (ends[e.b] = ends[e.b] || []).push({ e, side: 'kb', p: e.pts[n - 1], q: e.pts[n - 2] });
   }
-  R(x, '#3868c8', 0, 176, 320, 24);
-  // mountains along the north
-  for (let i = 0; i < 9; i++) {
-    const mx = 30 + i * 32 + (i % 2) * 8, my = 26 + (i % 3) * 3, h = 18 + (i % 3) * 4;
-    if (Math.abs(mx - 128) < 20) continue;
+  for (const id in ends) {
+    const list = ends[id];
+    for (const r of list) r.e[r.side] = [dirOf(r.p, r.q)];
+    const used = new Set(list.map(r => r.e[r.side][0]));
+    if (used.size < list.length) console.warn('overworld: two roads leave', id, 'in the same direction');
+    for (const r of list) { const s = dirOf(r.p, r.q, true); if (!used.has(s) && list.filter(o => dirOf(o.p, o.q, true) === s).length === 1) r.e[r.side].push(s); }
+  }
+})();
+
+// ---------- skyship travel ----------
+const DESTINATIONS = [
+  { map: 'home', name: 'CORE SET CITADEL', go: () => Room.goto('citadel_dock', 9, 5, 'down') },
+  { map: 'dominaria', name: 'DOMINARIA', go: () => World.arrive('dock1') },
+  { map: 'rift', name: 'TIME SPIRAL ISLE', go: () => World.arrive('dock2') },
+];
+function skyshipMenu(here) {
+  const dests = DESTINATIONS.filter(d => d.map !== here);
+  return new MiniMenu('THE SKYSHIP', ['Where shall we sail?'], dests.map(d => d.name).concat(['STAY HERE']), (i, m) => {
+    m.done = true;
+    if (i < dests.length) { Sound.sfx('door'); dests[i].go(); }
+  }, { w: 176 });
+}
+
+// ---------- map backgrounds ----------
+const mapImgs = {};
+for (const k in (window.MAPS || {})) { const im = new Image(); im.onload = () => { mapImgs[k] = im; }; im.src = window.MAPS[k].png; }
+const worldBgs = {};
+function worldBg(mapId) {
+  if (!worldBgs[mapId]) { const c = WORLD_MAPS[mapId].bg(); if (c) worldBgs[mapId] = c; }
+  return worldBgs[mapId] || null;
+}
+function drawSea(x, w, h) {
+  R(x, '#3868c8', 0, 0, w, h);
+  for (let y = 2; y < h; y += 6) for (let k = (y * 7) % 13; k < w; k += 13) R(x, '#5888e0', k, y, 4, 1);
+}
+// island made of ellipses [cx, cy, rx, ry], with a beach rim
+function drawBlobIsland(x, blobs, w, h) {
+  const inside = (px, py, grow) => blobs.some(([cx, cy, rx, ry]) => ((px - cx) / (rx + grow)) ** 2 + ((py - cy) / (ry + grow)) ** 2 <= 1);
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) if (inside(px, py, 3)) {
+    x.fillStyle = inside(px, py, 0) ? ((px * 3 + py * 7) % 23 === 0 ? '#58a838' : (px + py) % 2 && (px * py) % 7 === 1 ? '#70c048' : '#78c850') : '#f0e0a0';
+    x.fillRect(px, py, 1, 1);
+  }
+}
+function drawTree(x, tx, ty) { pxEll(x, tx, ty, 5, 5, INK); pxEll(x, tx, ty, 4, 4, '#2c8040'); pxEll(x, tx - 1, ty - 1, 2.5, 2.5, '#48a858'); R(x, '#5a3018', tx - 1, ty + 4, 2, 3); }
+function drawRoads(x, mapId) {
+  const edges = WORLD_EDGES.filter(e => WORLD_NODES[e.a].map === mapId);
+  const seg = (w, col) => { for (const e of edges) for (let i = 1; i < e.pts.length; i++) { const [x0, y0] = e.pts[i - 1], [x1, y1] = e.pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    for (let s = 0; s <= n; s++) R(x, col, Math.round(x0 + (x1 - x0) * s / n) - w, Math.round(y0 + (y1 - y0) * s / n) - w, w * 2 + 1, w * 2 + 1); } };
+  seg(3, '#7a5430'); seg(2, '#e8c888');
+}
+function drawNodes(x, mapId) {
+  for (const id in WORLD_NODES) {
+    const n = WORLD_NODES[id]; if (n.map !== mapId) continue;
+    if (n.ship) drawSkyship(x, n.x, n.y - 16);
+    else if (n.open && n.tower) n.tower(x, n.x, n.y - 10);
+    else drawSealedTower(x, n.x, n.y - 8);
+  }
+}
+// a small flying ship: wooden hull, a mast with a sail and two swept wings
+function drawSkyship(x, cx, cy) {
+  shade(x, cx, cy + 20, 16, 3, 0.25);
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const wx = cx + s * (8 + i), wy = cy - 2 + Math.round(i * 0.5); R(x, INK, wx, wy - 1, 1, 5 - (i >> 2)); R(x, '#d8e0f0', wx, wy, 1, 3 - (i >> 2)); }
+  R(x, INK, cx - 14, cy, 29, 9); R(x, '#8a5428', cx - 13, cy + 1, 27, 7); hline(x, '#b87838', cx - 13, cy + 1, 27); hline(x, '#5a3018', cx - 12, cy + 6, 25);
+  R(x, INK, cx - 16, cy - 2, 4, 4); R(x, '#c8a040', cx - 15, cy - 1, 2, 2);
+  for (const k of [-8, -2, 4]) R(x, '#f0d870', cx + k, cy + 3, 2, 2);
+  vline(x, INK, cx, cy - 16, 16);
+  for (let i = 0; i < 11; i++) { const w = 2 + Math.round(i * 0.7); R(x, INK, cx + 1, cy - 15 + i, w + 1, 1); R(x, '#f8f0e0', cx + 1, cy - 15 + i, w, 1); }
+  R(x, '#e83838', cx + 1, cy - 18, 5, 3);
+}
+function drawHomeBg() {
+  const c = mkCanvas(320, 176), x = c.getContext('2d');
+  drawSea(x, 320, 176);
+  drawBlobIsland(x, [[160, 100, 128, 64], [96, 118, 64, 44], [228, 110, 62, 46], [160, 54, 96, 36]], 320, 176);
+  for (let i = 0; i < 6; i++) { // mountains along the north
+    const mx = 92 + i * 28 + (i % 2) * 6, my = 44 + (i % 3) * 3, h = 16 + (i % 3) * 4;
+    if (Math.abs(mx - 160) < 26) continue;
     for (let y = 0; y < h; y++) { const w = Math.round(y * 1.1); R(x, INK, mx - w - 1, my - h + y, w * 2 + 3, 1); R(x, y < 5 ? '#f8f8f8' : '#9a8a78', mx - w, my - h + y, w + 1, 1); R(x, y < 5 ? '#d0d8e8' : '#7a6a58', mx + 1, my - h + y, w, 1); }
   }
-  // river from the mountains down to the south-east sea
-  const river = []; for (let y = 22; y < 176; y++) river.push([Math.round(232 + Math.sin(y / 18) * 8 + (y > 120 ? (y - 120) * 0.35 : 0)), y]);
-  for (const [rx, ry] of river) { R(x, '#2858b8', rx - 4, ry, 9, 1); R(x, '#5888e0', rx - 2, ry, 3, 1); }
-  // forests
-  const tree = (tx, ty) => { pxEll(x, tx, ty, 5, 5, INK); pxEll(x, tx, ty, 4, 4, '#2c8040'); pxEll(x, tx - 1, ty - 1, 2.5, 2.5, '#48a858'); R(x, '#5a3018', tx - 1, ty + 4, 2, 3); };
-  for (const [fx, fy, n] of [[30, 130, 7], [86, 64, 4], [292, 104, 4], [118, 166, 5], [24, 60, 3], [300, 60, 3]]) for (let i = 0; i < n; i++) tree(fx + (i % 3) * 9 + (i > 2 ? 4 : 0), fy + Math.floor(i / 3) * 8);
-  // roads
-  const road = (pts) => { for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; const xa = Math.min(x0, x1), ya = Math.min(y0, y1); R(x, '#a07848', xa - 4, ya - 4, Math.abs(x1 - x0) + 8, Math.abs(y1 - y0) + 8); } for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; const xa = Math.min(x0, x1), ya = Math.min(y0, y1); R(x, '#e8c888', xa - 3, ya - 3, Math.abs(x1 - x0) + 6, Math.abs(y1 - y0) + 6); } };
-  WORLD_EDGES.forEach(e => road(e.pts));
-  // bridges where roads cross the river
-  for (const [rx, ry] of river) { const p = x.getImageData(rx, ry, 1, 1).data; if (p[0] > 200 && p[1] > 170 && p[2] < 160) { R(x, '#8a5428', rx - 6, ry, 13, 1); if (ry % 2) R(x, '#5a3018', rx - 6, ry, 13, 1); } }
-  // locations
-  drawCitadel(x, 160, 128); drawTspTower(x, 264, 64);
-  drawUrzaTower(x, 48, 86); drawSealedTower(x, 128, 42); drawSealedTower(x, 272, 142);
+  for (const [fx, fy, n] of [[48, 108, 6], [240, 120, 6], [100, 150, 3], [200, 150, 3]]) for (let i = 0; i < n; i++) drawTree(x, fx + (i % 3) * 9 + (i > 2 ? 4 : 0), fy + Math.floor(i / 3) * 8);
+  drawNodes(x, 'home');
+  // the citadel's skyship moored at a pier off the central spire
+  R(x, INK, 168, 62, 50, 3); R(x, '#8a5428', 169, 63, 48, 1);
+  drawSkyship(x, 232, 50);
   return c;
 }
+function drawRiftBg() {
+  const c = mkCanvas(320, 176), x = c.getContext('2d');
+  drawSea(x, 320, 176);
+  drawBlobIsland(x, [[160, 96, 110, 56], [96, 120, 52, 34], [224, 80, 58, 44]], 320, 176);
+  // a time rift hanging in the sky over the tower
+  for (let r = 14; r > 0; r -= 3) pxEll(x, 266, 30, r, r * 0.45, r % 2 ? '#5a3a90' : '#8868d0');
+  pxEll(x, 266, 30, 3, 1.5, '#f8f0ff');
+  for (const [fx, fy, n] of [[60, 104, 4], [250, 120, 5], [130, 150, 3]]) for (let i = 0; i < n; i++) drawTree(x, fx + (i % 3) * 9 + (i > 2 ? 4 : 0), fy + Math.floor(i / 3) * 8);
+  drawRoads(x, 'rift');
+  drawNodes(x, 'rift');
+  return c;
+}
+function drawDominariaBg() {
+  const im = mapImgs.island1;
+  const c = mkCanvas(640, 400), x = c.getContext('2d');
+  if (!im) { if (window.MAPS && window.MAPS.island1) return null; drawSea(x, 640, 400); } // image still loading
+  else x.drawImage(im, 0, 0, 640, 400);
+  drawRoads(x, 'dominaria');
+  drawNodes(x, 'dominaria');
+  return c;
+}
+
+// ---------- the overworld scene ----------
+const World = {
+  node: 'fdn', moving: null, step: 0, msg: null, menu: null, fade: 0, enterT: 0, cam: { x: 0, y: 0 },
+  get map() { return WORLD_MAPS[WORLD_NODES[this.node].map]; },
+  get mapId() { return WORLD_NODES[this.node].map; },
+  arrive(node) { this.node = WORLD_NODES[node] ? node : 'fdn'; this.moving = null; this.fade = 16; setScene(World); },
+  enter() { Sound.music('map'); SAVE.loc = { world: this.node }; SAVE.save(); this.menu = null; this.msg = null; this.enterT = 0; this.snapCam(); },
+  camTarget() { const p = this.pos(), m = this.map;
+    return { x: Math.max(0, Math.min(m.w - VIEW_W, p.x - VIEW_W / 2)), y: Math.max(0, Math.min(m.h - VIEW_H, p.y - VIEW_H / 2 - 8)) }; },
+  snapCam() { this.cam = this.camTarget(); },
+  edgeFor(key) {
+    for (const e of WORLD_EDGES) {
+      if (e.a === this.node && e.ka.includes(key)) return { to: e.b, pts: e.pts };
+      if (e.b === this.node && e.kb.includes(key)) return { to: e.a, pts: e.pts.slice().reverse() };
+    }
+    return null;
+  },
+  update() {
+    const t = this.camTarget(); this.cam.x += (t.x - this.cam.x) * 0.2; this.cam.y += (t.y - this.cam.y) * 0.2;
+    if (this.fade > 0) { this.fade--; return; }
+    if (this.enterT) { this.enterT--; if (this.enterT === 0) WORLD_NODES[this.node].enter(); return; }
+    if (this.menu) { this.menu.update(); if (this.menu && this.menu.done) this.menu = null; return; }
+    if (this.msg) { this.msg.update(); if (this.msg.done) this.msg = null; return; }
+    if (this.moving) {
+      const m = this.moving; m.d += 1.6; this.step++;
+      while (m.seg < m.pts.length - 1) { const [x0, y0] = m.pts[m.seg], [x1, y1] = m.pts[m.seg + 1], len = Math.hypot(x1 - x0, y1 - y0); if (m.d <= len) break; m.d -= len; m.seg++; }
+      if (m.seg >= m.pts.length - 1) { this.node = m.to; this.moving = null; SAVE.loc = { world: this.node }; SAVE.save(); Sound.sfx('move'); }
+      return;
+    }
+    for (const k of ['up', 'down', 'left', 'right']) if (Input.pressed[k]) {
+      const e = this.edgeFor(k);
+      if (e) { this.moving = { to: e.to, pts: e.pts, seg: 0, d: 0 }; return; }
+    }
+    if (Input.p('a')) {
+      const n = WORLD_NODES[this.node];
+      if (n.ship) { Sound.sfx('select'); this.menu = skyshipMenu(n.ship); }
+      else if (n.open) { Sound.sfx('door'); this.enterT = 14; }
+      else { Sound.sfx('bump'); this.msg = new Dialog(['A strange seal covers the door of this tower. It isn\'t open yet... maybe in a future update.']); }
+    }
+    if (Input.p('select') || Input.p('l')) { Sound.sfx('select'); this.menu = new WorldMiniMap(this); }
+    if (Input.p('start')) { Sound.sfx('select'); this.menu = new PauseMenu(); }
+  },
+  pos() {
+    if (!this.moving) { const n = WORLD_NODES[this.node]; return { x: n.x, y: n.y, dir: 'down' }; }
+    const m = this.moving, [x0, y0] = m.pts[m.seg], [x1, y1] = m.pts[Math.min(m.seg + 1, m.pts.length - 1)], len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    const dir = Math.abs(x1 - x0) > Math.abs(y1 - y0) ? (x1 > x0 ? 'right' : 'left') : (y1 > y0 ? 'down' : 'up');
+    return { x: x0 + (x1 - x0) * m.d / len, y: y0 + (y1 - y0) * m.d / len, dir };
+  },
+  draw() {
+    const id = this.mapId, bg = worldBg(id), cx = Math.round(this.cam.x), cy = Math.round(this.cam.y);
+    ctx.fillStyle = '#3868c8'; ctx.fillRect(0, 0, 320, 200);
+    if (bg) ctx.drawImage(bg, -cx, -cy);
+    const t = frame;
+    for (const [nid, n] of Object.entries(WORLD_NODES)) {
+      if (n.map !== id) continue;
+      const x = n.x - cx, y = n.y - cy;
+      if (!n.open && ((t >> 4) + n.x) % 3 === 0) { ctx.fillStyle = '#e8e8ff'; ctx.fillRect(x + 6, y - 38, 1, 1); } // twinkling seals
+      ctx.fillStyle = INK; ctx.fillRect(x - 4, y - 2, 9, 5); ctx.fillStyle = n.ship ? '#e8c050' : n.open ? '#e83838' : '#8888a0'; ctx.fillRect(x - 3, y - 1, 7, 3);
+    }
+    const p = this.pos(), walking = !!this.moving && ((this.step >> 3) % 2 === 0);
+    drawChar(ctx, 'player', p.dir, walking, this.step >> 3, Math.round(p.x) - 8 - cx, Math.round(p.y) - 14 - cy);
+    // info box
+    box(ctx, 0, 176, 320, 24);
+    if (!this.moving) {
+      const n = WORLD_NODES[this.node];
+      drawText(ctx, n.name, 8, 180, n.open ? PAL.frame : PAL.mid);
+      drawMini(ctx, n.desc, 8, 191, PAL.mid);
+      const hint = (n.ship ? 'A: BOARD   ' : n.open ? 'A: ENTER   ' : '') + 'SELECT: MAP';
+      drawMini(ctx, hint, 312 - miniWidth(hint), 182, PAL.ink);
+    } else drawMini(ctx, 'WALKING...', 8, 186, PAL.mid);
+    drawMini(ctx, this.map.name, 312 - miniWidth(this.map.name), 191, PAL.mid);
+    if (this.msg) this.msg.draw();
+    if (this.menu) this.menu.draw();
+    if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade / 16})`; ctx.fillRect(0, 0, 320, 200); }
+    if (this.enterT) { ctx.fillStyle = `rgba(0,0,0,${1 - this.enterT / 14})`; ctx.fillRect(0, 0, 320, 200); }
+  },
+};
+// the whole island shrunk to the screen: you are here, and which towers are open
+class WorldMiniMap {
+  constructor(w) { this.w = w; this.done = false; this.t = 0; }
+  update() { this.t++; if (this.t > 2 && (pA() || pB() || Input.p('select') || Input.p('l') || Input.p('start'))) { Sound.sfx('select'); this.done = true; } }
+  draw() {
+    const id = this.w.mapId, m = WORLD_MAPS[id], bg = worldBg(id);
+    const s = Math.min(304 / m.w, 160 / m.h), dw = Math.round(m.w * s), dh = Math.round(m.h * s), x0 = Math.round(160 - dw / 2), y0 = 12 + Math.round((164 - dh) / 2);
+    ctx.fillStyle = 'rgba(16,8,24,0.75)'; ctx.fillRect(0, 0, 320, 176);
+    box(ctx, x0 - 4, y0 - 12, dw + 8, dh + 16);
+    drawText(ctx, m.name, x0, y0 - 9, PAL.frame);
+    if (bg) { ctx.imageSmoothingEnabled = true; ctx.drawImage(bg, x0, y0, dw, dh); ctx.imageSmoothingEnabled = false; }
+    for (const n of Object.values(WORLD_NODES)) {
+      if (n.map !== id) continue;
+      const px = Math.round(x0 + n.x * s), py = Math.round(y0 + n.y * s);
+      ctx.fillStyle = INK; ctx.fillRect(px - 2, py - 2, 5, 5); ctx.fillStyle = n.ship ? '#e8c050' : n.open ? '#e83838' : '#8888a0'; ctx.fillRect(px - 1, py - 1, 3, 3);
+    }
+    const p = this.w.pos();
+    if ((this.t >> 3) % 2 === 0) { const px = Math.round(x0 + p.x * s), py = Math.round(y0 + p.y * s); ctx.fillStyle = '#f8f8f8'; ctx.fillRect(px - 1, py - 6, 3, 3); ctx.fillStyle = INK; ctx.fillRect(px, py - 3, 1, 2); }
+  }
+}
+
+// ---------- the citadel's skyship dock ----------
+HEADS2.CAPTAIN = { // tricorne hat with gold trim
+  down: ['................', '..kkk......kkk..', '.kaaakkkkkkaaak.', '.kaaaaayyaaaaak.', 'kkyyyyyyyyyyyykk', '.khhhhhhhhhhhhk.', ...FACE],
+  up: ['................', '..kkk......kkk..', '.kaaakkkkkkaaak.', '.kaaaaaaaaaaaak.', 'kkyyyyyyyyyyyykk', '.khhhhhhhhhhhhk.', '.kskhhhhhhhhksk.', '.kshhhhhhhhhhsk.', '..khhhhhhhhhhk..', '...kkSssssSkk...'],
+  side: ['................', '.kkk.....kkk....', 'kaaakkkkkaaak...', 'kaaaaaayaaaak...', 'kyyyyyyyyyyyykk.', '.khhhhhhhhshhsk.', ...FACE_SIDE],
+};
+CHAR.CAPTAIN = { body: 'cape', h: '#3a2818', s: '#c08860', c: '#284878', p: '#302838', a: '#283050', y: '#e8c050', o: '#201818' };
+const dockUnlocked = () => NPCS.every(n => SAVE.beaten[n.deck]);
+const CITADEL_DOCK = {
+  id: 'citadel_dock', name: 'SKYSHIP DOCK', music: 'map',
+  map: ['####################', '####################', '####################', '####################', '#########gg#########', '||................||', '||................||', '||................||', '||..XX........XX..||', '||................||', '||................||', '|||||||||EE|||||||||'],
+  doors: [{ cell: [9, 11], to: 'room1', px: 12, py: 1, dir: 'down' }, { cell: [10, 11], to: 'room1', px: 13, py: 1, dir: 'down' }],
+  people: [{ name: 'CAPTAIN', sprite: 'CAPTAIN', x: 6, y: 5, dir: 'down', talk: () => new Dialog(['CAPTAIN: Welcome aboard! This skyship can take you to any island where wizards keep their towers.', 'CAPTAIN: Walk up the gangplank when you are ready to sail.']) }],
+  interact: { g: () => skyshipMenu('home') },
+  drawBg: () => drawCitadelDockBg(),
+  welcome: () => ['The SKYSHIP DOCK, high on the citadel walls. A skyship strains at its moorings, its wings folded, ready to sail.'],
+  look: { X: 'Crates of booster packs, stamped with the symbols of a dozen sets.', '|': 'A railing. Far below, the sea glitters around Citadel Isle.' },
+};
+ROOMS.citadel_dock = CITADEL_DOCK;
+// the Foundations Spire gets a door in its back wall that leads up to the dock
+ROOM1.map[0] = '############DD######';
+ROOM1.doors.push({ cell: [12, 0], to: 'citadel_dock', px: 9, py: 10, dir: 'up' }, { cell: [13, 0], to: 'citadel_dock', px: 10, py: 10, dir: 'up' });
+for (const d of ROOM1.doors) if (d.to === 'citadel_dock') { d.locked = () => !dockUnlocked(); d.lockedMsg = () => ['The door to the SKYSHIP DOCK is locked.', `Beat all five Foundations duelists in this room to open it. (${NPCS.filter(n => SAVE.beaten[n.deck]).length}/5 so far)`]; }
+{ const draw1 = ROOM1.drawBg; ROOM1.drawBg = () => { const c = draw1(), x = c.getContext('2d'); doubleDoor(x, 192); return c; }; }
+function drawCitadelDockBg() {
+  const c = mkCanvas(320, 192), x = c.getContext('2d');
+  // sky with clouds
+  for (let y = 0; y < 192; y++) R(x, hexMix('#78b8f0', '#d8ecf8', y / 192), 0, y, 320, 1);
+  for (const [cx, cy, r] of [[40, 40, 14], [60, 36, 10], [280, 30, 16], [300, 40, 10], [150, 120, 10], [20, 150, 12], [300, 160, 12]]) { pxEll(x, cx, cy, r, r * 0.5, '#f8f8ff'); pxEll(x, cx + 3, cy + 2, r * 0.8, r * 0.35, '#d8e4f4'); }
+  // the skyship along the top, hull towards the pier
+  const hy = 34;
+  for (const s of [-1, 1]) for (let i = 0; i < 70; i++) { const wx = 160 + s * (70 + i), wy = hy + 6 + Math.round(i * 0.25); R(x, INK, wx, wy - 2, 1, 10 - (i >> 3)); R(x, '#d8e0f0', wx, wy - 1, 1, 8 - (i >> 3)); }
+  R(x, INK, 40, hy, 240, 34); R(x, '#8a5428', 41, hy + 1, 238, 32);
+  for (let y = hy + 5; y < hy + 33; y += 6) hline(x, '#6a3e1c', 41, y, 238);
+  hline(x, '#b87838', 41, hy + 1, 238); R(x, '#c8a040', 41, hy + 26, 238, 2);
+  for (let k = 56; k < 270; k += 22) { R(x, INK, k, hy + 10, 8, 8); R(x, '#f0d870', k + 1, hy + 11, 6, 6); }
+  R(x, INK, 10, hy + 8, 32, 12); R(x, '#c8a040', 11, hy + 9, 30, 10); // prow
+  for (const mx of [100, 220]) { vline(x, INK, mx, 0, hy); for (let i = 0; i < hy - 4; i++) { const w = 4 + Math.round(i * 0.6); R(x, INK, mx + 1, i, w + 1, 1); R(x, '#f8f0e0', mx + 1, i, w, 1); } }
+  // pier planks, railings and the gangplank
+  R(x, INK, 31, 79, 258, 113); R(x, '#a06838', 32, 80, 256, 112);
+  for (let y = 80; y < 192; y += 8) { hline(x, '#7a4a28', 32, y + 7, 256); for (let k = 32 + ((y >> 3) % 2) * 16; k < 288; k += 32) vline(x, '#7a4a28', k, y, 7); }
+  for (const rx of [16, 288]) { R(x, INK, rx, 76, 16, 116); R(x, '#c8a040', rx + 2, 78, 12, 2); for (let y = 86; y < 192; y += 12) R(x, '#8a5428', rx + 6, y, 4, 10); }
+  R(x, INK, 142, 64, 36, 18); R(x, '#c89050', 143, 65, 34, 16); for (let y = 67; y < 81; y += 3) hline(x, '#8a5428', 143, y, 34);
+  for (const bx of [64, 224]) { R(x, INK, bx, 128, 32, 16); R(x, '#b88848', bx + 1, 129, 30, 14); R(x, '#8a5428', bx + 1, 135, 30, 1); vline(x, '#8a5428', bx + 15, 129, 14); }
+  bottomExit(x, 144, 32, ['#284878', '#4870c0']);
+  return c;
+}
+
+// ---------- tower sprites for the overworld ----------
 function drawCitadel(x, cx, by) { // walls with five colored towers and a golden central spire; gate at (cx, by)
   const tw = (tx, ty, h, roof, col) => {
     R(x, INK, tx - 6, ty - h, 13, h); R(x, '#d8d0c0', tx - 5, ty - h + 1, 11, h - 1); vline(x, '#f8f0e0', tx - 4, ty - h + 1, h - 1); vline(x, '#a8a090', tx + 4, ty - h + 1, h - 1);
@@ -197,67 +444,3 @@ function drawSealedTower(x, cx, by) {
   R(x, INK, cx - 2, by - 5, 5, 5); R(x, '#e8c050', cx - 1, by - 4, 3, 3); R(x, INK, cx, by - 3, 1, 1);
   dither(x, cx - 9, by - 42, 19, 44, 'rgba(240,240,255,0.18)', 3);
 }
-const World = {
-  node: 'fdn', moving: null, step: 0, msg: null, menu: null, fade: 0, enterT: 0,
-  arrive(node) { this.node = node; this.moving = null; this.fade = 16; setScene(World); },
-  enter() { if (!worldBg) worldBg = drawWorldBg(); Sound.music('map'); SAVE.loc = { world: this.node }; SAVE.save(); this.menu = null; this.msg = null; this.enterT = 0; },
-  edgeFor(key) {
-    for (const e of WORLD_EDGES) {
-      if (e.a === this.node && e.ka.includes(key)) return { to: e.b, pts: e.pts };
-      if (e.b === this.node && e.kb.includes(key)) return { to: e.a, pts: e.pts.slice().reverse() };
-    }
-    return null;
-  },
-  update() {
-    if (this.fade > 0) { this.fade--; return; }
-    if (this.enterT) { this.enterT--; if (this.enterT === 0) WORLD_NODES[this.node].enter(); return; }
-    if (this.menu) { this.menu.update(); if (this.menu.done) this.menu = null; return; }
-    if (this.msg) { this.msg.update(); if (this.msg.done) this.msg = null; return; }
-    if (this.moving) {
-      const m = this.moving; m.d += 1.6; this.step++;
-      while (m.seg < m.pts.length - 1) { const [x0, y0] = m.pts[m.seg], [x1, y1] = m.pts[m.seg + 1], len = Math.hypot(x1 - x0, y1 - y0); if (m.d <= len) break; m.d -= len; m.seg++; }
-      if (m.seg >= m.pts.length - 1) { this.node = m.to; this.moving = null; SAVE.loc = { world: this.node }; SAVE.save(); Sound.sfx('move'); }
-      return;
-    }
-    for (const k of ['up', 'down', 'left', 'right']) if (Input.pressed[k]) {
-      const e = this.edgeFor(k);
-      if (e) { this.moving = { to: e.to, pts: e.pts, seg: 0, d: 0 }; return; }
-    }
-    if (Input.p('a')) {
-      const n = WORLD_NODES[this.node];
-      if (n.open) { Sound.sfx('door'); this.enterT = 14; }
-      else { Sound.sfx('bump'); this.msg = new Dialog(['A strange seal covers the door of this tower. It isn\'t open yet... maybe in a future update.']); }
-    }
-    if (Input.p('start')) { Sound.sfx('select'); this.menu = new PauseMenu(); }
-  },
-  pos() {
-    if (!this.moving) { const n = WORLD_NODES[this.node]; return { x: n.x, y: n.y, dir: 'down' }; }
-    const m = this.moving, [x0, y0] = m.pts[m.seg], [x1, y1] = m.pts[Math.min(m.seg + 1, m.pts.length - 1)], len = Math.hypot(x1 - x0, y1 - y0) || 1;
-    const dir = Math.abs(x1 - x0) > Math.abs(y1 - y0) ? (x1 > x0 ? 'right' : 'left') : (y1 > y0 ? 'down' : 'up');
-    return { x: x0 + (x1 - x0) * m.d / len, y: y0 + (y1 - y0) * m.d / len, dir };
-  },
-  draw() {
-    ctx.drawImage(worldBg, 0, 0);
-    // animated bits: the TSP rift orb and twinkling seals
-    const t = frame;
-    { const a = t / 20; for (let r = 0; r < 4; r++) { ctx.fillStyle = '#a03050'; ctx.fillRect(Math.round(264 + Math.cos(a) * r), Math.round(34 + Math.sin(a) * r), 1, 1); } } // the tower clock runs fast
-    for (const id of ['s2', 's3']) { const n = WORLD_NODES[id]; if (((t >> 4) + n.x) % 3 === 0) { ctx.fillStyle = '#e8e8ff'; ctx.fillRect(n.x + 6, n.y - 34, 1, 1); } }
-    // node markers
-    for (const [id, n] of Object.entries(WORLD_NODES)) { ctx.fillStyle = INK; ctx.fillRect(n.x - 4, n.y - 2, 9, 5); ctx.fillStyle = n.open ? '#e83838' : '#8888a0'; ctx.fillRect(n.x - 3, n.y - 1, 7, 3); }
-    const p = this.pos(), walking = !!this.moving && ((this.step >> 3) % 2 === 0);
-    drawChar(ctx, 'player', p.dir, walking, this.step >> 3, Math.round(p.x) - 8, Math.round(p.y) - 14);
-    // info box
-    box(ctx, 0, 176, 320, 24);
-    if (!this.moving) {
-      const n = WORLD_NODES[this.node];
-      drawText(ctx, n.name, 8, 180, n.open ? PAL.frame : PAL.mid);
-      drawMini(ctx, n.desc, 8, 191, PAL.mid);
-      const hint = n.open ? 'A: ENTER   START: MENU' : 'START: MENU';
-      drawMini(ctx, hint, 312 - miniWidth(hint), 182, PAL.ink);
-    } else drawMini(ctx, 'WALKING...', 8, 186, PAL.mid);
-    if (this.msg) this.msg.draw();
-    if (this.menu) this.menu.draw();
-    if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${this.fade / 16})`; ctx.fillRect(0, 0, 320, 200); }
-    if (this.enterT) { ctx.fillStyle = `rgba(0,0,0,${1 - this.enterT / 14})`; ctx.fillRect(0, 0, 320, 200); }
-  },
-};
