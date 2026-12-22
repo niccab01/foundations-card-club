@@ -67,9 +67,25 @@ async function politeFetch(url, accept) {
   }
   throw new Error('download failed: ' + url);
 }
+// lookups to try, most precise first (same order as tools/import_art.py)
+function lookupUrls(name, set, num) {
+  const q = encodeURIComponent(name), urls = [];
+  if (set && num != null) urls.push(`https://api.scryfall.com/cards/${set}/${num}`);
+  urls.push(set ? `https://api.scryfall.com/cards/named?exact=${q}&set=${set}` : `https://api.scryfall.com/cards/fdn/${num}`);
+  urls.push(`https://api.scryfall.com/cards/named?exact=${q}`); // any printing, as a last resort
+  return urls;
+}
+function sameCard(info, name) {
+  const names = [info.name || ''].concat((info.card_faces || []).map(f => f.name || '')).map(n => n.toLowerCase());
+  return names.includes(name.toLowerCase());
+}
 ipcMain.handle('art:fetch', async (e, { name, set, num, key }) => {
-  const url = set ? `https://api.scryfall.com/cards/named?exact=${encodeURIComponent(name)}&set=${set}` : `https://api.scryfall.com/cards/fdn/${num}`;
-  const info = await (await politeFetch(url, 'application/json')).json();
+  let info = null, last = null;
+  for (const url of lookupUrls(name, set, num)) {
+    try { const j = await (await politeFetch(url, 'application/json')).json(); if (sameCard(j, name)) { info = j; break; } last = new Error(`${url} returned ${j.name}`); }
+    catch (err) { last = err; if (!/HTTP 404/.test(String(err))) throw err; }
+  }
+  if (!info) throw last || new Error('no match for ' + name);
   const uris = info.image_uris || (info.card_faces && info.card_faces[0].image_uris);
   if (!uris || !uris.art_crop) throw new Error('no art for ' + name);
   const buf = Buffer.from(await (await politeFetch(uris.art_crop, 'image/*')).arrayBuffer());

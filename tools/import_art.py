@@ -71,15 +71,40 @@ def get(url, accept):
             wait = 2 ** attempt
         time.sleep(wait)
 
+def lookup_urls(name, c):
+    """Scryfall lookups to try, most precise first (same order as electron/main.js)."""
+    q = urllib.parse.quote(name)
+    urls = []
+    if c.get('set') and c.get('num') is not None: urls.append(f"https://api.scryfall.com/cards/{c['set']}/{c['num']}")
+    if c.get('set'): urls.append(f"https://api.scryfall.com/cards/named?exact={q}&set={c['set']}")
+    else: urls.append(f"https://api.scryfall.com/cards/fdn/{c['num']}")
+    urls.append(f"https://api.scryfall.com/cards/named?exact={q}")  # any printing, as a last resort
+    return urls
+
+def same_card(info, name):
+    names = [info.get('name', '')] + [f.get('name', '') for f in info.get('card_faces', [])]
+    return name.lower() in (n.lower() for n in names)
+
+def lookup(name, c):
+    last = None
+    for url in lookup_urls(name, c):
+        try:
+            info = json.loads(get(url, 'application/json'))
+            time.sleep(0.12)
+            if same_card(info, name): return info
+            last = ValueError(f'{url} returned "{info.get("name")}"')
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+            last = e; time.sleep(0.12)
+    raise last
+
 def download_missing(cards):
     missing = [n for n, c in sorted(cards.items()) if not os.path.exists(os.path.join(DEST, art_key(n, c) + '.jpg'))]
     failed = []
     for i, name in enumerate(missing, 1):
         c = cards[name]
         try:
-            url = (f"https://api.scryfall.com/cards/named?exact={urllib.parse.quote(name)}&set={c['set']}" if c.get('set')
-                   else f"https://api.scryfall.com/cards/fdn/{c['num']}")
-            info = json.loads(get(url, 'application/json'))
+            info = lookup(name, c)
             uris = info.get('image_uris') or info['card_faces'][0]['image_uris']
             time.sleep(0.12)
             data = get(uris['art_crop'], 'image/*')
