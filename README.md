@@ -97,6 +97,11 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
   `pixelizeV2(img, w, h, { focus:false, colors:10, dither:40, edgeQ:0.9, sat:1.15 })`.
   Replaces Detailed (18 colors, no dither). To be pre-rendered for the Electron build.
 
+## Design ideas (not built yet)
+
+- **Block-restricted towers** (2026-12-21): inside each tower, the player can only use cards from that tower's block.
+  Time Spiral tower: Time Spiral block only (TSP, timeshifted, PLC, FUT). Urza's tower: Urza block only (USG, ULG, UDS). And so on.
+
 ## Card art pipeline
 
 The game downloads each card's art crop from Scryfall into `game/art/src/` and bakes four sizes with its own pixelizer into
