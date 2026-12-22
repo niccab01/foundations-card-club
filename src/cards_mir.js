@@ -1,7 +1,6 @@
 // ===================== Mirage: cards of the four Mirage theme decks (MTGO, 2005) =====================
 // Burning Sky (U/R), Jungle Jam (W/G/r), Night Terrors (B), Ride Like the Wind (R/W).
-// Simplified: banding (Teremko Griffin) is shown but has no rules effect yet; Kaervek's Torch doesn't tax
-// spells that target it.
+// Simplified: Kaervek's Torch doesn't tax spells that target it. (Banding lives in the engine: CR 702.22.)
 'use strict';
 function addMIR(IMPL, H) {
   const { S, etb, attacks } = H;
@@ -40,7 +39,7 @@ function addMIR(IMPL, H) {
     'Shadowbane': { targets: [{ prompt: 'Prevent the next damage from which source?', kind: 'perm', filter: (G, c, pid) => c.controller !== pid }],
       resolve: async (G, item) => { const t = G.tv(item, 0); if (t) { t.flags.turn_shadowbane = item.controller; await say(G, `The next damage ${t.name} would deal to ${G.P(item.controller).name} or their creatures is prevented.`); } }, ai: { kind: 'save' } },
     'Sidar Jabari': { triggers: [attacks('Tap target creature defending player controls.', async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; G.onUpdate(); await say(G, `${t.name} is tapped.`); } }, { targets: [{ prompt: 'Tap which creature?', kind: 'creature', hostile: true, filter: (G, c, pid) => c.controller !== pid }] })] },
-    'Teremko Griffin': { kw: ['banding'] },
+    'Teremko Griffin': {},
     'Unyaro Griffin': { abilities: [{ label: 'Counter a red instant or sorcery (sac)', sac: true, targets: [{ prompt: 'Counter which red spell?', kind: 'spell', filter: (G, s) => G.isColor(s.card, 'R') && (G.isType(s.card, 'Instant') || G.isType(s.card, 'Sorcery')) && !s.uncounterable }],
       effect: async (G, item) => { const t = item.targets[0] && item.targets[0].o; if (t && G.stack.includes(t)) await G.counter(t); }, ai: 'counter' }] },
     'Vigilant Martyr': { abilities: [
@@ -82,7 +81,7 @@ function addMIR(IMPL, H) {
         t.targets[0] = G.ref(nt); await say(G, `${t.name} now targets ${nt.name}.`);
       }, ai: { kind: 'counter' } },
     'Mist Dragon': { abilities: [
-      { label: 'Gains flying ({0})', cost: { g: 0 }, cond: (G, c) => !G.hasKW(c, 'flying'), effect: async (G, item, self) => { self.flags.mistFly = true; G.onUpdate(); await say(G, 'Mist Dragon gains flying.'); }, ai: 'mistfly' },
+      { label: 'Gains flying ({0})', cost: { g: 0 }, cond: (G, c) => !G.hasKW(c, 'flying'), effect: async (G, item, self) => { self.flags.mistFly = true; delete self.flags.turn_noFly; G.onUpdate(); await say(G, 'Mist Dragon gains flying.'); }, ai: 'mistfly' },
       { label: 'Loses flying ({0})', cost: { g: 0 }, cond: (G, c) => G.hasKW(c, 'flying'), effect: async (G, item, self) => { self.flags.mistFly = false; G.onUpdate(); await say(G, 'Mist Dragon loses flying.'); }, ai: 'mistland' },
       { label: 'Phase out ({3}{U}{U})', cost: { g: 3, U: 2 }, effect: async (G, item, self) => { await G.phaseOut(self); }, ai: 'save' },
     ], kwIf: (G, c) => c.flags.mistFly ? ['flying'] : [] },

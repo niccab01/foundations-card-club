@@ -88,6 +88,7 @@ node test/sim3.js          # 20 AI-vs-AI duels
 node test/sim_new.js       # Planar Chaos / Urza's Saga duels
 node test/sim_pool.js plc  # booster-pool duels (plc or usg)
 node test/unit_mir.js      # Mirage card unit tests
+node test/unit_banding.js  # banding rules
 node test/sim_new.js burningsky,junglejam,nightterrors,ridelikethewind   # Mirage deck duels
 python test/mirage_tower.py   # Mirage tower rooms, duelists, boosters (after build.py --test)
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
@@ -130,7 +131,16 @@ playing the four Magic Online Mirage theme decks (2005: Burning Sky, Jungle Jam,
 a library with Mirage books and boosters. Deck lists come from Forge's precons; all four were checked card for card against
 mtg.wtf's copies of the MTGO lists. New engine rules: phasing (with auras phasing along), next-upkeep delayed triggers,
 coin flips, spells-only damage reduction, "can't be the target of" restrictions, black-only X costs, additional life costs.
-Simplified for now: banding does nothing (Teremko Griffin), and Kaervek's Torch doesn't tax spells that target it.
+Simplified for now: Kaervek's Torch doesn't tax spells that target it.
+
+**Banding (2026-12-22), after CR 702.22:** attacking bands (one or more creatures with banding plus up to one without,
+same target, asked right after attackers are declared); blocking one member blocks the whole band (702.22h); an attacker
+blocked by a creature with banding has its damage divided by the defending player, among its blockers, as they like, with
+no lethal-first order and no trample through (702.22j); a creature blocking a band member with banding has its damage
+divided by the attacking player (702.22k); a creature removed from combat leaves its band (702.22f). The AI divides
+damage to lose as little as possible (all splits tried), bands only when it helps, and blocks a band as one attacker.
+Not done: "bands with other" (Legends), which no card in the game has yet. Tests: `node test/unit_banding.js`,
+`python test/banding_ui.py` (the human menus).
 Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate and so on now get cast too).
 
 ## Design ideas (not built yet)

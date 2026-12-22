@@ -18,7 +18,7 @@ BLOCKS = {
     'mirage': {'mir': ('Mirage', 'MIRAGE'), 'vis': ('Visions', 'VISIONS'), 'wth': ('Weatherlight', 'WEATHERLIGHT')},
 }
 SIMPLE_KW = {'flying', 'trample', 'haste', 'first strike', 'double strike', 'defender', 'vigilance', 'reach', 'shroud', 'fear',
-             'shadow', 'flanking', 'deathtouch', 'lifelink', 'hexproof', 'indestructible', 'menace'}
+             'shadow', 'flanking', 'banding', 'deathtouch', 'lifelink', 'hexproof', 'indestructible', 'menace'}
 
 def fname(n):
     n = unicodedata.normalize('NFKD', n).encode('ascii', 'ignore').decode().lower().replace("'", '').replace(',', '')

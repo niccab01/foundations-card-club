@@ -58,6 +58,7 @@ class AI {
       case 'color': return req.kind === 'paladin' ? this.oppMainColor(G, pid) : (G.P(pid).deckColor || 'W');
       case 'choice': return this.choice(G, pid, req);
       case 'number': {
+        if (req.kind === 'bandDamage') return this.bandDamage(G, pid, req);
         if (req.kind === 'divide' && req.target) { const need = G.isCreature(req.target) ? Math.max(1, G.toughness(req.target) - req.target.damage) : (req.target.ctr.loyalty || 1); return Math.max(req.min, Math.min(req.max, need)); }
         if (req.card && req.card.name === 'Molder') { const ts = G.perms(G.opp(pid)).filter(x => (G.isType(x, 'Artifact') || G.isType(x, 'Enchantment')) && G.cmc(x) <= req.max); const t = bestBy(ts, x => value(G, x)); return t ? G.cmc(t) : 0; }
         return req.max;
@@ -491,9 +492,15 @@ class AI {
     const res = [];
     let incoming = attackers.reduce((s, a) => s + Math.max(0, G.power(a)), 0);
     const sorted = attackers.slice().sort((a, b) => G.power(b) - G.power(a));
-    for (const a of sorted) {
-      const pa = G.power(a);
-      const able = avail.filter(b => G.canBlockThis(b, a));
+    const seenBand = new Set();
+    for (const a0 of sorted) {
+      // a band is blocked as a group: the blocker takes the whole band's damage, and the attacker puts the blocker's
+      // damage on whichever member survives it best (the toughest), so judge the block against that member
+      const mates = G.bandMates ? G.bandMates(a0) : [a0];
+      if (mates.length > 1) { if (mates.some(m => seenBand.has(m))) continue; mates.forEach(m => seenBand.add(m)); }
+      const a = mates.length > 1 ? bestBy(mates, m => lethalNeeded(G, m) + (G.hasKW(m, 'first strike') ? 0.5 : 0)) : a0;
+      const pa = mates.reduce((t, m) => t + Math.max(0, G.power(m)), 0);
+      const able = avail.filter(b => mates.some(m => G.canBlockThis(b, m)));
       if (!able.length) continue;
       if (G.hasKW(a, 'menace')) {
         if (incoming >= me.life && able.length >= 2) { const two = able.slice().sort((x, y) => value(G, x) - value(G, y)).slice(0, 2); for (const b of two) { res.push([b, a]); avail.splice(avail.indexOf(b), 1); } incoming -= pa; }
@@ -507,7 +514,7 @@ class AI {
       if (!pick) pick = bestBy(able.filter(b => survives(b) && pa > 0), b => -value(G, b));
       if (!pick && incoming >= me.life) pick = bestBy(able, b => -value(G, b));
       if (pick) {
-        res.push([pick, a]); avail.splice(avail.indexOf(pick), 1);
+        res.push([pick, mates.find(m => G.canBlockThis(pick, m)) || a]); avail.splice(avail.indexOf(pick), 1);
         if (!G.hasKW(a, 'trample')) incoming -= pa; else incoming -= Math.min(pa, G.toughness(pick));
       }
     }
@@ -711,6 +718,7 @@ class AI {
     return true;
   }
   card(G, pid, req) {
+    if (req.kind === 'bandLead' || req.kind === 'bandMember') return this.bandPick(G, pid, req);
     const me = G.P(pid), opts = req.options;
     const lands = G.lands(pid).length;
     const worst = () => {
@@ -774,5 +782,52 @@ AI.prototype.spellMIR = function (G, pid, a, k) {
     return t && value(G, t) >= 3 ? 40 + value(G, t) : 0;
   }
   return undefined;
+};
+
+// ---- banding ----
+// Divide a creature's combat damage among my own creatures so I lose as little as possible (brute force over the splits).
+AI.prototype.bandDamage = function (G, pid, req) {
+  const plan = this.bandPlan(G, req.source, req.remaining, req.options);
+  return plan[0];
+};
+AI.prototype.bandPlan = function (G, source, total, cands) {
+  const dies = (c, n) => {
+    if (n <= 0 || G.proFrom(c, source)) return false;
+    const eff = Math.max(0, n - (c.prevent || 0));
+    if (eff <= 0) return false;
+    if (G.hasKW(c, 'indestructible')) return false;
+    return G.hasKW(source, 'deathtouch') || eff >= Math.max(0, G.toughness(c) - c.damage);
+  };
+  const k = cands.length;
+  let best = null, bestCost = Infinity;
+  const cur = new Array(k).fill(0);
+  let count = 0;
+  const walk = (i, left) => {
+    if (count > 20000) return;
+    if (i === k - 1) {
+      cur[i] = left; count++;
+      let cost = 0, spread = 0;
+      for (let j = 0; j < k; j++) { if (dies(cands[j], cur[j])) cost += value(G, cands[j]) * 100; spread += cur[j] * cur[j] / Math.max(1, G.toughness(cands[j])); }
+      cost += spread * 0.01; // tie-break: keep damage light where it doesn't kill
+      if (cost < bestCost) { bestCost = cost; best = cur.slice(); }
+      return;
+    }
+    for (let n = 0; n <= left; n++) { cur[i] = n; walk(i + 1, left - n); }
+  };
+  walk(0, total);
+  if (!best) { best = new Array(k).fill(0); best[k - 1] = total; }
+  return best;
+};
+// Attacking bands: band a creature with banding with a partner when some single blocker could kill the weaker of the
+// two but not the tougher one (we then put that blocker's damage on the tougher one).
+AI.prototype.bandPick = function (G, pid, req) {
+  const opp = G.opp(pid), opts = req.options;
+  const blockers = G.creatures(opp).filter(b => G.canBlockAtAll(b));
+  const goodPair = (x, y) => blockers.some(b => (G.canBlockThis(b, x) || G.canBlockThis(b, y)) && G.power(b) >= Math.min(lethalNeeded(G, x), lethalNeeded(G, y)) && G.power(b) < Math.max(lethalNeeded(G, x), lethalNeeded(G, y)))
+    && G.hasKW(x, 'flying') === G.hasKW(y, 'flying'); // don't let a ground blocker stop a flyer by banding it with a ground creature
+  if (req.kind === 'bandLead') return opts.find(l => G.combat.attackers.some(e => e.c !== l && e.band === undefined && goodPair(l, e.c))) || null;
+  if ((req.band || []).length >= 2) return null;
+  const lead = req.band[0];
+  return bestBy(opts.filter(o => goodPair(lead, o)), o => lethalNeeded(G, o)) || null;
 };
 if (typeof module !== 'undefined') module.exports = { AI, value };

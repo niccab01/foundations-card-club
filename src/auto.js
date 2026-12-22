@@ -14,7 +14,7 @@ function forgeCost(s) {
   return cost;
 }
 const AUTO_KW = { 'Flying': 'flying', 'Trample': 'trample', 'Haste': 'haste', 'First Strike': 'first strike', 'Double Strike': 'double strike', 'Defender': 'defender',
-  'Vigilance': 'vigilance', 'Reach': 'reach', 'Shroud': 'shroud', 'Fear': 'fear', 'Shadow': 'shadow', 'Menace': 'menace', 'Flanking': 'flanking', 'Deathtouch': 'deathtouch',
+  'Vigilance': 'vigilance', 'Reach': 'reach', 'Shroud': 'shroud', 'Fear': 'fear', 'Shadow': 'shadow', 'Menace': 'menace', 'Flanking': 'flanking', 'Banding': 'banding', 'Deathtouch': 'deathtouch',
   'Lifelink': 'lifelink', 'Hexproof': 'hexproof', 'Indestructible': 'indestructible' };
 const PRO = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 function autoImpl(IMPL, data) {

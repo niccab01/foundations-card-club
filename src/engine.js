@@ -560,6 +560,51 @@ class Game {
     if (goingOut.length) await this.msg(`Phasing out: ${names(goingOut)}.`);
   }
   emitTargeted(item) { for (const t of item.targets || []) if (t && t.o && t.o.def && t.o.zone === 'battlefield') this.emit({ type: 'targeted', card: t.o, item }); }
+  // ---- banding (CR 702.22) ----
+  bandsOf() { // the attacking bands, as lists of combat entries
+    const out = new Map();
+    for (const e of (this.combat ? this.combat.attackers : [])) if (e.band !== undefined) { if (!out.has(e.band)) out.set(e.band, []); out.get(e.band).push(e); }
+    return [...out.values()].filter(b => b.length > 1);
+  }
+  bandMates(c) { const e = this.combat && this.combat.attackers.find(x => x.c === c); if (!e || e.band === undefined) return [c]; return this.combat.attackers.filter(x => x.band === e.band).map(x => x.c); }
+  // 702.22c: one or more attackers with banding plus up to one without, all attacking the same player or planeswalker
+  async formBands(ap) {
+    const att = this.combat.attackers;
+    if (att.length < 2 || !att.some(e => this.hasKW(e.c, 'banding'))) return;
+    let id = 0;
+    for (;;) {
+      const leaders = att.filter(e => e.band === undefined && this.hasKW(e.c, 'banding')).map(e => e.c);
+      if (!leaders.length) break;
+      const lead = await this.ask(ap, { type: 'card', prompt: 'Form an attacking band? Choose a creature with banding (or skip)', options: leaders, optional: true, kind: 'bandLead' });
+      if (!lead || !leaders.includes(lead)) break;
+      const le = att.find(e => e.c === lead), band = [le];
+      for (;;) {
+        const nonBanders = band.filter(e => !this.hasKW(e.c, 'banding')).length;
+        const opts = att.filter(e => e.band === undefined && !band.includes(e) && e.target === le.target && (this.hasKW(e.c, 'banding') || nonBanders === 0)).map(e => e.c);
+        if (!opts.length) break;
+        const m = await this.ask(ap, { type: 'card', prompt: `Add a creature to ${lead.name}'s band (or done)`, options: opts, optional: true, kind: 'bandMember', band: band.map(e => e.c) });
+        if (!m || !opts.includes(m)) break;
+        band.push(att.find(e => e.c === m));
+      }
+      if (band.length > 1) { for (const e of band) e.band = id; id++; await this.msg(`${band.map(e => e.c.name).join(' and ')} attack as a band.`); }
+      else break;
+    }
+  }
+  // 702.22j/k: the chooser divides a creature's combat damage as they like among the given creatures (no lethal order, no trample)
+  async divideCombatDamage(chooser, source, total, cands) {
+    const live = cands.filter(c => c.zone === 'battlefield'), out = [];
+    if (!live.length || total <= 0) return out;
+    if (live.length === 1) return [[live[0], total]];
+    let left = total;
+    for (let i = 0; i < live.length - 1 && left > 0; i++) {
+      let n = await this.ask(chooser, { type: 'number', kind: 'bandDamage', prompt: `Banding: ${source.name}'s damage to ${live[i].name}? (${left} left)`, min: 0, max: left, source, target: live[i], options: live.slice(i), remaining: left });
+      n = Math.max(0, Math.min(left, n | 0));
+      out.push([live[i], n]); left -= n;
+    }
+    if (left > 0) out.push([live[live.length - 1], left]);
+    await this.msg(`Banding: ${this.P(chooser).name} assigns ${source.name}'s damage (${out.filter(x => x[1]).map(([c, n]) => `${n} to ${c.name}`).join(', ') || 'none'}).`);
+    return out;
+  }
   async flipCoin(pid) {
     const win = Math.random() < 0.5;
     await this.msg(`${this.P(pid).name} flips a coin... ${win ? 'and wins!' : 'and loses.'}`);
@@ -774,7 +819,7 @@ class Game {
     await this.damage(a, b, pa); await this.damage(b, a, pb);
     await this.msg(`${a.name} fights ${b.name}.`);
   }
-  pump(c, p, t, kw) { if (c && c.zone === 'battlefield') c.mods.push({ p, t, kw: kw || [] }); this.onUpdate(); }
+  pump(c, p, t, kw) { if (c && c.zone === 'battlefield') { c.mods.push({ p, t, kw: kw || [] }); if (kw && kw.includes('flying')) delete c.flags.turn_noFly; } this.onUpdate(); } // a later "gains flying" beats an earlier "loses flying"
   async sacrifice(c) { if (c.zone === 'battlefield') await this.putIntoGraveyard([c], { reason: 'SACRIFICED' }); }
   async searchBasic(pid, toBattlefield, count = 1, untapped = false) {
     const p = this.P(pid);
@@ -1449,6 +1494,7 @@ class Game {
     this.P(ap).attackedThisTurn = true;
     for (const c of chosen) { if (!this.hasKW(c, 'vigilance')) c.tapped = true; const tg = targetOf.get(c); this.combat.attackers.push({ c, blockers: [], target: tg && pws.includes(tg) ? tg : null }); }
     this.fx('attack', { cards: chosen });
+    await this.formBands(ap);
     const atPW = this.combat.attackers.filter(e => e.target).map(e => `${e.c.name} -> ${e.target.name}`);
     await this.msg(`${this.P(ap).name} attacks with ${chosen.map(c => c.name).join(', ')}.${atPW.length ? ' (' + atPW.join(', ') + ')' : ''}`);
     this.emit({ type: 'attack', pid: ap, attackers: chosen.slice() });
@@ -1469,6 +1515,11 @@ class Game {
       }
       // menace: an attacker with menace can't be blocked by just one creature
       for (const e of this.combat.attackers) if (e.blockers.length === 1 && this.hasKW(e.c, 'menace')) e.blockers = [];
+      // banding: a creature blocking one member of an attacking band blocks every member of it
+      for (const band of this.bandsOf()) {
+        const all = []; for (const e of band) for (const b of e.blockers) if (!all.includes(b)) all.push(b);
+        if (all.length) for (const e of band) e.blockers = all.slice();
+      }
       const desc = this.combat.attackers.filter(e => e.blockers.length).map(e => `${e.blockers.map(b => b.name).join('+')} blocks ${e.c.name}`);
       await this.msg(desc.length ? desc.join('. ') + '.' : 'No blocks.');
     } else await this.msg('No blocks.');
@@ -1509,6 +1560,8 @@ class Game {
       const defender = e.target ? (e.target.zone === 'battlefield' ? e.target : null) : this.P(dp);
       if (!e.blocked) { if (dmg > 0 && defender) assigns.push([a, defender, dmg]); continue; }
       const bl = e.blockers.filter(b => b.zone === 'battlefield');
+      // 702.22j: blocked by a creature with banding -> the defending player divides this attacker's damage among its blockers
+      if (bl.some(b => this.hasKW(b, 'banding'))) { for (const [t, n] of await this.divideCombatDamage(dp, a, dmg, bl)) if (n > 0) assigns.push([a, t, n]); continue; }
       const dt = this.hasKW(a, 'deathtouch');
       for (let i = 0; i < bl.length && dmg > 0; i++) {
         const b = bl[i];
@@ -1527,6 +1580,8 @@ class Game {
       if (b.zone !== 'battlefield' || !this.dealsInStep(b, fs, hadFS)) continue;
       let d = this.power(b);
       const live = atts.filter(a => a.zone === 'battlefield');
+      // 702.22k: blocking a creature with banding -> the active player divides this blocker's damage among the creatures it blocks
+      if (live.some(a => this.hasKW(a, 'banding'))) { for (const [t, n] of await this.divideCombatDamage(this.active, b, d, live)) if (n > 0) assigns.push([b, t, n]); continue; }
       for (let i = 0; i < live.length && d > 0; i++) {
         const a = live[i], last = i === live.length - 1;
         const lethal = this.hasKW(b, 'deathtouch') ? 1 : Math.max(0, this.toughness(a) - a.damage);
