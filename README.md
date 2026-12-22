@@ -103,6 +103,13 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 
 ## Design ideas (not built yet)
 
+**Set range and early-era towers (2026-12-22)**
+- Current range starts at the Ice Age block: Ice Age, Alliances and **Coldsnap**, which replaces Homelands as the
+  block's third set (Coldsnap was made as its "lost" third set).
+- Pre-Ice Age sets, later, in two towers:
+  - Arabian Nights, Legends and Homelands;
+  - Antiquities, The Dark and Fallen Empires (a block lore-wise).
+
 **World progression (2026-12-22)**
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.
 - Foundations is the entry-level tutorial: beating the five Foundations precons opens the other wizard towers.
