@@ -1,7 +1,12 @@
 // ===================== Scenes (320x200, full screen): title, club rooms, duel =====================
 'use strict';
 const canvas = document.getElementById('lcd');
-const SW = 320, SH = 200; // every scene uses the whole 320x200 screen
+let SW = 320, SH = 200; // logical screen size: 320x200 everywhere except the duel (480x300, see Duel.res)
+function setRes(w, h) {
+  if (SW === w && SH === h) return;
+  SW = w; SH = h; canvas.width = w; canvas.height = h; ctx.imageSmoothingEnabled = false;
+  if (window.fitScreen) window.fitScreen();
+}
 const screenCtx = canvas.getContext('2d');
 let ctx = screenCtx;
 ctx.imageSmoothingEnabled = false;
@@ -45,7 +50,7 @@ function pB() { if (Input.p('b')) { Sound.sfx('back'); return true; } return fal
 
 let DATA = null;
 let scene = null;
-function setScene(s) { scene = s; if (s.enter) s.enter(); }
+function setScene(s) { scene = s; const r = s.res || [320, 200]; setRes(r[0], r[1]); if (s.enter) s.enter(); }
 const DECK_INFO = {
   white: { col: 'W', cols: ['W'], name: 'WHITE', theme: 'Angels, soldiers & lifegain', kind: 'starter deck', set: 'FOUNDATIONS' },
   blue: { col: 'U', cols: ['U'], name: 'BLUE', theme: 'Flyers, card draw & tricks', kind: 'starter deck', set: 'FOUNDATIONS' },
@@ -74,7 +79,7 @@ const NPCS2 = [
 ];
 const SAVE = {
   portrait: null, portraits: [],
-  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0 }, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, drawPopups: true },
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0 }, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
   load() { try { const d = JSON.parse(Platform.loadSave() || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
     this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.opened = d.opened || 0; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
   save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, opened: this.opened, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
@@ -139,7 +144,7 @@ class OptionsView {
     this.items = [
       { label: 'MESSAGE SPEED', vals: ['SLOW', 'NORMAL', 'FAST'], get: () => SAVE.opts.msgSpeed, set: (v) => SAVE.opts.msgSpeed = v },
       { label: "STOP ON OPP. TURN", vals: ['OFF', 'ON'], get: () => SAVE.opts.oppStops ? 1 : 0, set: (v) => SAVE.opts.oppStops = !!v, help: 'OFF: only stop to respond to spells' },
-      { label: 'OPP. CARD POP-UPS', vals: ['OFF', 'ON'], get: () => SAVE.opts.popups ? 1 : 0, set: (v) => SAVE.opts.popups = !!v },
+      { label: 'OPP. CARD POP-UPS', vals: ['OFF', 'TIMED', 'HOLD'], get: () => SAVE.opts.popMode, set: (v) => { SAVE.opts.popMode = v; SAVE.opts.popups = v > 0; }, help: 'HOLD: each card the opponent plays waits until you press A' },
       { label: '"YOU DREW" WINDOW', vals: ['OFF', 'ON'], get: () => SAVE.opts.drawPopups ? 1 : 0, set: (v) => SAVE.opts.drawPopups = !!v, help: 'Shows each card you draw after the opening hand' },
       { label: 'MUSIC', vals: ['OFF', 'ON'], get: () => SAVE.opts.music ? 1 : 0, set: (v) => { SAVE.opts.music = !!v; Sound.setMusic(!!v); } },
       { label: 'SOUND EFFECTS', vals: ['OFF', 'ON'], get: () => SAVE.opts.sfx ? 1 : 0, set: (v) => { SAVE.opts.sfx = !!v; Sound.sfxOn = !!v; } },
@@ -569,11 +574,13 @@ function startDuel(npc) { setScene(new Duel(npc)); }
 const PHASE_NAME = { untap: 'UNTAP', upkeep: 'UPKEEP', draw: 'DRAW', main1: 'MAIN 1', begincombat: 'BEGIN COMBAT', attackers: 'ATTACK', blockers: 'BLOCK', fsdamage: 'FIRST STRIKE', damage: 'DAMAGE', endcombat: 'END COMBAT', main2: 'MAIN 2', end: 'END', cleanup: 'CLEANUP' };
 const LAMPS = [['untap', 'UT'], ['upkeep', 'UK'], ['draw', 'DR'], ['main1', 'M1'], ['begincombat', 'BC'], ['attackers', 'AT'], ['blockers', 'BL'], ['damage', 'DM'], ['main2', 'M2'], ['end', 'EN']];
 const LAMP_OF = { fsdamage: 'damage', endcombat: 'damage', cleanup: 'end' };
-const L = { oppStatus: 0, oppLand: 10, oppRow: 20, sep: 51, myRow: 64, myLand: 95, myStatus: 104, panel: 114, tall: 96, pileX: 213 };
+// duel views draw inside the message panel: translated to (80, 140), panel(y) spans y..160 (screen 224..300)
+const L = { panel: 84, tall: 84 };
+const PNL_W = 400, PTW = 386, PTR = 393; // panel width, text width, right edge for right-aligned text
 
 class HumanAgent { constructor(duel) { this.duel = duel; } choose(G, pid, req) { return this.duel.request(G, pid, req); } }
 // ---------------- card window (opponent's plays, your draws): scrollable ----------------
-const CW = { x: 116, w: 182, frameY: 8, viewY: 12, viewH: 180 };
+const CW = { x: 196, w: 182, frameY: 8, viewY: 12, viewH: 280 };
 const TYPE_BANNER = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Land'];
 function cardWinLayout(a, card) {
   if (a.layout && a.layout.card === card) return a.layout;
@@ -623,7 +630,7 @@ function drawCardWindow(a, card, caption) {
     const th = Math.max(8, Math.round((SH - Y0 - 14) * CW.viewH / lay.h)), ty = Y0 + 6 + Math.round((SH - Y0 - 14 - th) * a.scroll / maxS);
     ctx.fillStyle = '#e8d8c0'; ctx.fillRect(X + Wd - 5, Y0 + 6, 1, SH - Y0 - 14); ctx.fillStyle = PAL.frame; ctx.fillRect(X + Wd - 5, ty, 1, th);
   }
-  if (a.hold && a.t > 16) { /* waiting for A */ }
+  if (a.hold && a.t > 16) { const h = 'A: CONTINUE   SELECT: FULL CARD', w = miniWidth(h) + 8; ctx.fillStyle = INK; ctx.fillRect(X + Wd / 2 - w / 2, SH - 11, w, 9); drawMini(ctx, h, X + Wd / 2 - w / 2 + 4, SH - 9, '#f8f0c0'); }
   else if (a.t > 16) { const k = 1 - a.t / a.dur; ctx.fillStyle = '#e0a050'; ctx.fillRect(X + 4, SH - 3, Math.round((Wd - 8) * k), 1); }
 }
 
@@ -665,6 +672,7 @@ class Duel {
       });
     this.intro = { t: 0 };
     this.wide = true;
+    this.res = [480, 300];
   }
   enter() {
     Sound.music('duel');
@@ -685,7 +693,7 @@ class Duel {
   castAnim(pid, card) {
     Sound.sfx('cast');
     this.lastCard = card;
-    if (pid === 1 && SAVE.opts.popups) return this.playAnim({ kind: 'cast', pid, card, dur: 130, scroll: 0 });
+    if (pid === 1 && SAVE.opts.popMode) return this.playAnim({ kind: 'cast', pid, card, dur: 130, scroll: 0, hold: SAVE.opts.popMode === 2 });
     return Promise.resolve();
   }
   onFx(type, d) {
@@ -816,21 +824,42 @@ class Duel {
   }
   posOf(card) {
     for (const pid of [0, 1]) for (const it of this.rowItems(pid)) if (it.c === card) return it;
+    for (const pid of [0, 1]) for (const it of this.landItems(pid)) if (it.c === card) return it;
     if (card && card.attachedTo && card.zone === 'battlefield') { const h = this.posOf(card.attachedTo); if (h) { const i = this.attachmentsOf(card.attachedTo).indexOf(card); const b = this.tileBox(card.attachedTo, h.x, h.y); return { c: card, x: b.x, y: b.y + Math.min(i, 1) * 6, strip: true, host: card.attachedTo }; } }
     return null;
   }
-  landGroups(pid) {
-    const G = this.G, groups = [];
-    for (const c of G.lands(pid)) {
-      let g = groups.find(g => g.name === c.name);
-      if (!g) { g = { name: c.name, cards: [], sym: c.im.mana || '*' }; /* lands that make no mana (Terramorphic Expanse) get a '*' icon */ groups.push(g); }
-      g.cards.push(c);
-    }
-    const y = BF[pid].land;
-    let x = BF.x + 4;
-    return groups.map(g => { const it = { g, x, y }; x += 10 + miniWidth(`${g.cards.filter(c => !c.tapped).length}/${g.cards.length}`) + 8; return it; });
+  // one tile per land, grouped by name; squeezed together when there are many
+  landItems(pid) {
+    const G = this.G, lands = G.lands(pid).slice().sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : a.id - b.id);
+    const sus = G.suspended(pid), susW = sus.reduce((w, c) => w + 14 + miniWidth(String(c.ctr.time || 0)), 0);
+    const avail = BF.w - 6 - susW, n = lands.length, y = BF[pid].land;
+    const step = n <= 1 ? LSLOT : Math.min(LSLOT + 2, Math.floor((avail - LSLOT) / (n - 1)));
+    return lands.map((c, i) => {
+      const x = BF.x + 3 + i * step;
+      return c.tapped ? { c, x, y: y + 2, w: LTH, h: LTW, land: true } : { c, x: x + 2, y, w: LTW, h: LTH, land: true };
+    });
   }
-  sideY(pid) { return pid === 1 ? { head: 0, stats: 40 } : { head: 160, stats: 138 }; }
+  renderLandTile(c) {
+    const cv = this._landCv || (this._landCv = document.createElement('canvas'));
+    cv.width = LTW; cv.height = LTH; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    const [light, dark] = CARD_COL.L;
+    g.fillStyle = c.controller === 0 ? PAL.ink : '#602020'; g.fillRect(0, 0, LTW, LTH);
+    g.drawImage(ArtStore.thumbOf(c), 3, 2, LTW - 2, 14, 1, 1, LTW - 2, 14);
+    g.fillStyle = light; g.fillRect(1, 15, LTW - 2, LTH - 16); g.fillStyle = dark; g.fillRect(1, 15, LTW - 2, 1);
+    const sy = String(c.im.mana || '*'), mx = (LTW - 7) >> 1;
+    if (/^[WUBRG]{2}$/.test(sy)) { drawManaSym(g, sy[0], mx, 16); g.save(); g.beginPath(); g.rect(mx + 4, 16, 4, 8); g.clip(); drawManaSym(g, sy[1], mx, 16); g.restore(); }
+    else drawManaSym(g, sy === 'any' ? '*' : sy, mx, 16);
+    if (this.fxs.some(f => f.card === c && f.kind === 'blink' && (f.t >> 2) % 2 === 0)) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.fillRect(1, 1, LTW - 2, LTH - 2); }
+    return cv;
+  }
+  drawLand(it, opts = {}) {
+    const t = this.renderLandTile(it.c);
+    if (opts.border) { ctx.fillStyle = opts.border; ctx.fillRect(it.x - 1, it.y - 1, it.w + 2, it.h + 2); }
+    if (it.c.tapped) { ctx.save(); ctx.translate(it.x + it.w, it.y); ctx.rotate(Math.PI / 2); ctx.drawImage(t, 0, 0); ctx.restore(); ctx.fillStyle = 'rgba(24,16,40,0.25)'; ctx.fillRect(it.x, it.y, it.w, it.h); }
+    else ctx.drawImage(t, it.x, it.y);
+    if (opts.cursor && blinkOn()) { ctx.strokeStyle = '#f8f8f8'; ctx.lineWidth = 1; ctx.strokeRect(it.x - 1.5, it.y - 1.5, it.w + 3, it.h + 3); ctx.strokeStyle = PAL.ink; ctx.strokeRect(it.x - 2.5, it.y - 2.5, it.w + 5, it.h + 5); }
+  }
+  sideY(pid) { return pid === 1 ? { head: 0, stats: 40 } : { head: SH - 40, stats: SH - 62 }; }
   pilePos(pid) { const y = this.sideY(pid).stats; return { lib: { x: 3, y: y + 3 }, grave: { x: 28, y: y + 3 }, hand: { x: 53, y: y + 3 } }; }
   handPos(pid) { return this.pilePos(pid).hand; }
   // ---- drawing ----
@@ -924,19 +953,24 @@ class Duel {
     drawMini(ctx, String(hn), pp.hand.x + 16, pp.hand.y + 6, PAL.ink);
   }
   drawPreview(card) {
-    box(ctx, 0, 62, 80, 76);
-    if (!card) { drawMini(ctx, 'NO CARD', 24, 96, PAL.mid); return; }
-    ctx.fillStyle = INK; ctx.fillRect(3, 65, 74, 54); ctx.drawImage(midArt(card), 4, 66);
-    drawMini(ctx, fitMini(card.name.toUpperCase(), 72), 4, 122, PAL.ink);
-    const d = card.def, G = this.G;
+    const y0 = 62, h = SH - 124;
+    box(ctx, 0, y0, 80, h);
+    if (!card) { drawMini(ctx, 'NO CARD', 24, y0 + h / 2 - 3, PAL.mid); return; }
+    ctx.fillStyle = INK; ctx.fillRect(3, y0 + 3, 74, 54); ctx.drawImage(midArt(card), 4, y0 + 4);
+    const d = card.def, G = this.G, hidden = card.faceDown && card.controller !== 0;
+    drawMini(ctx, fitMini(hidden ? 'FACE-DOWN' : card.name.toUpperCase(), 72), 4, y0 + 60, PAL.ink);
+    if (hidden) return;
     let tl = d.types.join(' ').toUpperCase(), pt = '';
     if (d.types.includes('Creature')) pt = card.zone === 'battlefield' ? `${G.power(card)}/${G.toughness(card)}` : `${d.p}/${d.t}`.replace(/\*/g, 'X');
-    drawMini(ctx, fitMini(tl, 72 - (pt ? miniWidth(pt) + 4 : 0)), 4, 129, '#6a6080');
-    if (pt) drawMini(ctx, pt, 76 - miniWidth(pt), 129, PAL.ink);
+    drawMini(ctx, fitMini(tl, 72 - (pt ? miniWidth(pt) + 4 : 0)), 4, y0 + 67, '#6a6080');
+    if (pt) drawMini(ctx, pt, 76 - miniWidth(pt), y0 + 67, PAL.ink);
+    if (d.cost) { const cs = costString(d.cost); drawRich(ctx, fitCost(cs, 72), 4, y0 + 75); }
+    ctx.fillStyle = '#d0c0a8'; ctx.fillRect(4, y0 + 85, 72, 1);
+    wrapMini((d.oracle || '').replace(/[{}]/g, '').toUpperCase(), 72).slice(0, Math.floor((h - 92) / 7)).forEach((l, i) => drawMini(ctx, l, 4, y0 + 89 + i * 7, PAL.ink));
   }
   drawPhases() {
     const G = this.G, x = 80;
-    ctx.fillStyle = '#28283c'; ctx.fillRect(x, 0, 14, 154);
+    ctx.fillStyle = '#28283c'; ctx.fillRect(x, 0, 14, BF.h);
     ctx.fillStyle = INK; ctx.fillRect(x, 0, 14, 12); const tt = 'T' + G.turn;
     drawMini(ctx, tt, x + 7 - miniWidth(tt) / 2, 3, '#f8e070');
     const cur = LAMP_OF[G.step] || G.step, lit = G.active === 0 ? '#58c8f8' : '#f87858';
@@ -953,21 +987,17 @@ class Duel {
   drawBoard(hl = {}, top = null) {
     const G = this.G;
     // battlefield wallpaper in each player's colour
-    ctx.fillStyle = manaWallpaper(ctx, DECK_INFO[this.npc.deck].cols[0]); ctx.fillRect(BF.x, 0, BF.w, 76);
-    ctx.fillStyle = manaWallpaper(ctx, DECK_INFO[SAVE.deck].cols[0]); ctx.fillRect(BF.x, 78, BF.w, 76);
-    ctx.fillStyle = INK; ctx.fillRect(BF.x, 76, BF.w, 2); ctx.fillStyle = '#f8d870'; ctx.fillRect(BF.x, 76, BF.w, 1);
+    ctx.fillStyle = manaWallpaper(ctx, DECK_INFO[this.npc.deck].cols[0]); ctx.fillRect(BF.x, 0, BF.w, BF.mid - 1);
+    ctx.fillStyle = manaWallpaper(ctx, DECK_INFO[SAVE.deck].cols[0]); ctx.fillRect(BF.x, BF.mid + 1, BF.w, BF.h - BF.mid - 1);
+    ctx.fillStyle = INK; ctx.fillRect(BF.x, BF.mid - 1, BF.w, 2); ctx.fillStyle = '#f8d870'; ctx.fillRect(BF.x, BF.mid - 1, BF.w, 1);
     ctx.fillStyle = '#28283c'; ctx.fillRect(0, 0, 80, SH);
     this.drawSide(1, hl); this.drawSide(0, hl);
     this.drawPreview(this.previewCard(top, hl));
     this.drawPhases();
-    for (const pid of [1, 0]) for (const it of this.landGroups(pid)) {
-      const un = it.g.cards.filter(c => !c.tapped).length, s = `${un}/${it.g.cards.length}`;
-      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(it.x - 1, it.y - 1, 11 + miniWidth(s), 9);
-      const sy = String(it.g.sym);
-      if (sy.length === 2 && /^[WUBRG]{2}$/.test(sy)) { drawManaSym(ctx, sy[0], it.x, it.y); ctx.save(); ctx.beginPath(); ctx.rect(it.x + 4, it.y, 4, 8); ctx.clip(); drawManaSym(ctx, sy[1], it.x, it.y); ctx.restore(); }
-      else drawManaSym(ctx, sy, it.x, it.y);
-      drawMini(ctx, s, it.x + 9, it.y + 1, un ? PAL.ink : PAL.mid);
-      if (hl.land === it.g && blinkOn()) { ctx.strokeStyle = PAL.ink; ctx.strokeRect(it.x - 1.5, it.y - 1.5, 11 + miniWidth(s), 10); }
+    for (const pid of [1, 0]) for (const it of this.landItems(pid)) {
+      const border = hl.marks && hl.marks.has(it.c) ? hl.marks.get(it.c) : null;
+      this.drawLand(it, { border, cursor: hl.obj === it.c });
+      if (hl.set && hl.set.has(it.c) && hl.obj !== it.c) { ctx.fillStyle = '#f8f8f8'; ctx.fillRect(it.x + it.w / 2 - 3, it.y - 3, 6, 2); }
     }
     // suspended cards (right end of the land row): icon + time counters
     for (const pid of [1, 0]) {
@@ -983,8 +1013,8 @@ class Duel {
     }
     if (G.stack.length) {
       const s = 'STACK ' + G.stack.length, w = miniWidth(s) + 6;
-      ctx.fillStyle = INK; ctx.fillRect(SW - w - 2, 70, w, 10); ctx.fillStyle = blinkOn() ? '#f8e070' : '#c8a830'; ctx.fillRect(SW - w - 1, 71, w - 2, 8);
-      drawMini(ctx, s, SW - w + 2, 72, PAL.ink);
+      ctx.fillStyle = INK; ctx.fillRect(SW - w - 2, BF.mid - 5, w, 10); ctx.fillStyle = blinkOn() ? '#f8e070' : '#c8a830'; ctx.fillRect(SW - w - 1, BF.mid - 4, w - 2, 8);
+      drawMini(ctx, s, SW - w + 2, BF.mid - 3, PAL.ink);
     }
     for (const pid of [1, 0]) for (const it of this.rowItems(pid)) {
       let border = null;
@@ -1019,7 +1049,6 @@ class Duel {
   previewCard(top, hl) {
     if (top && top.preview) { const c = top.preview(); if (c) return c; }
     if (hl.obj && hl.obj.def) return hl.obj;
-    if (hl.land) return hl.land.cards[0];
     const st = this.G.stack[this.G.stack.length - 1];
     if (st && (st.card || st.source)) return st.card || st.source;
     return this.lastCard || null;
@@ -1037,13 +1066,13 @@ class Duel {
     if (a.kind === 'shuffle') {
       const name = a.pid === 0 ? 'YOU' : this.G.P(1).name;
       const s = `${name} ${a.pid === 0 ? 'shuffle' : 'shuffles'} the deck...`;
-      box(ctx, BF.cx - (richWidth(s) + 16) / 2, 66, richWidth(s) + 16, 20);
-      drawText(ctx, s, BF.cx - richWidth(s) / 2, 72);
+      box(ctx, BF.cx - (richWidth(s) + 16) / 2, BF.mid - 10, richWidth(s) + 16, 20);
+      drawText(ctx, s, BF.cx - richWidth(s) / 2, BF.mid - 4);
     }
     if (a.kind === 'step') {
       const t = a.t, k = Math.min(1, t / 5, (a.dur - t) / 5), mine = a.pid === 0;
       if (k > 0) {
-        const w = richWidth(a.label) + 20, cx = BF.cx, y = 66 + Math.round((1 - k) * 6);
+        const w = richWidth(a.label) + 20, cx = BF.cx, y = BF.mid - 8 + Math.round((1 - k) * 6);
         ctx.fillStyle = INK; ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, 18); ctx.fillStyle = mine ? '#f8e8c0' : '#e8d0f0'; ctx.fillRect(cx - w / 2, y, w, 16);
         ctx.fillStyle = mine ? '#c84838' : '#6848a8'; ctx.fillRect(cx - w / 2, y, 4, 16); ctx.fillRect(cx + w / 2 - 4, y, 4, 16);
         drawText(ctx, a.label, cx - richWidth(a.label) / 2, y + 4, PAL.ink);
@@ -1053,7 +1082,7 @@ class Duel {
       const t = a.t;
       for (const c of a.cards) {
         const p = this.posOf(c); if (!p) continue;
-        const b = p.strip ? { x: p.x, y: p.y, w: TW, h: 7 } : this.tileBox(c, p.x, p.y);
+        const b = p.strip ? { x: p.x, y: p.y, w: TW, h: 7 } : p.land ? { x: p.x, y: p.y, w: p.w, h: p.h } : this.tileBox(c, p.x, p.y);
         if (t < 12) { if ((t >> 1) % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(b.x, b.y, b.w, b.h); } }
         else {
           const k = Math.min(1, (t - 12) / 20);
@@ -1071,7 +1100,7 @@ class Duel {
       const mine = a.pid === 0, txt = mine ? 'YOUR TURN' : `${this.G.P(1).name}'S TURN`;
       ctx.fillStyle = `rgba(16,12,24,${0.35 * k})`; ctx.fillRect(0, 0, SW, SH);
       if (k > 0.5) {
-        const cy = 72 + Math.round((1 - pop) * 10), cx = BF.cx;
+        const cy = BF.mid - 4 + Math.round((1 - pop) * 10), cx = BF.cx;
         plaque(ctx, cx, cy, txt, mine ? PLAQUE_MINE : PLAQUE_OPP, richWidth(txt) * 2 + 14 <= BF.w - 4 ? 2 : 1);
         const sub = `TURN ${this.G.turn}`, sw = miniWidth(sub) + 8;
         ctx.fillStyle = INK; ctx.fillRect(cx - sw / 2, cy + 14, sw, 9); ctx.fillStyle = PAL.paper; ctx.fillRect(cx - sw / 2 + 1, cy + 15, sw - 2, 7);
@@ -1087,43 +1116,46 @@ class Duel {
   drawMessages() {
     panel(L.panel);
     const lines = [];
-    for (const m of this.msgs.slice(-6)) lines.push(...wrapRich(m, 226));
-    textLines(lines.slice(-5), 7, L.panel + 4);
-    if (this.pendingSay && blinkOn()) drawText(ctx, '▼', 228, 151);
+    for (const m of this.msgs.slice(-9)) lines.push(...wrapRich(m, PTW));
+    textLines(lines.slice(-8), 7, L.panel + 4);
+    if (this.pendingSay && blinkOn()) drawText(ctx, '▼', PTR - 5, 151);
   }
   draw() {
     if (this.intro) return this.drawFaceOff('intro');
     if (this.result && this.resultT !== undefined && this.resultT > 40) return this.drawFaceOff('result');
     const top = this.views[this.views.length - 1];
     this.drawBoard(top && top.highlight && !top.full ? top.highlight() : {}, top);
-    if (top && top.full) { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.fillRect(0, 0, SW, SH); top.draw(); }
+    if (top && top.full) { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.fillRect(0, 0, SW, SH); ctx.save(); ctx.translate((SW - 320) >> 1, (SH - 200) >> 1); top.draw(); ctx.restore(); } // full views are 320x200 windows
     else {
       if (top && top.bigPreview) { const c = top.bigPreview(); if (c) this.drawBigPreview(c); }
-      ctx.save(); ctx.translate(80, 40); if (top) top.draw(); else this.drawMessages(); ctx.restore();
+      ctx.save(); ctx.translate(80, SH - 160); if (top) top.draw(); else this.drawMessages(); ctx.restore();
     }
     this.drawAnim();
     if (this.result) {
       const t = { win: 'YOU WIN!', lose: 'YOU LOSE...', draw: 'DRAW', error: 'ENGINE ERROR' }[this.result];
-      plaque(ctx, BF.cx, 76, t, this.result === 'win' ? PLAQUE_WIN : PLAQUE_LOSE, 2);
+      plaque(ctx, BF.cx, BF.mid, t, this.result === 'win' ? PLAQUE_WIN : PLAQUE_LOSE, 2);
     }
   }
   // large card preview over the battlefield (used while browsing the hand): same art size as the card detail
   drawBigPreview(card) {
-    const G = this.G, d = card.def, x0 = BF.x + 2, w = BF.w - 4;
-    box(ctx, x0, 2, w, 132);
+    const G = this.G, d = card.def, w = 240, x0 = BF.cx - w / 2, oy = 40;
+    box(ctx, x0, oy + 2, w, 170);
     const ax = x0 + Math.round((w - ART_W - 2) / 2);
-    drawArtPanel(card, ax, 5);
-    if (d.cost) { const cs = costString(d.cost), cw = richWidth(cs); ctx.fillStyle = PAL.paper; ctx.fillRect(ax + ART_W - cw - 2, 6, cw + 3, 9); drawRich(ctx, cs, ax + ART_W - cw, 7); }
+    drawArtPanel(card, ax, oy + 5);
+    if (d.cost) { const cs = costString(d.cost), cw = richWidth(cs); ctx.fillStyle = PAL.paper; ctx.fillRect(ax + ART_W - cw - 2, oy + 6, cw + 3, 9); drawRich(ctx, cs, ax + ART_W - cw, oy + 7); }
+    wrapRich(d.oracle || '', w - 14).slice(0, 4).forEach((l, i) => drawRich(ctx, l, x0 + 7, oy + 135 + i * 8));
     const tl = (d.super.length ? d.super.join(' ') + ' ' : '') + d.types.join(' ') + (d.sub.length ? ' - ' + d.sub.join(' ') : '');
     const pt = d.types.includes('Creature') ? `${d.p}/${d.t}`.replace(/\*/g, 'X') : (G.isPW(card) && d.loyalty ? `L${d.loyalty}` : '');
-    drawRich(ctx, fit(tl, w - 16 - (pt ? richWidth(pt) + 6 : 0)), x0 + 6, 125, '#585068');
-    if (pt) drawText(ctx, pt, x0 + w - 6 - richWidth(pt), 125);
+    drawRich(ctx, fit(tl, w - 16 - (pt ? richWidth(pt) + 6 : 0)), x0 + 6, oy + 124, '#585068');
+    if (pt) drawText(ctx, pt, x0 + w - 6 - richWidth(pt), oy + 124);
   }
   drawFaceOff(mode) {
     const t = mode === 'intro' ? this.intro.t : this.resultT - 40, me = SAVE.deck, them = this.npc.deck;
-    ctx.fillStyle = boardPattern(ctx, 'paper'); ctx.fillRect(0, 0, 320, 200);
-    // diagonal band
-    const band = (off, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, 132 + off); ctx.lineTo(0, 150 - off); ctx.lineTo(320, 62 - off); ctx.lineTo(320, 44 + off); ctx.fill(); };
+    ctx.fillStyle = boardPattern(ctx, 'paper'); ctx.fillRect(0, 0, SW, SH);
+    const ox0 = (SW - 320) >> 1, oy0 = (SH - 200) >> 1;
+    ctx.save(); ctx.translate(ox0, oy0);
+    // diagonal band, extended past the 320x200 area to the screen edges
+    const band = (off, col) => { const k = 88 / 320, xl = -ox0, xr = 320 + ox0; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(xl, 132 + off - xl * k); ctx.lineTo(xl, 150 - off - xl * k); ctx.lineTo(xr, 150 - off - xr * k); ctx.lineTo(xr, 132 + off - xr * k); ctx.fill(); };
     band(-1, INK); band(0, '#c83820'); band(2, '#f08838'); band(5, '#f8c060');
     const slide = Math.max(0, 1 - t / 14), moodMe = mode === 'result' ? (this.result === 'win' ? 'happy' : this.result === 'lose' ? 'sad' : 'normal') : 'normal';
     const moodOpp = mode === 'result' ? (this.result === 'lose' ? 'happy' : this.result === 'win' ? 'sad' : 'normal') : 'normal';
@@ -1157,10 +1189,33 @@ class Duel {
       else drawRich(ctx, `Life: YOU ${this.G.P(0).life} - ${this.npc.name} ${this.G.P(1).life}   Turn ${this.G.turn}`, 8, 180);
       if (blinkOn()) drawText(ctx, '▼', 306, 190);
     }
+    ctx.restore();
+  }
+  // ---- manual mana: tap a land (or other mana source) and leave the mana floating in your pool ----
+  manaOf(card) { return this.G.manaSources(0).filter(s => s.c === card && !s.storage && !s.pool); }
+  canTapForMana(card) {
+    return !!(this.req && this.req.type === 'priority' && card.controller === 0 && !card.tapped && !card.im.manaFor && this.manaOf(card).length);
+  }
+  tapForMana(card) {
+    const G = this.G, src = this.manaOf(card); if (!src.length) return;
+    const col = src[0].col, n = src.length;
+    const apply = (c) => { G.payPlan([src[0]]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); }); };
+    const opts = col === 'any' ? ['W', 'U', 'B', 'R', 'G'] : (/^[WUBRGC]{2}$/.test(col) ? col.split('') : null);
+    if (!opts) { apply(col); return; }
+    this.views.push(new ListView(this, `${card.name}: add which color?`, opts.map(c => ({ label: `{${c}} ${COLOR_NAME[c] ? COLOR_NAME[c].toUpperCase() : 'COLORLESS'}`, obj: c })),
+      { cancelable: true, onPick: (o) => { this.views.pop(); apply(o.obj); }, onCancel: () => this.views.pop() }));
+  }
+  // casting or activating with mana floating: ask whether to spend it
+  withPool(fn) {
+    const pool = poolString(this.G.P(0).pool);
+    if (!pool) { fn(); return; }
+    this.views.push(new ListView(this, `Spend your floating mana ${pool}?`, [{ label: 'YES, SPEND IT FIRST', obj: true }, { label: 'NO, TAP OTHER SOURCES', obj: false }],
+      { cancelable: true, onPick: (o) => { if (!o.obj) this.G.P(0).noPool = true; fn(); }, onCancel: () => this.views.pop() }));
   }
   actionsFor(card) {
     if (!this.req || this.req.type !== 'priority') return [];
     const G = this.G, out = [];
+    if (this.canTapForMana(card)) out.push({ label: 'TAP FOR MANA', short: 'TAP', fn: () => this.tapForMana(card) });
     for (const a of this.req.actions) {
       if (a.card !== card) continue;
       if (a.kind === 'land') out.push({ label: 'PLAY LAND', short: 'PLAY', fn: () => this.answer(a) });
@@ -1181,14 +1236,15 @@ class Duel {
         else if (v.mode !== undefined) label = 'MODE: ' + card.im.modes[v.mode].label.toUpperCase();
         else if (v.from === 'library') label = 'CAST FROM LIBRARY';
         else label = 'CAST ' + costString(G.spellCost(0, card, v));
-        out.push({ label, short: richWidth(label) > 100 ? 'CAST' : label, fn: () => this.answer(a) });
+        out.push({ label, short: richWidth(label) > 100 ? 'CAST' : label, fn: () => this.withPool(() => this.answer(a)) });
       }
-      if (a.kind === 'ability') out.push({ label: a.ab.label, short: 'USE', fn: () => { this.activating = true; this.answer(a); } });
+      if (a.kind === 'ability') out.push({ label: a.ab.label, short: 'USE', fn: () => (a.ab.cost ? this.withPool.bind(this) : (f) => f())(() => { this.activating = true; this.answer(a); }) });
     }
     return out;
   }
 }
-function panel(y) { box(ctx, 0, y, 240, 160 - y); }
+function panel(y) { box(ctx, 0, y, PNL_W, 160 - y); }
+function poolString(pool) { let s = ''; for (const c of ['W', 'U', 'B', 'R', 'G', 'C']) for (let i = 0; i < (pool[c] || 0); i++) s += `{${c}}`; return s; }
 
 // ---------------- duel views ----------------
 class MenuView {
@@ -1227,9 +1283,9 @@ class MenuView {
     if (top && top.controller !== 0) prompt = `${G.P(1).name} casts ${top.name}. Respond?`;
     else if (G.active === 0) prompt = `Your ${PHASE_NAME[G.step]}. What will you do?`;
     else prompt = `${G.P(1).name}'s ${PHASE_NAME[G.step]}. Act?`;
-    drawText(ctx, fit(prompt, 226), 7, L.panel + 5, PAL.frame);
+    drawText(ctx, fit(prompt, PTW), 7, L.panel + 5, PAL.frame);
     this.items().forEach((s, i) => {
-      const x = 16 + (i % 4) * 56, y = L.panel + 16 + Math.floor(i / 4) * 11;
+      const x = 16 + (i % 4) * 96, y = L.panel + 16 + Math.floor(i / 4) * 11;
       drawText(ctx, s, x, y, s === 'STACK' && !G.stack.length ? PAL.mid : PAL.ink);
       if (i === this.sel) drawText(ctx, '▶', x - 8, y);
     });
@@ -1253,7 +1309,7 @@ class HandView {
     const d = this.d, G = d.G, hand = this.list(), y0 = L.tall;
     panel(y0);
     drawText(ctx, `YOUR HAND (${G.P(0).hand.length})`, 7, y0 + 4, PAL.frame);
-    if (hand.length) { const pos = `${this.sel + 1}/${hand.length}`; drawMini(ctx, pos, 233 - miniWidth(pos), y0 + 5, PAL.mid); }
+    if (hand.length) { const pos = `${this.sel + 1}/${hand.length}`; drawMini(ctx, pos, PTR - miniWidth(pos), y0 + 5, PAL.mid); }
     if (!hand.length) { drawText(ctx, 'No cards.', 15, y0 + 14); return; }
     hand.slice(this.scroll, this.scroll + 6).forEach((c, i) => {
       const y = y0 + 13 + i * 8, idx = this.scroll + i;
@@ -1262,13 +1318,13 @@ class HandView {
       const tcol = CARD_COL[cardKeyColor(c.def)][1];
       ctx.fillStyle = tcol; ctx.fillRect(15, y + 1, 3, 6);
       const tag = G.isCreature(c) ? `${c.def.p}/${c.def.t}`.replace(/\*/g, 'X') : c.def.types[c.def.types.length - 1].toUpperCase().slice(0, 5);
-      drawText(ctx, fit((c.zone === 'library' ? '[TOP] ' : '') + c.name, 150 - cw), 21, y, playable ? PAL.ink : PAL.mid);
-      drawMini(ctx, tag, 178 - miniWidth(tag), y + 1, PAL.mid);
-      if (c.def.cost) drawRich(ctx, cs, 233 - cw, y);
+      drawText(ctx, fit((c.zone === 'library' ? '[TOP] ' : '') + c.name, PTR - 90 - cw), 21, y, playable ? PAL.ink : PAL.mid);
+      drawMini(ctx, tag, PTR - 56 - miniWidth(tag), y + 1, PAL.mid);
+      if (c.def.cost) drawRich(ctx, cs, PTR - cw, y);
       if (idx === this.sel) drawText(ctx, '▶', 7, y);
     });
-    if (this.scroll > 0) drawText(ctx, '▲', 226, y0 + 13);
-    if (this.scroll + 6 < hand.length) drawText(ctx, '▼', 226, y0 + 53);
+    if (this.scroll > 0) drawText(ctx, '▲', PTR - 7, y0 + 13);
+    if (this.scroll + 6 < hand.length) drawText(ctx, '▼', PTR - 7, y0 + 53);
   }
 }
 class CardDetailView {
@@ -1277,10 +1333,11 @@ class CardDetailView {
   draw() { this.inner.draw(); }
 }
 class FieldView {
-  constructor(d) { this.d = d; this.row = 3; this.col = 0; }
+  constructor(d) { this.d = d; this.d.fieldView = this; this.row = 3; this.col = 0; }
   rows() {
     const d = this.d, by = (pid, y) => [].concat(...d.rowItems(pid).filter(x => x.y === y).map(x => [{ c: x.c }].concat(d.attachmentsOf(x.c).map(a => ({ c: a })))));
-    return [d.landGroups(1).map(x => ({ land: x.g })), by(1, BF[1].oth), by(1, BF[1].cre), by(0, BF[0].cre), by(0, BF[0].oth), d.landGroups(0).map(x => ({ land: x.g }))];
+    const lands = (pid) => d.landItems(pid).map(x => ({ c: x.c }));
+    return [lands(1), by(1, BF[1].oth), by(1, BF[1].cre), by(0, BF[0].cre), by(0, BF[0].oth), lands(0)];
   }
   cur() { const r = this.rows()[this.row]; return r && r[Math.min(this.col, r.length - 1)]; }
   update() {
@@ -1297,25 +1354,25 @@ class FieldView {
     }
     if (pA()) {
       const it = this.cur(); if (!it) return;
-      let card = it.c, actions = [];
-      if (it.land) { const cs = it.land.cards; card = cs.find(c => !c.tapped) || cs[0]; for (const c of cs) { actions = d.actionsFor(c); if (actions.length) { card = c; break; } } }
-      else actions = d.actionsFor(card);
+      const card = it.c, actions = d.actionsFor(card);
       if (card.faceDown && card.controller === 1) { Sound.sfx('bump'); return; }
       d.views.push(new CardDetailView(d, card, actions));
     } else if (pB()) d.views.pop();
   }
-  highlight() { const it = this.cur(); if (!it) return {}; return it.land ? { land: it.land } : { obj: it.c }; }
+  highlight() { const it = this.cur(); if (!it) return {}; return { obj: it.c }; }
   draw() {
-    const G = this.d.G, y0 = L.panel;
+    const d = this.d, G = d.G, y0 = L.panel;
     panel(y0);
     const it = this.cur();
     if (!it) { drawText(ctx, 'Nothing on the field.', 7, y0 + 5); return; }
     let c = it.c;
-    if (it.land) { const g = it.land; drawText(ctx, `${g.name} x${g.cards.length}  (${g.cards.filter(c => !c.tapped).length} untapped)`, 7, y0 + 5); c = g.cards[0]; }
-    else if (c.faceDown && c.controller === 1) { drawText(ctx, 'Face-down creature  2/2  (OPP)', 7, y0 + 5); textLines(wrapRich('A morph: its controller can turn it face up for its morph cost.', 226), 7, y0 + 14); drawMini(ctx, 'B: BACK', 7, 152, PAL.mid); return; }
-    else drawText(ctx, fit((c.faceDown ? '(face down) ' : '') + c.name + (G.isCreature(c) ? `  ${G.power(c)}/${G.toughness(c)}` : '') + (c.controller === 1 ? '  (OPP)' : '') + (c.attachedTo ? '  on ' + c.attachedTo.name : ''), 226), 7, y0 + 5);
-    textLines(wrapRich(c.def.oracle || '', 226).slice(0, 3), 7, y0 + 14);
-    drawMini(ctx, 'A: DETAILS / USE   B: BACK', 7, 152, PAL.mid);
+    if (G.isLand(c)) drawText(ctx, fit(`${c.name}  (${c.tapped ? 'tapped' : 'untapped'})${c.controller === 1 ? '  (OPP)' : ''}`, PTW), 7, y0 + 5);
+    else if (c.faceDown && c.controller === 1) { drawText(ctx, 'Face-down creature  2/2  (OPP)', 7, y0 + 5); textLines(wrapRich('A morph: its controller can turn it face up for its morph cost.', PTW), 7, y0 + 14); drawMini(ctx, 'B: BACK', 7, 152, PAL.mid); return; }
+    else drawText(ctx, fit((c.faceDown ? '(face down) ' : '') + c.name + (G.isCreature(c) ? `  ${G.power(c)}/${G.toughness(c)}` : '') + (c.controller === 1 ? '  (OPP)' : '') + (c.attachedTo ? '  on ' + c.attachedTo.name : ''), PTW), 7, y0 + 5);
+    textLines(wrapRich(c.def.oracle || '', PTW).slice(0, 3), 7, y0 + 14);
+    const pool = poolString(G.P(0).pool);
+    drawMini(ctx, 'A: DETAILS / USE' + (d.canTapForMana(c) ? ' / TAP FOR MANA' : '') + '   B: BACK' + (pool ? '   FLOATING: ' : ''), 7, 152, PAL.mid);
+    if (pool) drawRich(ctx, pool, 7 + miniWidth('A: DETAILS / USE' + (d.canTapForMana(c) ? ' / TAP FOR MANA' : '') + '   B: BACK   FLOATING: '), 151);
   }
 }
 class GraveView {
@@ -1388,7 +1445,7 @@ class LogView {
 }
 class ListView {
   constructor(d, prompt, items, opts = {}) { this.d = d; this.prompt = prompt; this.items = items; this.opts = opts; this.sel = 0; this.scroll = 0; }
-  nvis() { return wrapRich(this.prompt, 226).length > 1 ? 4 : 5; }
+  nvis() { return wrapRich(this.prompt, PTW).length > 1 ? 4 : 5; }
   update() {
     this.sel = navUD(this.sel, this.items.length);
     const nv = this.nvis();
@@ -1408,19 +1465,19 @@ class ListView {
   }
   draw() {
     const y0 = L.tall; panel(y0);
-    const pl = wrapRich(this.prompt, 226).slice(0, 2);
+    const pl = wrapRich(this.prompt, PTW).slice(0, 2);
     textLines(pl, 7, y0 + 4, PAL.frame);
     const yi = y0 + 5 + pl.length * 8;
     this.items.slice(this.scroll, this.scroll + this.nvis()).forEach((it, i) => {
       const y = yi + i * 8;
       const cw = it.cost ? richWidth(it.cost) : (it.right ? miniWidth(it.right) + 4 : 0);
-      drawRich(ctx, fit(it.label, 218 - cw), 15, y);
-      if (it.cost) drawRich(ctx, it.cost, 233 - cw, y);
-      else if (it.right) drawMini(ctx, it.right, 233 - miniWidth(it.right), y + 1, it.right.endsWith('OPP') ? PAL.red : PAL.mid);
+      drawRich(ctx, fit(it.label, PTW - 8 - cw), 15, y);
+      if (it.cost) drawRich(ctx, it.cost, PTR - cw, y);
+      else if (it.right) drawMini(ctx, it.right, PTR - miniWidth(it.right), y + 1, it.right.endsWith('OPP') ? PAL.red : PAL.mid);
       if (this.scroll + i === this.sel) drawText(ctx, '▶', 7, y);
     });
     const hint = (this.opts.optional ? 'B: SKIP   ' : (this.opts.cancelable ? 'B: CANCEL   ' : '')) + 'SELECT: CARD INFO';
-    drawMini(ctx, hint, 233 - miniWidth(hint), 152, PAL.mid);
+    drawMini(ctx, hint, PTR - miniWidth(hint), 152, PAL.mid);
   }
 }
 class YesNoView {
@@ -1432,9 +1489,9 @@ class YesNoView {
   }
   draw() {
     panel(L.panel);
-    textLines(wrapRich(this.req.prompt, 226).slice(0, 3), 7, L.panel + 5);
-    ['YES', 'NO'].forEach((s, i) => { drawText(ctx, s, 60 + i * 80, 142); if (i === this.sel) drawText(ctx, '▶', 52 + i * 80, 142); });
-    if (this.req.card) drawMini(ctx, 'SELECT: CARD INFO', 233 - miniWidth('SELECT: CARD INFO'), 152, PAL.mid);
+    textLines(wrapRich(this.req.prompt, PTW).slice(0, 3), 7, L.panel + 5);
+    ['YES', 'NO'].forEach((s, i) => { drawText(ctx, s, 120 + i * 120, 142); if (i === this.sel) drawText(ctx, '▶', 112 + i * 120, 142); });
+    if (this.req.card) drawMini(ctx, 'SELECT: CARD INFO', PTR - miniWidth('SELECT: CARD INFO'), 152, PAL.mid);
   }
 }
 class ConfirmView {
@@ -1445,8 +1502,8 @@ class ConfirmView {
     else if (pB()) this.d.views.pop();
   }
   draw() {
-    panel(L.panel); textLines(wrapRich(this.prompt, 226), 7, L.panel + 5);
-    ['YES', 'NO'].forEach((s, i) => { drawText(ctx, s, 60 + i * 80, 142); if (i === this.sel) drawText(ctx, '▶', 52 + i * 80, 142); });
+    panel(L.panel); textLines(wrapRich(this.prompt, PTW), 7, L.panel + 5);
+    ['YES', 'NO'].forEach((s, i) => { drawText(ctx, s, 120 + i * 120, 142); if (i === this.sel) drawText(ctx, '▶', 112 + i * 120, 142); });
   }
 }
 class NumberView {
@@ -1459,7 +1516,7 @@ class NumberView {
   draw() {
     panel(L.panel);
     drawText(ctx, this.req.prompt + (this.req.card ? ' for ' + this.req.card.name : ''), 7, L.panel + 5);
-    drawText(ctx, `< X = ${this.v} >`, 120 - 33, L.panel + 20);
+    drawText(ctx, `< X = ${this.v} >`, PNL_W / 2 - 33, L.panel + 20);
     drawMini(ctx, `MAX ${this.req.max}   A: OK`, 7, 152, PAL.mid);
   }
 }
@@ -1518,9 +1575,9 @@ class AttackView {
     drawText(ctx, 'DECLARE ATTACKERS', 7, y0 + 5, PAL.frame);
     const c = this.list()[this.sel];
     if (c) {
-      drawText(ctx, fit(`${c.name} ${G.power(c)}/${G.toughness(c)}`, 226), 7, y0 + 14);
+      drawText(ctx, fit(`${c.name} ${G.power(c)}/${G.toughness(c)}`, PTW), 7, y0 + 14);
       const on = this.chosen.has(c);
-      drawText(ctx, fit(on ? '-> ATTACKING ' + this.targetName(this.chosen.get(c)) : '-> not attacking', 226), 7, y0 + 23, on ? PAL.red : PAL.mid);
+      drawText(ctx, fit(on ? '-> ATTACKING ' + this.targetName(this.chosen.get(c)) : '-> not attacking', PTW), 7, y0 + 23, on ? PAL.red : PAL.mid);
     }
     const pw = [...this.chosen.keys()].reduce((s, x) => s + G.power(x), 0);
     drawText(ctx, `${this.chosen.size} attacker(s), ${pw} power`, 7, y0 + 32);
@@ -1570,10 +1627,10 @@ class BlockView {
     if (this.picking) {
       const y0 = L.tall; panel(y0);
       const b = this.picking.b, max = G.maxBlocks(b), cur = this.blocks.get(b) || [];
-      drawText(ctx, fit(`${b.name} blocks${max > 1 ? ` (up to ${max})` : ''}:`, 226), 7, y0 + 4, PAL.frame);
+      drawText(ctx, fit(`${b.name} blocks${max > 1 ? ` (up to ${max})` : ''}:`, PTW), 7, y0 + 4, PAL.frame);
       this.picking.opts.slice(0, 6).forEach((a, i) => {
         const y = y0 + 13 + i * 8;
-        drawText(ctx, a ? fit(`${cur.includes(a) ? '✓ ' : ''}${a.name} ${G.power(a)}/${G.toughness(a)}${G.hasKW(a, 'menace') ? ' (MENACE)' : ''}`, 210) : '(no block)', 15, y);
+        drawText(ctx, a ? fit(`${cur.includes(a) ? '✓ ' : ''}${a.name} ${G.power(a)}/${G.toughness(a)}${G.hasKW(a, 'menace') ? ' (MENACE)' : ''}`, PTW - 16) : '(no block)', 15, y);
         if (i === this.picking.sel) drawText(ctx, '▶', 7, y);
       });
       return;
@@ -1582,8 +1639,8 @@ class BlockView {
     const inc = this.req.attackers.reduce((s2, a) => s2 + G.power(a), 0);
     drawText(ctx, `DECLARE BLOCKERS  (${inc} damage incoming)`, 7, y0 + 5, PAL.frame);
     const b = this.list()[this.sel];
-    if (b) { drawText(ctx, fit(`${b.name} ${G.power(b)}/${G.toughness(b)}`, 226), 7, y0 + 14); const t = this.blocks.get(b); drawText(ctx, fit(t ? `-> blocks ${t.map(x => x.name).join(' + ')}` : '-> not blocking', 226), 7, y0 + 23, t ? '#2860d0' : PAL.mid); }
-    if (this.warn) drawText(ctx, fit(`MENACE: ${this.menaceProblem() ? this.menaceProblem().name : ''} needs 2+ blockers!`, 226), 7, y0 + 34, PAL.red);
+    if (b) { drawText(ctx, fit(`${b.name} ${G.power(b)}/${G.toughness(b)}`, PTW), 7, y0 + 14); const t = this.blocks.get(b); drawText(ctx, fit(t ? `-> blocks ${t.map(x => x.name).join(' + ')}` : '-> not blocking', PTW), 7, y0 + 23, t ? '#2860d0' : PAL.mid); }
+    if (this.warn) drawText(ctx, fit(`MENACE: ${this.menaceProblem() ? this.menaceProblem().name : ''} needs 2+ blockers!`, PTW), 7, y0 + 34, PAL.red);
     else { drawText(ctx, `${this.blocks.size} blocker(s)`, 7, y0 + 31); drawMini(ctx, 'A: ASSIGN   START: DONE   B: CLEAR   SELECT: INFO', 7, 152, PAL.mid); }
   }
 }
@@ -1599,7 +1656,7 @@ function boot() {
   ArtStore.init(DATA);
   PortraitPNG.init();
   Input.init();
-  const fitScreen = () => {
+  const fitScreen = window.fitScreen = () => {
     const touch = window.matchMedia('(pointer:coarse)').matches;
     const m = Platform.native ? 0 : 16; // the exe's window is all game; the browser test page keeps a frame
     const s = Math.max(1, Math.floor(Math.min((innerWidth - m) / SW, (innerHeight - (touch ? 180 : m)) / SH)));

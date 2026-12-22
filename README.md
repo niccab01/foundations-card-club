@@ -49,6 +49,7 @@ python build.py
 That rewrites `game/resources/app/`. Press **F5** in the game to reload. No need to repackage.
 
 **Keys in the exe:** F11 or Alt+Enter = fullscreen (remembered), F5 = reload, F12 = developer tools.
+The window opens at 1440x900: duels are 480x300 at 3x, rooms 320x200 at 4x.
 Saves: `%APPDATA%\Foundations Card Club\save.json` (previous version kept as `save.json.bak`).
 
 **Portraits:** put square crops in `tools/portraits/sources/<id>.png` (face centre in `tools/portraits/faces.json`), then:
@@ -99,8 +100,22 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 
 ## Design ideas (not built yet)
 
-- **Block-restricted towers** (2026-12-21): inside each tower, the player can only use cards from that tower's block.
+**World progression (2026-12-22)**
+- The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.
+- Foundations is the entry-level tutorial: beating the five Foundations precons opens the other wizard towers.
+- Each tower beaten opens another spire of the citadel, with more core sets.
+
+**Block-restricted towers (2026-12-21)**
+- Inside each tower, the player can only use cards from that tower's block.
   Time Spiral tower: Time Spiral block only (TSP, timeshifted, PLC, FUT). Urza's tower: Urza block only (USG, ULG, UDS). And so on.
+- Each tower's gatekeeper makes the player pick one of its precons on the first visit. After that the player can modify it or build new decks.
+
+**Challenge mode (later)**
+- Unlocked by beating the towers. The NPCs play heavily modified precons, so the player's deck restrictions are lifted.
+- Rewards for towers and challenge modes: to be decided.
+
+**Basic lands per set**
+- Basic lands need each set's own illustrations downloaded too (an Urza's Saga Forest uses the Urza's Saga art).
 
 ## Card art pipeline
 

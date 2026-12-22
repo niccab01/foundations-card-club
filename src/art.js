@@ -639,7 +639,20 @@ function boardPattern(g, which) {
 
 // ---------- wide duel screen: battlefield geometry, mana wallpaper, phase icons, half-size art ----------
 const TW = 42, TH = 32; // permanent tile size on the wide battlefield
-const BF = { x: 94, w: 226, cx: 207, 1: { land: 2, oth: 11, cre: 43 }, 0: { cre: 80, oth: 112, land: 145 } };
+// duel layout (480x300 screen): battlefield to the right of the side panel and phase column, message panel below
+const BF = { x: 94, w: 386, cx: 287, mid: 111, h: 224, 1: { land: 3, oth: 31, cre: 69 }, 0: { cre: 120, oth: 158, land: 196 } };
+const LTW = 20, LTH = 24, LSLOT = 24; // land tiles: one per land, tapped ones turned sideways
+function wrapMini(s, w) { // word-wrap for the 3x5 mini font
+  const out = []; let line = '';
+  for (const word of String(s).split(/\s+/)) {
+    if (!word) continue;
+    const t = line ? line + ' ' + word : word;
+    if (miniWidth(t) <= w) line = t; else { if (line) out.push(line); line = miniWidth(word) <= w ? word : fitMini(word, w); }
+  }
+  if (line) out.push(line);
+  return out;
+}
+function fitCost(cs, w) { while (cs.length && richWidth(cs) > w) cs = cs.replace(/\{[^}]*\}$/, ''); return cs; }
 function fitMini(s, w) { s = String(s); if (miniWidth(s) <= w) return s; while (s.length > 1 && miniWidth(s + '.') > w) s = s.slice(0, -1); return s + '.'; }
 const WALL_COL = { W: ['#eee2c0', '#dccb98'], U: ['#c0d2ee', '#a2b8e0'], B: ['#ccc0d0', '#b0a2b6'], R: ['#f0c6b2', '#dea490'], G: ['#c4dfb6', '#a6ca96'], C: ['#d8d8dc', '#c0c0c8'], frame: ['#1e2644', '#2a3460'] };
 const wallCache = {};

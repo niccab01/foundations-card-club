@@ -288,7 +288,7 @@ class Game {
   manaSources(pid, excludeId, forCard) {
     const out = [];
     const pool = this.P(pid).pool;
-    for (const col in pool) for (let i = 0; i < pool[col]; i++) out.push({ pool: col, col, pri: -1, pid });
+    if (!this.P(pid).noPool) for (const col in pool) for (let i = 0; i < pool[col]; i++) out.push({ pool: col, col, pri: -1, pid }); // noPool: the player chose not to spend floating mana
     for (const c of this.perms(pid)) {
       if (c.id === excludeId) continue;
       // storage (Dreadship Reef): remove all storage counters for {U}/{B} (net of the {1} activation)
@@ -321,6 +321,10 @@ class Game {
   }
   matches(srcCol, col, anyColor) { return srcCol === col || srcCol === 'any' || (srcCol.length === 2 && srcCol.includes(col)) || (anyColor && srcCol !== 'C'); }
   planPayment(pid, cost, opts = {}) {
+    if (this.P(pid).noPool) { const plan = this.planPayment1(pid, cost, opts); if (plan) return plan; this.P(pid).noPool = false; } // can't pay without it: spend it after all
+    return this.planPayment1(pid, cost, opts);
+  }
+  planPayment1(pid, cost, opts = {}) {
     const src = this.manaSources(pid, opts.exclude, opts.card).sort((a, b) => a.pri - b.pri);
     if (opts.preferOrb) src.sort((a, b) => ((b.c && b.c.name === 'Carnelian Orb of Dragonkind') - (a.c && a.c.name === 'Carnelian Orb of Dragonkind')));
     const used = new Set(); const plan = [];
@@ -352,10 +356,11 @@ class Game {
       if (c.im.sacOnMana && c.zone === 'battlefield') { await this.sacrifice(c); continue; }
       if (c.im.mining) { c.ctr.mining = Math.max(0, (c.ctr.mining || 0) - 1); if (!c.ctr.mining) { await this.sacrifice(c); await this.msg(`${c.name} is sacrificed (no mining counters).`); } }
     }
+    for (const p of this.players) p.noPool = false;
     this.onUpdate();
   }
   addPool(pid, col, n) { const p = this.P(pid).pool; p[col] = (p[col] || 0) + n; this.onUpdate(); }
-  clearPools() { for (const p of this.players) p.pool = {}; }
+  clearPools() { for (const p of this.players) { p.pool = {}; p.noPool = false; } }
 
   addCost(a, b) {
     const r = { g: (a.g || 0) + (b.g || 0) };

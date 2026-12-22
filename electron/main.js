@@ -97,7 +97,7 @@ ipcMain.handle('art:fetch', async (e, { name, set, num, key }) => {
 // ---- window ----
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1296, height: 816, useContentSize: true, minWidth: 336, minHeight: 216,
+    width: 1440, height: 900, useContentSize: true, minWidth: 480, minHeight: 300, // duel 480x300 at 3x, rooms 320x200 at 4x
     backgroundColor: '#1c1c28', title: 'Foundations Card Club', show: false,
     fullscreen: !!settings.fullscreen,
     webPreferences: { preload: path.join(APP_DIR, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
