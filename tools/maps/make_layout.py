@@ -1,7 +1,8 @@
 """Island 1 layout sketch for img2img in Forge (1280x800): the Dominarian landmasses of the island-1 blocks,
 cut from the official map, pulled together and fused into a single island. Also writes a labeled key.
 
-    python tools/maps/make_layout.py
+    python tools/maps/make_layout.py          (current layout)
+    python tools/maps/make_layout.py B        (alternate layout B; see VARIANTS)
 
 Reads  ref/dominaria_vector_map.png  (Ethan Fleischer's 2018 vector map of Dominaria, from Wizards' "Dominarian
        Cartography" article; save the screenshot there yourself, it is not committed). Needs numpy, scipy, Pillow.
@@ -76,6 +77,44 @@ TOWERS = [
 ]
 DOCK = ('WEATHERLIGHT DOCK', 'aerona', 190, 245)   # snapped to the nearest coast
 
+# Alternate layouts, from fewest to most changes. Each overrides piece origins (canvas top-left, before SHIFT),
+# blob centres and bridges; 'close' is a closing radius that shuts narrow bays and straits, and every variant
+# fills enclosed lakes.
+VARIANTS = {
+    'A': dict(note='same layout, lakes filled, narrow bays closed', close=20),
+    'B': dict(note='pieces pulled tighter around Mercadia', close=28,
+              pieces={'aerona': (215, 120), 'tolaria': (125, 310), 'jamuraa': (380, 420),
+                      'terisiare': (700, 95), 'otaria': (830, 300)},
+              blobs={'rath': (570, 200), 'mercadia': (600, 370)}),
+    'C': dict(note='Otaria hangs north from Jamuraa; Terisiare joins Rath directly', close=34,
+              pieces={'aerona': (215, 120), 'tolaria': (125, 310), 'jamuraa': (360, 410),
+                      'terisiare': (690, 70), 'otaria': (790, 330)},
+              blobs={'rath': (565, 205), 'mercadia': (590, 370)},
+              bridges=[('tolaria', 'aerona', 60), ('aerona', 'rath', 90), ('aerona', 'jamuraa', 90),
+                       ('rath', 'mercadia', 100), ('mercadia', 'jamuraa', 100), ('rath', 'terisiare', 100),
+                       ('aerona', 'mercadia', 80), ('jamuraa', 'otaria', 100)]),
+    'D': dict(note='compact continent: Ice Age north, Otaria off Mercadia\'s east coast', close=36,
+              pieces={'aerona': (150, 150), 'tolaria': (70, 360), 'jamuraa': (340, 440),
+                      'terisiare': (420, 20), 'otaria': (880, 250)},
+              blobs={'rath': (560, 280), 'mercadia': (640, 420)},
+              bridges=[('tolaria', 'aerona', 70), ('aerona', 'terisiare', 100), ('terisiare', 'rath', 110),
+                       ('aerona', 'rath', 110), ('aerona', 'jamuraa', 110), ('rath', 'mercadia', 120),
+                       ('mercadia', 'jamuraa', 120), ('mercadia', 'otaria', 80)]),
+}
+
+def use_variant(v):
+    """Rewrites PIECES, BLOBS and BRIDGES in place for a variant; returns its closing radius."""
+    global BRIDGES
+    cfg = VARIANTS[v]
+    for name, org in cfg.get('pieces', {}).items():
+        boxes, sc, _, seeds = PIECES[name]; PIECES[name] = (boxes, sc, org, seeds)
+    for name, c in cfg.get('blobs', {}).items():
+        old = BLOBS[name]; BLOBS[name] = (c,) + old[1:]
+    for i, t in enumerate(TOWERS):
+        if t[1] in cfg.get('blobs', {}): TOWERS[i] = (t[0], t[1]) + cfg['blobs'][t[1]]
+    if 'bridges' in cfg: BRIDGES = cfg['bridges']
+    return cfg['close']
+
 def place(piece, x, y):
     boxes, s, (ox, oy), _ = PIECES[piece]
     ox, oy = ox + SHIFT[0], oy + SHIFT[1]
@@ -92,7 +131,7 @@ def noise(scale, seed):
     img = Image.fromarray((small * 255).astype('uint8')).resize((W + scale * 2, H + scale * 2), Image.BICUBIC)
     return np.asarray(img, dtype=float)[:H, :W] / 255
 
-def main():
+def main(suffix='', close=0):
     a = np.asarray(Image.open(os.path.join(HERE, 'ref', 'dominaria_vector_map.png')).convert('L')).copy()
     a[340:430, 0:340] = 255                                 # title, compass and scale bar
     refland = ndimage.binary_closing(a < 215, iterations=2)  # closes the holes left by the map's labels
@@ -138,6 +177,11 @@ def main():
     land |= bridge
     land = ndimage.binary_closing(land, structure=np.ones((9, 9)))
     land = ndimage.binary_opening(land, structure=np.ones((3, 3)))
+    if close:                                               # shut narrow bays and straits, fill enclosed lakes
+        disk = np.hypot(*np.mgrid[-close:close + 1, -close:close + 1]) <= close
+        p = close + 1
+        land = ndimage.binary_closing(np.pad(land, p), structure=disk)[p:-p, p:-p]
+        land = ndimage.binary_fill_holes(land)
     lab2, n2 = ndimage.label(land)
     sizes = ndimage.sum(land, lab2, range(1, n2 + 1))
     main_id = 1 + int(np.argmax(sizes))
@@ -171,7 +215,7 @@ def main():
     snowy = np.isin(reg, [i for i, (c, _) in enumerate(colors) if c == SNOW[0]])
     img[coast & ~snowy] = BEACH
     out = Image.fromarray(img.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))
-    out.save(os.path.join(HERE, 'island1_layout.png'))
+    out.save(os.path.join(HERE, f'island1_layout{suffix}.png'))
     # key
     key = out.copy(); dk = ImageDraw.Draw(key)
     try: f = ImageFont.truetype('DejaVuSans-Bold.ttf', 17)
@@ -189,9 +233,12 @@ def main():
         tw = dk.textlength(name, font=f); lx = min(max(cx - tw / 2, 4), W - tw - 4)
         dk.rectangle([lx - 5, cy + 13, lx + tw + 5, cy + 36], fill=(20, 20, 30)); dk.text((lx, cy + 15), name, font=f, fill=(255, 255, 255))
         spots[name] = [round(cx / 4), round(cy / 4)]
-    key.save(os.path.join(HERE, 'island1_key.png'))
-    json.dump(spots, open(os.path.join(HERE, 'island1_spots.json'), 'w', encoding='utf-8'), indent=1)
-    print('wrote island1_layout.png, island1_key.png, island1_spots.json')
+    key.save(os.path.join(HERE, f'island1_key{suffix}.png'))
+    json.dump(spots, open(os.path.join(HERE, f'island1_spots{suffix}.json'), 'w', encoding='utf-8'), indent=1)
+    print(f'wrote island1_layout{suffix}.png, island1_key{suffix}.png, island1_spots{suffix}.json')
 
 if __name__ == '__main__':
-    main()
+    import sys
+    # no argument: the current layout; a variant letter (A-D): writes island1_*_<letter>.*
+    v = sys.argv[1].upper() if len(sys.argv) > 1 else ''
+    main('_' + v if v else '', use_variant(v) if v else 0)
