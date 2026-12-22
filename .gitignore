@@ -48,3 +48,7 @@ Thumbs.db
 # Electron download cache
 tools/.cache/
 .art_keep/
+
+# island layout sketches (our own, for img2img)
+!tools/maps/
+!tools/maps/*.png

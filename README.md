@@ -113,6 +113,15 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
   - Arabian Nights, Legends and Homelands;
   - Antiquities, The Dark and Fallen Empires (a block lore-wise).
 
+**Two islands (2026-12-22)**
+- Island 1, the old-frame era (Dominaria and the Weatherlight saga): Ice Age, Mirage, Tempest, Urza, Masques,
+  Invasion, Odyssey, Onslaught.
+- Island 2, the modern-frame era (the wider multiverse): Mirrodin, Kamigawa, Ravnica, Time Spiral,
+  Lorwyn-Shadowmoor, Shards of Alara, Zendikar, Scars of Mirrodin.
+- Travel between them by ship (the Weatherlight). Island art: Forge img2img from the layout sketches in
+  `tools/maps/` (`make_layout.py`), converted to 320x200. Towers are separate sprites the game places at the spots
+  in `island*_spots.json`, so they can show locked/unlocked states.
+
 **World progression (2026-12-22)**
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.
 - Foundations is the entry-level tutorial: beating the five Foundations precons opens the other wizard towers.

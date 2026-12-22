@@ -1,0 +1,40 @@
+{
+ "towers": {
+  "ICE AGE": [
+   75,
+   42
+  ],
+  "URZA (TOLARIA)": [
+   175,
+   35
+  ],
+  "TEMPEST (RATH)": [
+   250,
+   58
+  ],
+  "INVASION": [
+   160,
+   100
+  ],
+  "ONSLAUGHT": [
+   82,
+   118
+  ],
+  "ODYSSEY (OTARIA)": [
+   140,
+   160
+  ],
+  "MIRAGE (JAMURAA)": [
+   215,
+   155
+  ],
+  "MASQUES (MERCADIA)": [
+   260,
+   118
+  ]
+ },
+ "port": [
+  42,
+  160
+ ]
+}
