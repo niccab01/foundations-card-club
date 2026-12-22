@@ -6,6 +6,7 @@ const SET_INFO = {
   tsp: { name: 'TIME SPIRAL', short: 'TSP', ready: false, kind: 'classic', size: 15 },
   plc: { name: 'PLANAR CHAOS', short: 'PLC', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
   usg: { name: "URZA'S SAGA", short: 'USG', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
+  mir: { name: 'MIRAGE', short: 'MIR', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
 };
 // only cards the engine can actually play go into packs
 function cardIsReady(n) { if (typeof cardReady === 'function' && typeof IMPL !== 'undefined') return cardReady(IMPL, DATA, n); return true; }

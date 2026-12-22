@@ -28,8 +28,18 @@ def is_image(b):
     return b[:3] == b'\xff\xd8\xff' or b[:8] == b'\x89PNG\r\n\x1a\n'
 
 def load_cards():
+    # only cards the game can use: carddata also lists whole sets whose cards aren't implemented yet.
+    # A card counts if it is a plain keyword card ('simple'), a basic, or is named in one of the src/cards*.js files.
     with open(os.path.join(ROOT, 'data', 'carddata.json'), encoding='utf-8') as f:
-        return json.load(f)['cards']
+        cards = json.load(f)['cards']
+    src = ''
+    for fn in os.listdir(os.path.join(ROOT, 'src')):
+        if fn.startswith('cards') and fn.endswith('.js'):
+            with open(os.path.join(ROOT, 'src', fn), encoding='utf-8') as f: src += f.read()
+    def used(n, c):
+        if not c.get('set') or c.get('simple') or 'Basic' in c.get('super', []): return True
+        return f"'{n}'" in src or f"'{n.replace(chr(39), chr(92) + chr(39))}'" in src or f'"{n}"' in src or f'\n    {n}:' in src
+    return {n: c for n, c in cards.items() if used(n, c)}
 
 def save(key, data):
     path = os.path.join(DEST, key + '.jpg')

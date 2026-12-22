@@ -526,11 +526,13 @@ const ArtStore = {
   queue: [], busy: false, failed: 0, offline: false, waiters: {}, current: '',
   init(data) {
     this.data = data;
-    this.total = Object.keys(data.cards).length;
+    this.total = this.names().length;
     this.baked = new Set(Platform.listArt(`baked/${ART_STYLE_ID}/big`).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)));
   },
   get loaded() { return this.baked ? this.baked.size : 0; },
-  missing() { return Object.keys(this.data.cards).filter(n => !this.baked.has(artKey(n, this.data.cards[n]))); },
+  // only cards the game can use: the data also lists whole sets whose cards aren't implemented yet
+  names() { return Object.keys(this.data.cards).filter(n => typeof cardIsReady !== 'function' || cardIsReady(n)); },
+  missing() { return this.names().filter(n => !this.baked.has(artKey(n, this.data.cards[n]))); },
   url(rel) { return `${Platform.artBase}/${rel}`; },
   // lookups used by the UI: return the art if it's in memory, otherwise start loading it and return a placeholder
   thumbOf(c) { return this.lookup(c, 'thumb') || this.placeholder(c, 'thumb'); },

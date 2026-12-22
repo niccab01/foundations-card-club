@@ -190,6 +190,7 @@ class AI {
           const isThreat = t.kind === 'spell' && (G.cmc(t.card) >= 3 || (t.targets || []).some(x => x && x.o && x.o.controller === pid && value(G, x.o) >= 4));
           return isThreat ? 70 : 0;
         }
+        if (ai.kind === 'counterspell' || ai.kind === 'protect') { const r = this.scoreExt(G, pid, a, { main, oppEnd, myTurn, step, myCombat, topOpp, bo: this.bestOpp(G, pid), me, them, opp }); return r || 0; }
         return 0;
       }
       if (G.isCreature(c)) {
@@ -516,6 +517,7 @@ class AI {
   // ---- scoring for Foundations booster cards ----
   scoreExt(G, pid, a, k) {
     const c = a.card, v = a.v, ai = c.im.ai || {}, kind = ai.kind, opp = k.opp;
+    { const r = this.spellMIR(G, pid, a, k); if (r !== undefined) return r; }
     const myCr = G.creatures(pid), thCr = G.creatures(opp);
     const sumV = (l) => l.reduce((s, x) => s + value(G, x), 0);
     if (k.topOpp && kind === 'counterspell') { const t = k.topOpp; return (t.kind === 'spell' && ai.filter(G, t.card) && G.cmc(t.card) >= 2) ? 55 + G.cmc(t.card) : 0; }
@@ -592,6 +594,7 @@ class AI {
   }
   abilityExt(G, pid, a, k) {
     const ab = a.ab, c = a.card, tag = ab.ai, opp = k.opp;
+    { const r = this.abilityMIR(G, pid, a, k); if (r !== undefined) return r; }
     if (ab.pw !== undefined) {
       if (!k.main) return 0;
       if (tag === 'pwminus') return ab.aiWhen && ab.aiWhen(G, pid, c) ? 60 + (-ab.pw) : 0;
@@ -737,4 +740,39 @@ class AI {
   }
 }
 
+
+// ---- Mirage block ----
+AI.prototype.abilityMIR = function (G, pid, a, k) {
+  const ab = a.ab, c = a.card, tag = ab.ai, opp = k.opp;
+  const killable = (n) => bestBy(G.creatures(opp).filter(x => !G.hexproofFrom(x, pid) && lethalNeeded(G, x) <= n), x => value(G, x));
+  switch (tag) {
+    case 'mistfly': return k.main && k.step === 'main1' ? 25 : 0;
+    case 'mistland': return 0;
+    case 'flameel': { if (!(k.main || k.oppEnd)) return 0; const t = killable(G.power(c)); return t && value(G, t) > value(G, c) ? 35 : 0; }
+    case 'quake': {
+      if (!(k.main || k.oppEnd)) return 0;
+      const hit = (x) => !G.hasKW(x, 'flying') && !G.proFrom(x, c) && lethalNeeded(G, x) <= 1;
+      const d = G.creatures(opp).filter(hit).reduce((s, x) => s + value(G, x), 0) - G.creatures(pid).filter(hit).reduce((s, x) => s + value(G, x), 0);
+      return d >= 3 ? 30 + d : 0;
+    }
+    case 'darts': return k.oppEnd || (k.main && k.step === 'main2' && k.spare >= 2) ? 8 : 0;
+    case 'spiritnight': return k.main ? 70 : 0;
+  }
+  return undefined;
+};
+AI.prototype.spellMIR = function (G, pid, a, k) {
+  const c = a.card, v = a.v, ai = c.im.ai || {}, kind = ai.kind, opp = k.opp;
+  if (c.name === 'Ivory Charm') {
+    if (v.mode === 1) { if (!(k.myTurn && (k.step === 'begincombat' || k.step === 'main1'))) return 0; const t = bestBy(G.creatures(opp).filter(x => !x.tapped && G.canBlockAtAll(x)), x => value(G, x)); return t && value(G, t) >= 4 && G.creatures(pid).some(x => G.canAttack(x)) ? 25 : 0; }
+    if (v.mode === 0) { if (k.myTurn || !G.combat || k.step !== 'blockers') return 0; const tot = G.combat.attackers.reduce((s, e) => s + G.power(e.c), 0); return G.combat.attackers.length >= 2 && tot >= 5 ? 40 : 0; }
+    return 0;
+  }
+  if (kind === 'spitting') {
+    if (!(k.main || k.oppEnd)) return 0;
+    const n = G.lands(pid).filter(l => G.hasSub(l, 'Mountain')).length;
+    const t = bestBy(G.creatures(opp).filter(x => !G.hexproofFrom(x, pid) && lethalNeeded(G, x) <= n), x => value(G, x));
+    return t && value(G, t) >= 3 ? 40 + value(G, t) : 0;
+  }
+  return undefined;
+};
 if (typeof module !== 'undefined') module.exports = { AI, value };

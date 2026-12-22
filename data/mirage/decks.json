@@ -1,0 +1,62 @@
+{
+ "airforces": {
+  "name": "Air Forces",
+  "set": "wth",
+  "desc": "Air Forces takes to the skies. Blue-white flying creatures dominate."
+ },
+ "burningsky": {
+  "name": "Burning Sky",
+  "set": "mir",
+  "desc": "Burning Sky combines blue tempo with red burn. Counter and burn your way to victory."
+ },
+ "deadandalive": {
+  "name": "Dead and Alive",
+  "set": "wth",
+  "desc": "Dead and Alive blurs the line. Black reanimation and graveyard themes."
+ },
+ "fieryfury": {
+  "name": "Fiery Fury",
+  "set": "wth",
+  "desc": "Fiery Fury burns everything. Mono-red burn and aggressive creatures."
+ },
+ "gatecrasher": {
+  "name": "Gatecrasher",
+  "set": "wth",
+  "desc": "Gatecrasher smashes through defenses. Green-red aggression breaks down doors."
+ },
+ "junglejam": {
+  "name": "Jungle Jam",
+  "set": "mir",
+  "desc": "Jungle Jam deploys Jamuraan creatures. Green-white beatdown from the wilds."
+ },
+ "legionofglory": {
+  "name": "Legion of Glory",
+  "set": "vis",
+  "desc": "Legion of Glory marches to war. White weenie with flanking knights."
+ },
+ "nightterrors": {
+  "name": "Night Terrors",
+  "set": "mir",
+  "desc": "Night Terrors brings darkness to Jamuraa. Black control with discard and removal."
+ },
+ "ridelikethewind": {
+  "name": "Ride Like the Wind",
+  "set": "mir",
+  "desc": "Ride Like the Wind charges with flanking knights. Red-white aggression at its fastest."
+ },
+ "savagestompdown": {
+  "name": "Savage Stompdown",
+  "set": "vis",
+  "desc": "Savage Stompdown crushes opponents. Green creatures and red burn in harmony."
+ },
+ "unnaturalforces": {
+  "name": "Unnatural Forces",
+  "set": "vis",
+  "desc": "Unnatural Forces wields strange magic. Blue-black control with unusual threats."
+ },
+ "wildeyedfrenzy": {
+  "name": "Wild-Eyed Frenzy",
+  "set": "vis",
+  "desc": "Wild-Eyed Frenzy attacks relentlessly. Mono-red aggression with flanking."
+ }
+}

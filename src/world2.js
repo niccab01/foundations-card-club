@@ -26,7 +26,7 @@ const NPCS4 = [
   { deck: 'plague', name: 'MORTIS', hi: 'Pestilence spares no one. Not even me. That is the point.' },
   { deck: 'tombstone', name: 'GRAVES', hi: 'Cycle, discard, dig them back up. A graveyard is just a second library.' },
 ];
-const ALL_NPCS = () => NPCS.concat(NPCS2, NPCS3, NPCS4);
+const ALL_NPCS = () => NPCS.concat(NPCS2, NPCS3, NPCS4, typeof NPCS5 !== 'undefined' ? NPCS5 : []);
 
 // ---------- sprites and portraits for the new people ----------
 Object.assign(HEADS2, { KAELA: HEADS2.BLAZE, MIRAGE: HEADS2.CHRONO, OSSIA: HEADS2.NOX_LONG, RIX: HEADS2.BLAZE, SERAPHINE: HEADS2.CELESTE, BRAWN: HEADS2.player, MORTIS: HEADS2.NOX_LONG, GRAVES: HEADS2.MARIN, CURATOR: HEADS2.ARCHIVIST, GATEKEEPER: HEADS2.WARDEN, SCHOLAR: HEADS2.ARCHIVIST });

@@ -611,5 +611,6 @@ for (const n of ['Banishing Light', 'Prayer of Binding']) {
 if (typeof module !== 'undefined') { require('./cards_tsp.js').addTSP(IMPL, { S, etb, attacks }); require('./cards_fdn2.js').addFDN2(IMPL, { S, etb, attacks }); require('./cards_fdn3.js').addFDN3(IMPL, { S, etb, attacks });
   require('./cards_plc.js').addPLC(IMPL, { S, etb, attacks }); require('./cards_plc.js').addPLC2(IMPL, { S, etb, attacks });
   global.addUSG2 = require('./cards_usg2.js').addUSG2; require('./cards_usg.js').addUSG(IMPL, { S, etb, attacks });
+  require('./cards_mir.js').addMIR(IMPL, { S, etb, attacks });
   require('./auto.js').autoImpl(IMPL, JSON.parse(require('fs').readFileSync(__dirname + '/../data/carddata.json')));
   module.exports = { IMPL }; }

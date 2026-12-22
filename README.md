@@ -87,6 +87,9 @@ node test/unit_tsp.js      # Time Spiral card unit tests
 node test/sim3.js          # 20 AI-vs-AI duels
 node test/sim_new.js       # Planar Chaos / Urza's Saga duels
 node test/sim_pool.js plc  # booster-pool duels (plc or usg)
+node test/unit_mir.js      # Mirage card unit tests
+node test/sim_new.js burningsky,junglejam,nightterrors,ridelikethewind   # Mirage deck duels
+python test/mirage_tower.py   # Mirage tower rooms, duelists, boosters (after build.py --test)
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/
 ```
@@ -114,6 +117,21 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - Card art style (2026-12-21): 10 colors + strong ordered dither:
   `pixelizeV2(img, w, h, { focus:false, colors:10, dither:40, edgeQ:0.9, sat:1.15 })`.
   Replaces Detailed (18 colors, no dither). To be pre-rendered for the Electron build.
+
+**Adding a block's cards (2026-12-22):** `python tools/forge_block.py <block>` (blocks are listed in the script) reads a
+Forge checkout (`FORGE=...`, default `/home/claude/forge`; a sparse checkout with the block's edition files, card scripts
+and precons is enough) and adds the sets, every card of them and their theme decks to `data/carddata.json`. Cards stay
+unplayable (out of boosters, no art download) until they're implemented in `src/cards_<set>.js` or are plain keyword
+creatures. It also writes `data/<block>/forge_raw.json` (Forge's script lines, for writing implementations) and
+`data/<block>/decks.json` (deck names and descriptions).
+
+**Mirage tower (2026-12-22):** island 1's Mirage tower (Zhalfir) has 1F MIRAGE: four duelists (ZAHIR, NALA, KAERA, TAU)
+playing the four Magic Online Mirage theme decks (2005: Burning Sky, Jungle Jam, Night Terrors, Ride Like the Wind), a hall,
+a library with Mirage books and boosters. Deck lists come from Forge's precons; all four were checked card for card against
+mtg.wtf's copies of the MTGO lists. New engine rules: phasing (with auras phasing along), next-upkeep delayed triggers,
+coin flips, spells-only damage reduction, "can't be the target of" restrictions, black-only X costs, additional life costs.
+Simplified for now: banding does nothing (Teremko Griffin), and Kaervek's Torch doesn't tax spells that target it.
+Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate and so on now get cast too).
 
 ## Design ideas (not built yet)
 

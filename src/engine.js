@@ -28,7 +28,7 @@ class Game {
     this.turn = 0; this.active = 0; this.step = '';
     this.combat = null;
     this.spellsThisTurn = 0;
-    this.emblems = []; this.delayed = []; this.watchers = []; this.diedThisTurn = 0; this.endTurn = false;
+    this.emblems = []; this.delayed = []; this.watchers = []; this.phased = []; this.diedThisTurn = 0; this.endTurn = false;
     this.say = opts.say || (async () => {});
     this.anim = opts.anim || {};          // async visual hooks: cast(pid,card), shuffle(pid), draw(pid,cards), step(step), turn(pid)
     this.fx = opts.fx || (() => {});      // fire-and-forget visual events
@@ -185,6 +185,7 @@ class Game {
   power(c) { return this.rawPT(c).p; }
   toughness(c) { return this.rawPT(c).t; }
   hasKW(c, k) {
+    if (k === 'flying' && c.flags && c.flags.turn_noFly) return false;
     if (this.blanked(c)) { for (const m of c.mods) if (m.kw && m.kw.includes(k)) return true; return this.staticMods(c).kw.has(k); }
     if ((c.im.kw || []).includes(k)) return true;
     if (c.flags.addKW && c.flags.addKW.includes(k)) return true;
@@ -223,6 +224,7 @@ class Game {
   hexproofFrom(c, pid, ctx) {
     if (c.zone !== 'battlefield') return false;
     if (this.hasKW(c, 'shroud')) return true;
+    if (c.im.untargetableBy && !this.blanked(c)) { const src = ctx && (ctx.card || ctx.source || ctx.self); if (src && src !== c && c.im.untargetableBy(this, src.card || src)) return true; }
     { const src = ctx && (ctx.card || ctx.source || ctx.self); if (src && src !== c && this.proFrom(c, src)) return true; }
     if (this.hasKW(c, 'protall')) return true;
     if (c.controller === pid) return false;
@@ -249,6 +251,7 @@ class Game {
     if (this.hasKW(a, 'fear') && !this.isType(b, 'Artifact') && !this.isColor(b, 'B')) return false;
     if (this.proFrom(a, b)) return false;
     if (a.im.blockableIf && !a.im.blockableIf(this, a, b)) return false;
+    if (b.im.cantBlockIf && !this.blanked(b) && b.im.cantBlockIf(this, b, a)) return false;
     return true;
   }
   maxBlocks(b) { return 1 + (b.im.extraBlock || 0); }
@@ -382,7 +385,7 @@ class Game {
     if (v.alt === 'pay') cost = this.addCost(cost, card.im.altPay);
     if (v.altCost) cost = { ...card.im.altCost.cost };
     if (v.tempFb) cost = { ...(card.def.cost || { g: 0 }) }, delete cost.X;
-    if (v.x) cost.g += v.x;
+    if (v.x) { if (card.im.xColor) cost[card.im.xColor] = (cost[card.im.xColor] || 0) + v.x; else cost.g += v.x; }
     let red = 0;
     for (const s of this.perms(pid)) if (s.im.reduce && !this.blanked(s)) red += s.im.reduce(this, s, card);
     if (card.im.selfReduce) red += card.im.selfReduce(this, pid, card, v);
@@ -458,6 +461,7 @@ class Game {
     return { library: p.library, hand: p.hand, graveyard: p.graveyard, exile: p.exile, battlefield: this.battlefield }[zone];
   }
   removeFromZone(c) {
+    if (c.zone === 'phased') { const i = this.phased.indexOf(c); if (i >= 0) this.phased.splice(i, 1); return; }
     if (c.zone === 'stack') { const i = this.stack.findIndex(s => s.card === c); if (i >= 0) this.stack.splice(i, 1); }
     else if (c.zone) { const a = this.zoneArr(c, c.zone); const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); }
   }
@@ -471,6 +475,7 @@ class Game {
     }
     if (from === 'exile') { c.suspended = false; c.playUntil = 0; c.stash = false; }
     if (zone === 'graveyard' && c.im.shuffleInsteadOfGy) { zone = 'library'; opts = { ...opts, shuffleIn: true }; }
+    if (zone === 'graveyard' && from === 'battlefield' && c.im.topInsteadOfDying && !c.isToken) { zone = 'library'; opts = { ...opts, bottom: false }; }
     c.ver++;
     c.zone = zone;
     if (zone === 'graveyard') c.gyTurn = this.turn;
@@ -529,6 +534,37 @@ class Game {
     return evs;
   }
   canRegen(c) { return !c.flags.noRegenTurn && (c.regen > 0 || !!c.im.alwaysRegen); }
+  // ---- phasing: a phased-out permanent is set aside (it keeps its counters, auras, tapped state and so on) ----
+  async phaseOut(c, quiet) {
+    if (c.zone !== 'battlefield') return;
+    const group = [c]; for (let i = 0; i < group.length; i++) for (const a of this.battlefield) if (a.attachedTo === group[i] && !group.includes(a)) group.push(a);
+    for (const x of group) {
+      const i = this.battlefield.indexOf(x); if (i >= 0) this.battlefield.splice(i, 1);
+      if (this.combat) { for (const a of this.combat.attackers) a.blockers = a.blockers.filter(b => b !== x); this.combat.attackers = this.combat.attackers.filter(a => a.c !== x); }
+      x.zone = 'phased'; x.phasedIndirect = x !== c; this.phased.push(x);
+    }
+    if (!quiet) await this.msg(`${c.name} phases out.`);
+    this.onUpdate();
+  }
+  phaseIn(c) {
+    const group = [c].concat(this.phased.filter(x => x.phasedIndirect && x.attachedTo === c));
+    for (const x of group) { const i = this.phased.indexOf(x); if (i >= 0) this.phased.splice(i, 1); x.zone = 'battlefield'; x.phasedIndirect = false; x.damage = 0; x.dt = false; x.mods = []; this.battlefield.push(x); }
+  }
+  async phasingStep(ap) {
+    const goingIn = this.phased.filter(x => x.controller === ap && !x.phasedIndirect);
+    const goingOut = this.perms(ap).filter(x => this.hasKW(x, 'phasing'));
+    for (const x of goingIn) this.phaseIn(x);
+    for (const x of goingOut) await this.phaseOut(x, true);
+    const names = (l) => l.map(x => x.name).join(', ');
+    if (goingIn.length) await this.msg(`Phasing in: ${names(goingIn)}.`);
+    if (goingOut.length) await this.msg(`Phasing out: ${names(goingOut)}.`);
+  }
+  emitTargeted(item) { for (const t of item.targets || []) if (t && t.o && t.o.def && t.o.zone === 'battlefield') this.emit({ type: 'targeted', card: t.o, item }); }
+  async flipCoin(pid) {
+    const win = Math.random() < 0.5;
+    await this.msg(`${this.P(pid).name} flips a coin... ${win ? 'and wins!' : 'and loses.'}`);
+    return win;
+  }
   async regenerate(c) {
     if (c.regen > 0) c.regen--;
     c.tapped = true; c.damage = 0; c.dt = false;
@@ -672,6 +708,11 @@ class Game {
   async damage(source, target, n, opts = {}) {
     if (n <= 0 || !target) return 0;
     if (opts.combat && this.fogTurn === this.turn) return 0;
+    if (source.def && (this.isType(source, 'Instant') || this.isType(source, 'Sorcery'))) { const k = this.battlefield.filter(u => u.im.spellDamageMinus1 && !this.blanked(u)).length; if (k) { n -= k; if (n <= 0) { this.log(`Benevolent Unicorn prevents the damage from ${source.name}.`); return 0; } } }
+    if (source.flags && source.flags.turn_shadowbane !== undefined) {
+      const pid = source.flags.turn_shadowbane, hit = target.life !== undefined ? target.id === pid : target.controller === pid;
+      if (hit) { delete source.flags.turn_shadowbane; await this.msg(`Shadowbane prevents ${n} damage from ${source.name}.`); if (this.isColor(source, 'B')) await this.gainLife(pid, n); return 0; }
+    }
     if (source.flags && source.flags.turn_preventNext) { delete source.flags.turn_preventNext; await this.msg(`Damage from ${source.name} is prevented.`); return 0; }
     if (opts.combat && source.flags && (source.flags.turn_noCombatDealt || (source.im && source.im.noCombatDealt && !this.blanked(source)))) return 0;
     if (target.life !== undefined) {
@@ -786,7 +827,7 @@ class Game {
       list.sort((a, b) => order.indexOf(a.controller) - order.indexOf(b.controller));
       for (const t of list) {
         const item = { kind: 'ability', id: this.nextId++, source: t.source, controller: t.controller, name: t.source.name, text: t.text, slots: t.targets || [], resolve: t.resolve, data: t.data || {}, aiName: t.aiName };
-        if (item.slots.length) { const tg = await this.chooseTargets(item.slots, t.controller, item); if (!tg) continue; item.targets = tg; }
+        if (item.slots.length) { const tg = await this.chooseTargets(item.slots, t.controller, item); if (!tg) continue; item.targets = tg; this.emitTargeted(item); }
         if (t.immediate) { await t.resolve(this, item, t.source); continue; }
         this.stack.push(item);
         if (!t.quiet) await this.msg(`${t.source.name}: ${t.text}`);
@@ -857,6 +898,7 @@ class Game {
   castVariants(pid, card, from) {
     const im = card.im, out = [];
     if (this.isLand(card)) return out;
+    if (im.castIf && !im.castIf(this, pid, card)) return out;
     const sorcerySpeed = !(this.isType(card, 'Instant') || im.flash) && !this.controls(pid, s => s.im.flashAll && !this.blanked(s));
     if (sorcerySpeed && !this.canSorcery(pid)) return out;
     const base = { from };
@@ -996,10 +1038,11 @@ class Game {
     const p = this.P(pid);
     v = { ...v };
     if (v.suspend) return this.suspendCard(pid, card);
+    card.flags.castAsSorcery = this.canSorcery(pid);
     if (card.def.cost && card.def.cost.X && !v.free) {
       const base = this.spellCost(pid, card, { ...v, x: 0 });
       let max = 0;
-      while (this.planPayment(pid, this.addCost(base, { g: max + 1 }))) max++;
+      while (this.planPayment(pid, this.addCost(base, { [card.im.xColor || 'g']: max + 1 }))) max++;
       v.x = await this.ask(pid, { type: 'number', prompt: 'Choose X', min: 0, max, card });
       v.x = Math.max(0, Math.min(max, v.x | 0));
     }
@@ -1007,7 +1050,7 @@ class Game {
     const item = { kind: 'spell', id: this.nextId++, card, controller: pid, name: card.name, slots, v, x: v.x || 0, kicked: !!v.kicked, buyback: !!v.buyback, fromHand: v.from === 'hand', inMain: this.active === pid && (this.step === 'main1' || this.step === 'main2') };
     const targets = await this.chooseTargets(slots, pid, item);
     if (!targets) return false;
-    item.targets = targets;
+    item.targets = targets; this.emitTargeted(item);
     // additional / alternative costs
     if (v.alt === 'sac') {
       const cs = this.creatures(pid);
@@ -1033,6 +1076,7 @@ class Game {
         await this.discardCard(pid, pick);
       }
     }
+    if (this.addlOf(card, v) && this.addlOf(card, v).payLife && !v.suspend && !v.morph) { await this.loseLife(pid, this.addlOf(card, v).payLife); await this.msg(`${p.name} pays ${this.addlOf(card, v).payLife} life.`); }
     if (v.gyCast && card.im.gyCast) { let left = card.im.gyCast.removeCounters; for (const x of this.creatures(pid).sort((a, b) => b.counters - a.counters)) { const t = Math.min(left, x.counters); x.counters -= t; left -= t; if (!left) break; } }
     if (v.muldrotha) { const t = ['Creature', 'Artifact', 'Enchantment', 'Planeswalker'].find(t2 => card.def.types.includes(t2) && !p.muldrotha[t2]); if (t) p.muldrotha[t] = true; }
     if (this.addlOf(card, v) && this.addlOf(card, v).tapWhite && !v.morph) {
@@ -1119,7 +1163,7 @@ class Game {
       return true;
     }
     const item = { kind: 'ability', id: this.nextId++, source: c, controller: pid, name: c.name, text: ab.label, slots: ab.targets || [], resolve: ab.effect, data: {}, aiName: ab.aiName };
-    if (ab.targets) { const t = await this.chooseTargets(ab.targets, pid, item); if (!t) return false; item.targets = t; }
+    if (ab.targets) { const t = await this.chooseTargets(ab.targets, pid, item); if (!t) return false; item.targets = t; this.emitTargeted(item); }
     const k = ab.costs || {};
     if (ab.cost) { const plan = this.planPayment(pid, ab.cost, { exclude: ab.tap ? c.id : null }); if (!plan) return false; await this.payPlan(plan); }
     if (ab.tap) c.tapped = true;
@@ -1318,6 +1362,7 @@ class Game {
     this.spellsThisTurn = 0;
     if (this.anim.turn) await this.anim.turn(ap);
     await this.setStep('untap');
+    await this.phasingStep(ap);
     const skipUntap = P.skipUntap > 0; if (skipUntap) { P.skipUntap--; await this.msg(`${P.name} skips the untap step.`); }
     for (const c of (skipUntap ? [] : this.perms(ap))) {
       c.sick = false;
@@ -1334,6 +1379,8 @@ class Game {
     await this.msg(`-- Turn ${this.turn}: ${P.name} --`);
     await this.setStep('upkeep');
     this.emit({ type: 'step', step: 'upkeep', active: ap });
+    { const due = this.delayed.filter(d => d.when === 'upkeep' && d.turn < this.turn); this.delayed = this.delayed.filter(d => !due.includes(d));
+      for (const d of due) this.pending.push({ source: d.source, controller: d.controller, text: d.text, resolve: d.fn }); }
     for (const c of this.perms(ap)) {
       if (c.im.echo && c.flags.echoDue && !c.faceDown) this.pending.push({ source: c, controller: ap, text: `Echo ${costText(c.im.echo)}: pay or sacrifice it.`, resolve: async (G) => {
         if (c.zone !== 'battlefield') return; c.flags.echoDue = false;
@@ -1374,7 +1421,9 @@ class Game {
       delete c.flags.exileIfDies; delete c.flags.noRegenTurn; if (!(c.flags.animated && c.flags.animated.permanent)) delete c.flags.animated;
       for (const k in c.flags) if (k.startsWith('turn_')) delete c.flags[k];
     }
+    for (const c of this.phased) { c.mods = []; for (const k in c.flags) if (k.startsWith('turn_')) delete c.flags[k]; }
     for (const c of this.battlefield.filter(x => x.flags.cleanupExile)) await this.move(c, 'exile');
+    for (const c of this.battlefield.filter(x => x.flags.cleanupSac)) { await this.sacrifice(c); await this.msg(`${c.name} is sacrificed.`); }
     for (const p of this.players) { p.prevent = 0; p.runes = {}; }
     this.watchers = this.watchers.filter(w => !w.untilEOT);
     this.endTurn = false;
