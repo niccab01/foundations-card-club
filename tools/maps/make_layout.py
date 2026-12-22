@@ -19,34 +19,35 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 1280, 800
+SHIFT = (90, 20)   # moves the whole island, to centre it on the canvas
 SEA, SHALLOW, BEACH = (52, 100, 182), (86, 144, 206), (228, 212, 160)
 SNOW = ((232, 238, 244), (205, 215, 230))
 
 # name: (reference bounding boxes of the landmasses to take (x0, y0, x1, y1), scale, canvas spot of the piece's
 #        top-left corner, biome seeds in reference pixels (x, y, colour, texture colour))
 PIECES = {
-    'aerona': ([(107, 107, 224, 248)], 2.0, (120, 110), [
+    'aerona': ([(107, 107, 224, 248)], 2.0, (170, 110), [
         (130, 118) + SNOW,                                  # Icehaven
         (125, 165, (150, 190, 110), (118, 160, 88)),        # Benalia: plains
         (175, 150, (80, 136, 76), (58, 108, 60)),           # Llanowar: forest
         (160, 220, (120, 150, 104), (94, 122, 82)),         # Keld side: moors
     ]),
-    'tolaria': ([(31, 158, 63, 175), (52, 179, 90, 211)], 2.4, (20, 300), [
+    'tolaria': ([(31, 158, 63, 175), (52, 179, 90, 211)], 2.4, (80, 300), [
         (45, 167, (96, 156, 86), (70, 124, 66)),
         (70, 195, (96, 156, 86), (70, 124, 66)),
     ]),
-    'jamuraa': ([(285, 215, 555, 372), (244, 180, 333, 274)], 2.0, (350, 360), [
+    'jamuraa': ([(285, 215, 555, 372), (244, 180, 333, 274)], 1.3, (370, 450), [
         (300, 240, (210, 196, 110), (176, 160, 80)),        # Zhalfir and Suq'Ata: savanna
         (330, 300, (214, 190, 132), (190, 160, 104)),       # western desert
         (455, 245, (92, 150, 80), (66, 122, 60)),           # central jungle
         (480, 330, (150, 176, 96), (120, 146, 72)),         # southern grassland
     ]),
-    'otaria': ([(604, 176, 674, 314)], 2.0, (1010, 300), [
+    'otaria': ([(604, 176, 674, 314)], 2.0, (870, 290), [
         (635, 205, (80, 128, 80), (56, 100, 62)),           # Krosa: forest
         (640, 245, (150, 150, 110), (124, 124, 88)),        # Pardic Mountains
         (650, 290, (214, 190, 132), (190, 160, 104)),       # Cabal City side: desert
     ]),
-    'terisiare': ([(662, 145, 694, 179), (690, 171, 791, 241), (672, 212, 694, 238)], 2.0, (790, 80), [
+    'terisiare': ([(662, 145, 694, 179), (690, 171, 791, 241), (672, 212, 694, 238)], 2.0, (740, 80), [
         (680, 160) + SNOW,
         (740, 200, (196, 214, 206), (160, 184, 176)),       # tundra
         (760, 225, (92, 140, 90), (66, 112, 70)),           # Yavimaya edge
@@ -54,21 +55,21 @@ PIECES = {
 }
 # invented pieces: name: (centre, radii, colour, texture colour)
 BLOBS = {
-    'rath': ((560, 200), (105, 75), (78, 58, 96), (52, 38, 70)),
-    'mercadia': ((960, 690), (95, 65), (176, 166, 160), (140, 130, 128)),
+    'rath': ((570, 190), (105, 75), (78, 58, 96), (52, 38, 70)),
+    'mercadia': ((610, 380), (95, 65), (176, 166, 160), (140, 130, 128)),
 }
 # isthmuses joining the pieces: (piece, piece, width in px), drawn between the closest points of the two coasts
-BRIDGES = [
-    ('aerona', 'jamuraa', 80), ('tolaria', 'aerona', 50), ('aerona', 'rath', 70), ('rath', 'jamuraa', 80),
-    ('rath', 'terisiare', 70), ('terisiare', 'otaria', 70), ('jamuraa', 'otaria', 80), ('jamuraa', 'mercadia', 70),
+BRIDGES = [   # Otaria only hangs from Terisiare, so it stays a peninsula
+    ('tolaria', 'aerona', 50), ('aerona', 'rath', 70), ('aerona', 'jamuraa', 80), ('rath', 'mercadia', 80),
+    ('mercadia', 'jamuraa', 80), ('rath', 'terisiare', 70), ('terisiare', 'otaria', 80), ('aerona', 'mercadia', 60),
 ]
 # towers: (label, piece, x, y) with x, y in that piece's reference pixels (canvas pixels for the blobs)
 TOWERS = [
     ('ICE AGE (TERISIARE)', 'terisiare', 735, 200),
     ('URZA (TOLARIA)', 'tolaria', 60, 190),
     ('INVASION (BENALIA)', 'aerona', 128, 168),
-    ('TEMPEST (RATH)', 'rath', 560, 200),
-    ('MASQUES (MERCADIA)', 'mercadia', 960, 690),
+    ('TEMPEST (RATH)', 'rath', 570, 190),
+    ('MASQUES (MERCADIA)', 'mercadia', 610, 380),
     ('MIRAGE (ZHALFIR)', 'jamuraa', 300, 235),
     ('ONSLAUGHT (KROSA)', 'otaria', 634, 205),
     ('ODYSSEY (OTARIA)', 'otaria', 648, 282),
@@ -77,8 +78,13 @@ DOCK = ('WEATHERLIGHT DOCK', 'aerona', 190, 245)   # snapped to the nearest coas
 
 def place(piece, x, y):
     boxes, s, (ox, oy), _ = PIECES[piece]
+    ox, oy = ox + SHIFT[0], oy + SHIFT[1]
     x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
     return ox + (x - x0) * s, oy + (y - y0) * s
+
+def biggest(mask):
+    lab, n = ndimage.label(mask)
+    return lab == 1 + int(np.argmax(ndimage.sum(mask, lab, range(1, n + 1)))) if n > 1 else mask
 
 def noise(scale, seed):
     r = np.random.default_rng(seed)
@@ -94,6 +100,7 @@ def main():
     owner = np.full((H, W), -1, int)                        # which piece each land pixel came from
     names = list(PIECES) + list(BLOBS)
     for pi, (name, (boxes, s, (ox, oy), _)) in enumerate(PIECES.items()):
+        ox, oy = ox + SHIFT[0], oy + SHIFT[1]
         x0 = min(b[0] for b in boxes); y0 = min(b[1] for b in boxes)
         x1 = max(b[2] for b in boxes); y1 = max(b[3] for b in boxes)
         keep = set()
@@ -105,20 +112,21 @@ def main():
         m = np.isin(lab[y0:y1, x0:x1], list(keep))
         big = Image.fromarray((m * 255).astype('uint8')).resize((round((x1 - x0) * s), round((y1 - y0) * s)), Image.LANCZOS)
         big = np.asarray(big.filter(ImageFilter.GaussianBlur(1.2))) > 128
-        disk = np.hypot(*np.mgrid[-12:13, -12:13]) <= 12
-        big = ndimage.binary_closing(np.pad(big, 13), structure=disk)[13:-13, 13:-13]   # fuse the piece's own islets
+        disk = np.hypot(*np.mgrid[-18:19, -18:19]) <= 18
+        big = ndimage.binary_closing(np.pad(big, 19), structure=disk)[19:-19, 19:-19]   # fuse the piece's own islets
         h, w = big.shape
         sub = owner[oy:oy + h, ox:ox + w]
         sub[big[:sub.shape[0], :sub.shape[1]]] = pi
     yy, xx = np.mgrid[0:H, 0:W]
     for bi, ((cx, cy), (rx, ry), *_c) in enumerate(BLOBS.values()):
+        cx, cy = cx + SHIFT[0], cy + SHIFT[1]
         wob = (noise(10, 40 + bi) - 0.5) * 0.7
         owner[(((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 + wob < 1) & (owner < 0)] = len(PIECES) + bi
     land = owner >= 0
     # isthmuses: thick strokes between the closest coast points of two pieces, with ragged edges
     br = Image.new('L', (W, H), 0); d = ImageDraw.Draw(br)
     for pa, pb, wd in BRIDGES:
-        A, B = owner == names.index(pa), owner == names.index(pb)
+        A, B = biggest(owner == names.index(pa)), biggest(owner == names.index(pb))   # join the main bodies
         dist, (iy, ix) = ndimage.distance_transform_edt(~B, return_indices=True)
         dA = np.where(A, dist, np.inf); k = np.unravel_index(np.argmin(dA), dA.shape)
         (y0, x0), (y1, x1) = k, (iy[k], ix[k])
@@ -143,7 +151,7 @@ def main():
         if name in PIECES:
             seeds = [place(name, x, y) + (c, t) for x, y, c, t in PIECES[name][3]]
         else:
-            (cx, cy), _, c, t = BLOBS[name]; seeds = [(cx, cy, c, t)]
+            (cx, cy), _, c, t = BLOBS[name]; seeds = [(cx + SHIFT[0], cy + SHIFT[1], c, t)]
         m = owner == pi
         dist = np.stack([(xx + wob[0] - sx) ** 2 + (yy + wob[1] - sy) ** 2 for sx, sy, *_ in seeds])
         reg[m] = len(colors) + dist.argmin(0)[m]
@@ -171,7 +179,7 @@ def main():
     cy_, cx_ = np.nonzero(coast)
     spots = {}
     for name, piece, x, y in TOWERS + [DOCK]:
-        cx, cy = place(piece, x, y) if piece in PIECES else (x, y)
+        cx, cy = place(piece, x, y) if piece in PIECES else (x + SHIFT[0], y + SHIFT[1])
         if name == DOCK[0]:
             k = np.argmin((cx_ - cx) ** 2 + (cy_ - cy) ** 2); cx, cy = float(cx_[k]), float(cy_[k])
             dk.rectangle([cx - 10, cy - 10, cx + 10, cy + 10], fill=(240, 200, 60), outline=(255, 255, 255), width=3)
