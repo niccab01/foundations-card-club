@@ -104,6 +104,7 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 - The Foundations citadel becomes the **Core Set Citadel**, where every core set since Alpha converges.
 - Foundations is the entry-level tutorial: beating the five Foundations precons opens the other wizard towers.
 - Each tower beaten opens another spire of the citadel, with more core sets.
+- The most broken core sets, Alpha, Beta and Unlimited, unlock last.
 
 **Block-restricted towers (2026-12-21)**
 - Inside each tower, the player can only use cards from that tower's block.
