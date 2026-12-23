@@ -698,6 +698,21 @@ function lotusSprite() {
   return (lotusSprite.c = c);
 }
 
+// coin tails: the five colors of mana on the corners of a pentagon (W at the top, then U, B, R, G clockwise)
+function pentagonSprite() {
+  if (pentagonSprite.c) return pentagonSprite.c;
+  const S = 34, c = mkCanvas(S, S), g = c.getContext('2d'), cx = 17, cy = 17.5, r = 11;
+  const pts = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
+  const line = (a, b, col) => { // 1px pixel line (Bresenham), no anti-aliasing
+    let [x0, y0] = a.map(Math.round), [x1, y1] = b.map(Math.round); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    g.fillStyle = col; for (;;) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  };
+  for (let i = 0; i < 5; i++) line(pts[i], pts[(i + 2) % 5], '#a080d0');                  // faint star inside (enemy pairs)
+  for (let i = 0; i < 5; i++) line(pts[i], pts[(i + 1) % 5], '#f0e8ff');                  // the pentagon (allied pairs)
+  ['W', 'U', 'B', 'R', 'G'].forEach((col, i) => drawManaSym(g, col, Math.round(pts[i][0]) - 3, Math.round(pts[i][1]) - 4));
+  return (pentagonSprite.c = c);
+}
+
 class Duel {
   constructor(npc) {
     this.npc = npc; this.views = []; this.msgs = []; this.pendingSay = null; this.req = null; this.result = null;
@@ -1220,7 +1235,7 @@ class Duel {
     return this.lastCard || null;
   }
   // opening coin flip: you call HEADS; the coin is tossed, spins (slowing down) and lands on the winner's face.
-  // Heads (gold) shows a Black Lotus, tails (purple) shows the opponent's portrait.
+  // Heads (gold) shows a Black Lotus, tails (purple) the five colors of mana on a pentagon.
   drawCoin(a) {
     const T = 84, t = Math.min(a.t, T), cx = BF.cx, cy0 = BF.mid - 4, R = 22;
     const up = t < T ? Math.sin(t / T * Math.PI) * 52 : 0, cy = Math.round(cy0 - up);
@@ -1232,7 +1247,7 @@ class Duel {
     pxEll(ctx, cx, cy, w + 1, R + 1, INK); pxEll(ctx, cx, cy, w, R, rim); if (w > 2) pxEll(ctx, cx, cy, w - 2, R - 2, face);
     if (w >= R - 4) { // face-on enough to show the portrait
       ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, w - 4, R - 4, 0, 0, Math.PI * 2); ctx.clip();
-      if (mine) ctx.drawImage(lotusSprite(), cx - 17, cy - 18); else drawPortraitIcon(ctx, this.npc.name, 'normal', cx - 17, cy - 17);
+      ctx.drawImage(mine ? lotusSprite() : pentagonSprite(), cx - 17, cy - 18);
       ctx.restore();
       ctx.strokeStyle = hi; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, w - 3.5, R - 3.5, 0, 0, Math.PI * 2); ctx.stroke();
     } else if (w > 3) { ctx.fillStyle = hi; ctx.fillRect(cx - Math.floor(w / 3), cy - R + 4, 2, 2 * R - 8); }

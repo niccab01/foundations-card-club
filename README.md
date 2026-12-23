@@ -57,7 +57,7 @@ L/R page through long lists; in a duel's main menu L opens FIELD and R opens the
 **Economy:** a win pays 2 boosters of the duelist's set. A loss pays 2 club tokens and a draw 3; any vending machine
 trades 5 tokens for a booster of its set (`PACK_TOKENS`, `LOSS_TOKENS`, `DRAW_TOKENS` in src/ui.js).
 **New game:** press START on the title for CONTINUE / NEW GAME / OPTIONS. NEW GAME erases the save (options kept).
-**Coin flip:** each duel opens with a coin toss (you call heads: a Black Lotus; tails shows the opponent); the winner chooses PLAY FIRST or DRAW FIRST (the AI always plays),
+**Coin flip:** each duel opens with a coin toss (you call heads: a Black Lotus; tails: the five colors of mana on a pentagon); the winner chooses PLAY FIRST or DRAW FIRST (the AI always plays),
 before opening hands and mulligans.
 **Test button:** the red button right of the skyship dock door in the Foundations Spire opens the dock without beating
 the five duelists (press it again to turn test mode off).
