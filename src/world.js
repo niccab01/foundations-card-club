@@ -403,7 +403,7 @@ HEADS2.CAPTAIN = { // tricorne hat with gold trim
   side: ['................', '.kkk.....kkk....', 'kaaakkkkkaaak...', 'kaaaaaayaaaak...', 'kyyyyyyyyyyyykk.', '.khhhhhhhhshhsk.', ...FACE_SIDE],
 };
 CHAR.CAPTAIN = { body: 'cape', h: '#3a2818', s: '#c08860', c: '#284878', p: '#302838', a: '#283050', y: '#e8c050', o: '#201818' };
-const dockUnlocked = () => NPCS.every(n => SAVE.beaten[n.deck]);
+const dockUnlocked = () => SAVE.testDock || NPCS.every(n => SAVE.beaten[n.deck]);
 const CITADEL_DOCK = {
   id: 'citadel_dock', name: 'SKYSHIP DOCK', music: 'map',
   map: ['####################', '####################', '####################', '####################', '#########gg#########', '||................||', '||................||', '||................||', '||..XX........XX..||', '||................||', '||................||', '|||||||||EE|||||||||'],
@@ -416,10 +416,14 @@ const CITADEL_DOCK = {
 };
 ROOMS.citadel_dock = CITADEL_DOCK;
 // the Foundations Spire gets a door in its back wall that leads up to the dock
-ROOM1.map[0] = '############DD######';
+ROOM1.map[0] = '############DDK#####';
 ROOM1.doors.push({ cell: [12, 0], to: 'citadel_dock', px: 9, py: 10, dir: 'up' }, { cell: [13, 0], to: 'citadel_dock', px: 10, py: 10, dir: 'up' });
 for (const d of ROOM1.doors) if (d.to === 'citadel_dock') { d.locked = () => !dockUnlocked(); d.lockedMsg = () => ['The door to the SKYSHIP DOCK is locked.', `Beat all five Foundations duelists in this room to open it. (${NPCS.filter(n => SAVE.beaten[n.deck]).length}/5 so far)`]; }
-{ const draw1 = ROOM1.drawBg; ROOM1.drawBg = () => { const c = draw1(), x = c.getContext('2d'); doubleDoor(x, 192); return c; }; }
+{ const draw1 = ROOM1.drawBg; ROOM1.drawBg = () => { const c = draw1(), x = c.getContext('2d'); doubleDoor(x, 192); testButton(x, 229, 3); return c; }; }
+// TEST button beside the dock door: opens the skyship dock without beating the five Foundations duelists
+function testButton(x, bx, by) { R(x, INK, bx, by, 10, 10); R(x, '#a8a8b0', bx + 1, by + 1, 8, 8); R(x, '#d8d8e0', bx + 1, by + 1, 8, 1); pxEll(x, bx + 5, by + 5, 2.5, 2.5, '#c82820'); R(x, '#f87060', bx + 4, by + 3, 2, 1); }
+ROOM1.interact = Object.assign(ROOM1.interact || {}, { K: () => new MiniMenu('TEST BUTTON', ['A red button on a metal plate. The label says:', '"TEST: OPEN THE SKYSHIP DOCK".', `The dock is ${dockUnlocked() ? 'OPEN' : 'LOCKED'}${SAVE.testDock ? ' (by this button)' : ''}.`],
+  SAVE.testDock ? ['TURN TEST MODE OFF', 'LEAVE IT'] : ['PRESS IT', 'LEAVE IT'], (i, m) => { m.done = true; if (i === 0) { SAVE.testDock = !SAVE.testDock; SAVE.save(); Sound.sfx(SAVE.testDock ? 'coin' : 'select'); Room.dialog = new Dialog([SAVE.testDock ? 'Click! The dock door unlocks. (Test mode: the door stays open.)' : 'Click. Test mode is off: the dock opens normally again.']); } }, { w: 220 }) });
 function drawCitadelDockBg() {
   const c = mkCanvas(320, 192), x = c.getContext('2d');
   // sky with clouds

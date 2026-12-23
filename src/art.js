@@ -598,6 +598,12 @@ function drawPortraitIcon(g, id, mood, x, y) {
   if (ic) { const [wx, wy] = PortraitPNG.window(id, mood); g.drawImage(ic, wx, wy, 34, 34, x, y, 34, 34); }
   else g.drawImage(portrait(id, mood), 7, 3, 34, 34, x, y, 34, 34);
 }
+// bigger duel avatar: an s x s crop of the 64px portrait icon, centred on the same face window as the 34px icon
+function drawPortraitBig(g, id, mood, x, y, s = 48) {
+  const ic = PortraitPNG.get(id, mood, 64);
+  if (ic) { const [wx, wy] = PortraitPNG.window(id, mood), sx = Math.max(0, Math.min(64 - s, wx + 17 - (s >> 1))), sy = Math.max(0, Math.min(64 - s, wy + 17 - (s >> 1))); g.drawImage(ic, sx, sy, s, s, x, y, s, s); }
+  else { const p = portrait(id, mood); g.drawImage(p, 0, 0, p.width, p.height, x, y, s, s); }
+}
 function drawPortrait(g, id, mood, x, y, scale = 1) {
   const png = scale === 2 && PortraitPNG.get(id, mood, 96);
   if (png) {
@@ -639,10 +645,13 @@ function boardPattern(g, which) {
 }
 
 // ---------- wide duel screen: battlefield geometry, mana wallpaper, phase icons, half-size art ----------
-const TW = 42, TH = 32; // permanent tile size on the wide battlefield
-// duel layout (480x300 screen): battlefield to the right of the side panel and phase column, message panel below
-const BF = { x: 94, w: 386, cx: 287, mid: 111, h: 224, 1: { land: 3, oth: 31, cre: 69 }, 0: { cre: 120, oth: 158, land: 196 } };
-const LTW = 20, LTH = 24, LSLOT = 24; // land tiles: one per land, tapped ones turned sideways
+const TW = 52, TH = 40, TAPW = 30; // permanent tile size on the wide battlefield (tapped: TAPW wide, TH tall)
+// duel layout (480x300 screen): side panel | phase column | battlefield | game log; message panel below.
+// Each side has two rows: creatures (nearest the middle) and a support row with lands from the left and the other
+// permanents (artifacts, enchantments, planeswalkers) from the right.
+const BF = { x: 94, w: 296, cx: 242, mid: 111, h: 224, 1: { land: 2, cre: 52 }, 0: { cre: 130, land: 180 } };
+const LOG = { x: 390, w: 90 };
+const LTW = 28, LTH = 38, LSLOT = 30; // land tiles: one per land, tapped ones turned sideways
 function wrapMini(s, w) { // word-wrap for the 3x5 mini font
   const out = []; let line = '';
   for (const word of String(s).split(/\s+/)) {

@@ -54,6 +54,16 @@ L/R page through long lists; in a duel's main menu L opens FIELD and R opens the
 
 **Keys in the exe:** F11 or Alt+Enter = fullscreen (remembered), F5 = reload, F12 = developer tools.
 
+**Economy:** a win pays 2 boosters of the duelist's set. A loss pays 2 club tokens and a draw 3; any vending machine
+trades 5 tokens for a booster of its set (`PACK_TOKENS`, `LOSS_TOKENS`, `DRAW_TOKENS` in src/ui.js).
+**New game:** press START on the title for CONTINUE / NEW GAME / OPTIONS. NEW GAME erases the save (options kept).
+**Test button:** the red button right of the skyship dock door in the Foundations Spire opens the dock without beating
+the five duelists (press it again to turn test mode off).
+**Duel layout:** 48px portraits, a GAME LOG column on the right, bigger tiles (52x40, lands 28x38). Each side has a
+creature row and a support row (lands from the left, artifacts/enchantments from the right). Auras and equipment hang
+behind their host as tabs; a card exiled by Banishing Light-style cards peeks out under it (and the exile view says
+which permanent holds it). The "YOU DREW" window stays until you press A.
+
 **Screen size:** the window opens at the biggest whole multiple of 480x300 that fits the screen. OPTIONS > SCREEN SCALE:
 SHARP (default) keeps every game pixel the same size, counted in real screen pixels so Windows display scaling (125%, 150%)
 doesn't shrink the game; FILL stretches to the whole window, with slightly uneven pixels.
@@ -98,6 +108,8 @@ python test/mirage_tower.py   # Mirage tower rooms, duelists, boosters (after bu
 node test/unit_vis.js      # Visions/Weatherlight card unit tests
 node test/sim_new.js legionofglory,savagestompdown,unnaturalforces,wildeyedfrenzy,airforces,deadandalive,fieryfury,gatecrasher
 python test/mirage_upper.py   # Mirage tower 2F/3F stairs, rooms, duelists, boosters
+python test/duel_layout.py    # duel layout screenshot: tabs, held cards, log, exile view
+python test/economy.py        # tokens, vending purchase, new game, dock test button
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/
 ```

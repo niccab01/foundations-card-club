@@ -41,10 +41,12 @@ class VendingMenu {
     const items = [], acts = [];
     if (have) { items.push(`OPEN A PACK (${have} LEFT)`); acts.push(() => this.open(1, true)); }
     if (have > 1) { items.push(`OPEN ALL ${have}`); acts.push(() => this.open(have, true)); }
+    const tk = SAVE.tokens || 0;
+    if (tk >= PACK_TOKENS) { items.push(`BUY A PACK (${PACK_TOKENS} OF YOUR ${tk} TOKENS)`); acts.push(() => { SAVE.tokens -= PACK_TOKENS; SAVE.save(); Sound.sfx('coin'); this.sub = new PackOpening(this.set, 1); }); }
     items.push('FREE PACK  (TEST MODE)'); acts.push(() => this.open(1, false));
     items.push('5 FREE PACKS (TEST MODE)'); acts.push(() => this.open(5, false));
     items.push('CLOSE'); acts.push(() => { this.done = true; });
-    this.menu = new MiniMenu(`${info.name} BOOSTERS`, [`Packs: ${have}    Cards owned: ${collectionSize()}`, `Set: ${setOwnedCount(this.set)}/${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n))).size} different (${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n) && cardIsReady(n))).size} in packs)`], items, (i) => acts[i](), { w: 184 });
+    this.menu = new MiniMenu(`${info.name} BOOSTERS`, [`Packs: ${have}    Tokens: ${tk} (${PACK_TOKENS} = 1 pack)    Cards owned: ${collectionSize()}`, `Set: ${setOwnedCount(this.set)}/${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n))).size} different (${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n) && cardIsReady(n))).size} in packs)`], items, (i) => acts[i](), { w: 184 });
   }
   open(n, fromSaved) {
     if (fromSaved) { SAVE.packs[this.set] -= n; SAVE.save(); }
@@ -65,6 +67,9 @@ const PACK_STYLE = {
   tsp: { body: ['#6848b8', '#9878e0', '#302060'], trim: '#e8c860', label: 'TIME SPIRAL', key: [] },
   plc: { body: ['#2a8078', '#48b0a0', '#7a2858'], trim: '#f0a8d8', label: 'PLANAR CHAOS', key: ['Teneb, the Harvester', 'Aeon Chronicler', 'Dust Elemental', 'Jodah\'s Avenger', 'Phantasmagorian'] },
   usg: { body: ['#3a5a9a', '#5a7ac0', '#1c2c50'], trim: '#d0a848', label: "URZA'S SAGA", key: ['Opal Titan', 'Argothian Wurm', 'Pestilence', 'Abyssal Horror', 'Somnophore'] },
+  mir: { body: ['#c87828', '#e8a040', '#6a3010'], trim: '#f8e070', label: 'MIRAGE', key: ['Mist Dragon', 'Shauku, Endbringer', 'Femeref Enchantress', 'Telim\'Tor', 'Lion\'s Eye Diamond'] },
+  vis: { body: ['#6a3888', '#9058b0', '#301840'], trim: '#e8c040', label: 'VISIONS', key: ['Man-o\'-War', 'Nekrataal', 'Natural Order', 'Fireblast', 'Viashivan Dragon'] },
+  wth: { body: ['#2a5a88', '#4a80b0', '#142c48'], trim: '#c8a040', label: 'WEATHERLIGHT', key: ['Maraxus of Keld', 'Alabaster Dragon', 'Morinfen', 'Aboroth', 'Crypt Rats'] },
 };
 function drawPack(x0, y0, set, keyCard, tear = 0) {
   const st = PACK_STYLE[set], w = 64, h = 96;
