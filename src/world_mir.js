@@ -334,14 +334,14 @@ const WTH_STORY = [
 const VISPAL = { wall: ['#7a6890', '#584870', '#9a88b0', '#e8c040'], floor: ['#d8c8b0', '#b8a888', '#ecdcc4'], edge: ['#3a2848', '#e8c040'], carpet: ['#5a2878', '#3a1850', '#e8c040', '#8858b0'], acc: ['#5a2878', '#8858b0', '#3a1850'] };
 const WTHPAL = { wall: ['#6a7888', '#4a5868', '#8a98a8', '#c8a040'], floor: ['#c8b898', '#a89878', '#dccca8'], edge: ['#283038', '#c8a040'], carpet: ['#284868', '#183048', '#c8a040', '#3870a0'], acc: ['#284868', '#3870a0', '#183048'] };
 function stairsDown(x, label, cols) { R(x, INK, 142, 176, 36, 16); for (let s2 = 0; s2 < 3; s2++) { R(x, '#8a7858', 144 + s2, 178 + s2 * 4, 32 - s2 * 2, 3); hline(x, '#b8a888', 144 + s2, 178 + s2 * 4, 32 - s2 * 2); } drawMini(x, label, 152, 168, cols); }
-function drawUpperHallBg(pal, motifs, top) {
+function drawUpperHallBg(pal, motifs, top, upLabel = '3F WTH') {
   const c = mkCanvas(320, 192), x = c.getContext('2d');
   floorFlag(x, 16, pal.floor);
   for (let r = 6; r < 46; r += 5) for (let i = 0; i < r * 6; i++) { const a = i / (r * 6) * Math.PI * 2; x.fillStyle = r % 2 ? pal.carpet[3] : '#e8c040'; x.fillRect(Math.round(160 + Math.cos(a) * r * 1.4), Math.round(112 + Math.sin(a) * r * 0.8), 1, 1); }
   carpet(x, 144, 112, 32, 64, pal.carpet);
   carpet(x, 4, 98, 120, 12, pal.carpet); carpet(x, 196, 98, 120, 12, pal.carpet);
   wallStone(x, pal.wall);
-  if (top === 'stairs') { propStairs(x, 128, 64); carpet(x, 144, 40, 32, 24, pal.carpet); outlineRect(x, 200, 34, 42, 11, pal.carpet[3]); drawMini(x, '3F WTH', 206, 37, INK); }
+  if (top === 'stairs') { propStairs(x, 128, 64); carpet(x, 144, 40, 32, 24, pal.carpet); outlineRect(x, 200, 34, 42, 11, pal.carpet[3]); drawMini(x, upLabel, 206, 37, INK); }
   motifs.forEach(([m, cx, col]) => tapestry(x, cx * 16 + 1, 2, col, m));
   for (const wx of [100, 202]) stainedWindow(x, wx, 1, [pal.carpet[3], '#e8c040', '#58c8d8', '#c84828']);
   hline(x, '#e8c040', 0, 15, 320);
@@ -402,12 +402,12 @@ function upperFloor(o) {
     doors: [{ cell: [0, 6], to: o.id + '_duel', px: 18, py: 6, dir: 'left' }, { cell: [19, 6], to: o.id + '_library', px: 1, py: 6, dir: 'right' },
       { cell: [9, 11], to: o.down, px: 9, py: 3, dir: 'down' }, { cell: [10, 11], to: o.down, px: 10, py: 3, dir: 'down' }]
       .concat(o.top === 'stairs' ? [{ cell: [9, 2], to: o.up, px: 9, py: 10, dir: 'up' }, { cell: [10, 2], to: o.up, px: 10, py: 10, dir: 'up' }] : []),
-    drawBg: () => drawUpperHallBg(o.pal, o.motifs, o.top),
+    drawBg: () => drawUpperHallBg(o.pal, o.motifs, o.top, o.upLabel),
     anim: (g, t) => { drawBrazierFlame(g, 152, 88, t); },
     welcome: () => o.welcome,
     interact: Object.assign({
-      '^': () => ['The staircase up to 3F, WEATHERLIGHT.'],
-      S: () => ['A WINDOW ONTO THE SKY', 'A model of the skyship WEATHERLIGHT hangs in front of a painted night sky.', 'This is the top of the Mirage Tower.'],
+      '^': () => [o.upText || 'The staircase up to 3F, WEATHERLIGHT.'],
+      S: () => o.window || ['A WINDOW ONTO THE SKY', 'A model of the skyship WEATHERLIGHT hangs in front of a painted night sky.', 'This is the top of the Mirage Tower.'],
       o: () => o.brazier,
       g: () => ['A potted palm.'], A: () => ['An amphora.'], V: () => ['An amphora.'],
     }, Object.fromEntries(o.story.map((s2, i) => [String(i + 1), () => bookDialog(s2, 'A tapestry: ')]))),

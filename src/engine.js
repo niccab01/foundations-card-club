@@ -188,6 +188,7 @@ class Game {
   hasKW(c, k) {
     if (k === 'flying' && c.flags && c.flags.turn_noFly) return false;
     if (k === 'first strike' && c.flags && c.flags.turn_noFS) return false;
+    if (k === 'trample' && c.flags && c.flags.turn_noTrample) return false;
     if (this.blanked(c)) { for (const m of c.mods) if (m.kw && m.kw.includes(k)) return true; return this.staticMods(c).kw.has(k); }
     if ((c.im.kw || []).includes(k)) return true;
     if (c.flags.addKW && c.flags.addKW.includes(k)) return true;
@@ -756,6 +757,8 @@ class Game {
   }
   async damage(source, target, n, opts = {}) {
     if (n <= 0 || !target) return 0;
+    // Treacherous Link: damage to the enchanted creature goes to its controller instead
+    if (target.def && target.zone === 'battlefield' && this.battlefield.some(a => a.attachedTo === target && a.im.linkDamage)) target = this.P(target.controller);
     if (opts.combat && this.fogTurn === this.turn) return 0;
     if (source.def && (this.isType(source, 'Instant') || this.isType(source, 'Sorcery'))) { const k = this.battlefield.filter(u => u.im.spellDamageMinus1 && !this.blanked(u)).length; if (k) { n -= k; if (n <= 0) { this.log(`Benevolent Unicorn prevents the damage from ${source.name}.`); return 0; } } }
     if (source.flags && source.flags.turn_shadowbane !== undefined) {
@@ -1435,6 +1438,7 @@ class Game {
     for (const c of (skipUntap ? [] : this.perms(ap))) {
       c.sick = false;
       if (c.im.noUntap || c.flags.noUntap) continue;
+      if (c.flags.noUntapNext) { delete c.flags.noUntapNext; continue; }
       if (this.battlefield.some(a => a.attachedTo === c && a.im.lockUntap)) continue;
       if (c.flags.lockedBy && c.flags.lockedBy.zone === 'battlefield' && c.flags.lockedBy.tapped) continue;
       if (c.flags.heldBy && c.flags.heldBy.zone === 'battlefield') continue;
@@ -1467,7 +1471,7 @@ class Game {
     if (!this.endTurn) {
       await this.setStep('draw');
       this.emit({ type: 'step', step: 'draw', active: ap });
-      if (!first) await this.draw(ap, 1);
+      if (!first) { if (P.skipDraw > 0) { P.skipDraw--; await this.msg(`${P.name} skips the draw.`); } else await this.draw(ap, 1); }
       await this.priority(); if (this.over) return;
     }
     if (!this.endTurn) { await this.setStep('main1'); await this.priority(); if (this.over) return; }
@@ -1488,6 +1492,7 @@ class Game {
       c.damage = 0; c.dmgBy = {}; c.dt = false; c.mods = []; c.regen = 0; c.prevent = 0; c.redirect = [];
       delete c.flags.exileIfDies; delete c.flags.noRegenTurn; if (!(c.flags.animated && c.flags.animated.permanent)) delete c.flags.animated;
       for (const k in c.flags) if (k.startsWith('turn_')) delete c.flags[k];
+      if (c.flags.animated && c.flags.animated.eot) delete c.flags.animated;
     }
     for (const c of this.phased) { c.mods = []; for (const k in c.flags) if (k.startsWith('turn_')) delete c.flags[k]; }
     for (const c of this.battlefield.filter(x => x.flags.cleanupExile)) await this.move(c, 'exile');
@@ -1590,6 +1595,7 @@ class Game {
       const defender = e.target ? (e.target.zone === 'battlefield' ? e.target : null) : this.P(dp);
       if (!e.blocked) { if (dmg > 0 && defender) assigns.push([a, defender, dmg]); continue; }
       const bl = e.blockers.filter(b => b.zone === 'battlefield');
+      if (a.im.asUnblocked && defender && dmg > 0 && await this.ask(a.controller, { type: 'yesno', prompt: `${a.name}: assign its combat damage as though it weren't blocked?`, kind: 'asUnblocked', card: a })) { assigns.push([a, defender, dmg]); continue; }
       // 702.22j: blocked by a creature with banding -> the defending player divides this attacker's damage among its blockers
       if (bl.some(b => this.hasKW(b, 'banding'))) { for (const [t, n] of await this.divideCombatDamage(dp, a, dmg, bl)) if (n > 0) assigns.push([a, t, n]); continue; }
       const dt = this.hasKW(a, 'deathtouch');

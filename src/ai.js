@@ -55,13 +55,13 @@ class AI {
       case 'blockers': return this.blockers(G, pid, req.attackers, req.candidates);
       case 'yesno': return this.yesno(G, pid, req);
       case 'card': return this.card(G, pid, req);
-      case 'color': return req.kind === 'paladin' ? this.oppMainColor(G, pid) : (G.P(pid).deckColor || 'W');
+      case 'color': return (req.kind === 'paladin' || req.kind === 'runes') ? this.oppMainColor(G, pid) : (G.P(pid).deckColor || 'W');
       case 'choice': return this.choice(G, pid, req);
       case 'number': {
         if (req.kind === 'bandDamage') return this.bandDamage(G, pid, req);
         if (req.kind === 'abilityX' && req.card && req.card.name === 'Crypt Rats') return this.cryptX(G, pid, req.card, req.max);
         if (req.kind === 'remedyN') return req.max;
-        if (req.kind === 'divide' && req.target) { const need = G.isCreature(req.target) ? Math.max(1, G.toughness(req.target) - req.target.damage) : (req.target.ctr.loyalty || 1); return Math.max(req.min, Math.min(req.max, need)); }
+        if (req.kind === 'divide' && req.target) { const t = req.target; const need = t.life !== undefined ? req.max : G.isCreature(t) ? Math.max(1, G.toughness(t) - t.damage) : ((t.ctr && t.ctr.loyalty) || 1); return Math.max(req.min, Math.min(req.max, need)); }
         if (req.card && req.card.name === 'Molder') { const ts = G.perms(G.opp(pid)).filter(x => (G.isType(x, 'Artifact') || G.isType(x, 'Enchantment')) && G.cmc(x) <= req.max); const t = bestBy(ts, x => value(G, x)); return t ? G.cmc(t) : 0; }
         return req.max;
       }
@@ -246,8 +246,8 @@ class AI {
         }
         case 'auraGood': {
           if (!main || !G.creatures(pid).length) return 0;
-          const n = G.lands(pid).filter(l => G.hasSub(l, 'Forest')).length;
-          return n >= 2 ? 25 + n : 0;
+          if (ai.forests) { const n = G.lands(pid).filter(l => G.hasSub(l, 'Forest')).length; return n >= 2 ? 25 + n : 0; } // auras that care about Forests
+          return step === 'main1' ? 30 : 26; // before combat when it helps the attack
         }
         case 'pump': {
           if (!G.combat || step !== 'blockers') return 0;
@@ -313,6 +313,7 @@ class AI {
         case 'counter': return 0;
         case 'avoidfate': return 0;
         case 'artifact': return main && step === 'main2' ? (ai.score || 20) : 0;
+        case 'enchantment': return main && step === 'main2' ? (ai.score || 20) : 0;
         case 'groundrift': {
           if (!(main && step === 'main1')) return 0;
           const myPow = G.creatures(pid).filter(x => G.canAttack(x)).reduce((s2, x) => s2 + G.power(x), 0);
@@ -862,6 +863,8 @@ AI.prototype.yesnoVIS = function (G, pid, req) {
     case 'bullElephant': return G.lands(pid).length >= 5;
     case 'sentinel': return true;
     case 'etherBottom': return true;
+    case 'asUnblocked': return true; // Lone Wolf: hit the player rather than trade with the blocker
+    case 'gamekeeper': return true;
   }
   return undefined;
 };
@@ -947,6 +950,49 @@ AI.prototype.cardVIS = function (G, pid, req) {
     if (n === 'Hearth Charm') { if (m === 0) { const t = bestBy(G.creatures(opp).filter(x => G.isType(x, 'Artifact')), x => value(G, x)); return t && k.main ? 30 : 0; } if (m === 1) return k.myTurn && G.combat && k.step === 'blockers' && G.combat.attackers.filter(e => !e.blockers.length).length >= 2 ? 20 : 0; return 0; }
     if (n === 'Vision Charm') return 0;
     return 0;
+  };
+}
+
+// ---- Urza's Legacy / Urza's Destiny ----
+{
+  const prevAbility = AI.prototype.abilityMIR;
+  AI.prototype.abilityMIR = function (G, pid, a, k) {
+    const r0 = prevAbility.call(this, G, pid, a, k); if (r0 !== undefined) return r0;
+    const ab = a.ab, c = a.card, opp = k.opp;
+    const combatStep = G.combat && k.step === 'blockers';
+    switch (ab.ai) {
+      case 'sacdraw': return k.oppEnd && k.spare >= 2 && !G.isCreature(c) ? 6 : (c.damage >= G.toughness(c) - 0 && combatStep ? 20 : 0);
+      case 'shrinksac': { const n = ab.n; const t = bestBy(G.creatures(opp).filter(x => G.toughness(x) - x.damage <= n), x => value(G, x)); return t && value(G, t) > value(G, c) + 1 && (k.main || k.oppEnd || combatStep) ? 25 + value(G, t) : 0; }
+      case 'manland': return k.myTurn && k.step === 'main1' && k.spare >= 4 && G.creatures(opp).filter(x => !x.tapped).length === 0 ? 12 : 0;
+      case 'runes': { if (!G.stack.length || G.stack[G.stack.length - 1].controller === pid) return 0; const top = G.stack[G.stack.length - 1]; return (top.targets || []).some(t => t && t.o && t.o.def && t.o.controller === pid && G.isCreature(t.o)) ? 40 : 0; }
+      case 'sacping': { const t = bestBy(G.creatures(opp).filter(x => G.toughness(x) - x.damage <= 1), x => value(G, x)); return t && value(G, t) >= 3 && (k.main || k.oppEnd) ? 20 : 0; }
+      case 'hydragrow': return k.oppEnd && k.spare >= 3 ? 10 : 0;
+      case 'hydrafire': { const n = c.counters; if (n >= G.P(opp).life) return 200; const t = bestBy(G.creatures(opp).filter(x => G.toughness(x) - x.damage <= n), x => value(G, x)); return t && value(G, t) >= 3 && (k.main || k.oppEnd) ? 25 : 0; }
+      case 'reclaim': return k.oppEnd && G.P(pid).life > 8 && G.P(pid).graveyard.some(x => G.isCreature(x) && G.cmc(x) >= 3) ? 12 : 0;
+      case 'seer': { const x = G.P(pid).hand.filter(h => G.isColor(h, 'B')).length; const t = bestBy(G.creatures(opp).filter(y => G.toughness(y) - y.damage <= x), y => value(G, y)); return t && (k.main || k.oppEnd) ? 25 : 0; }
+      case 'attrition': { const fod = bestBy(G.creatures(pid).filter(x => x !== c), x => -value(G, x)); const t = bestBy(G.creatures(opp).filter(x => !G.isColor(x, 'B')), x => value(G, x)); return fod && t && value(G, t) > value(G, fod) + 2 && k.main ? 30 : 0; }
+      case 'norest': return G.P(pid).graveyard.filter(x => G.isCreature(x) && x.flags.diedTurn === G.turn).length >= 2 ? 30 : 0;
+      case 'warcry': return k.myTurn && combatStep && G.combat.attackers.some(e => !e.blockers.length) ? 10 : 0;
+      case 'tapper': { if (k.myTurn && k.step === 'main1') { const t = bestBy(G.creatures(opp).filter(x => !x.tapped), x => value(G, x)); return t && value(G, t) >= 3 ? 15 : 0; } return 0; }
+      case 'drawtap': return k.oppEnd || (k.myTurn && k.step === 'main2') ? 15 : 0;
+      case 'anthroplasm': return 0;
+      case 'sponge': return 0;
+      case 'flyself': return k.myTurn && k.step === 'main1' && k.spare >= 2 && !G.hasKW(c, 'flying') && G.creatures(opp).every(x => !G.hasKW(x, 'flying') && !G.hasKW(x, 'reach')) ? 10 : 0;
+      case 'lifegain': return k.oppEnd ? 3 : 0;
+    }
+    return undefined;
+  };
+  const prevSpell = AI.prototype.spellMIR;
+  AI.prototype.spellMIR = function (G, pid, a, k) {
+    const r0 = prevSpell.call(this, G, pid, a, k); if (r0 !== undefined) return r0;
+    const c = a.card, ai = c.im.ai || {}, opp = k.opp;
+    switch (ai.kind) {
+      case 'scent': { const x = G.P(pid).hand.filter(h => h !== c && G.isColor(h, 'B')).length; const t = bestBy(G.creatures(opp).filter(y => G.toughness(y) - y.damage <= x), y => value(G, y)); return t && (k.main || k.oppEnd) && value(G, t) >= 2 ? 30 + value(G, t) : 0; }
+      case 'fatigue': return k.main ? 8 : 0;
+      case 'drain': { if (G.P(opp).life <= (ai.amount || 0)) return 500; return k.main && G.step === 'main2' ? 25 : 0; }
+      case 'exhaustion': return k.myTurn && k.step === 'main2' && G.creatures(opp).length >= 2 ? 25 : 0;
+    }
+    return undefined;
   };
 }
 if (typeof module !== 'undefined') module.exports = { AI, value };

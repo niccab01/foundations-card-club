@@ -70,6 +70,8 @@ const PACK_STYLE = {
   mir: { body: ['#c87828', '#e8a040', '#6a3010'], trim: '#f8e070', label: 'MIRAGE', key: ['Mist Dragon', 'Shauku, Endbringer', 'Femeref Enchantress', 'Telim\'Tor', 'Lion\'s Eye Diamond'] },
   vis: { body: ['#6a3888', '#9058b0', '#301840'], trim: '#e8c040', label: 'VISIONS', key: ['Man-o\'-War', 'Nekrataal', 'Natural Order', 'Fireblast', 'Viashivan Dragon'] },
   wth: { body: ['#2a5a88', '#4a80b0', '#142c48'], trim: '#c8a040', label: 'WEATHERLIGHT', key: ['Maraxus of Keld', 'Alabaster Dragon', 'Morinfen', 'Aboroth', 'Crypt Rats'] },
+  ulg: { body: ['#3a4a80', '#5a70b0', '#1c2848'], trim: '#d0a848', label: "URZA'S LEGACY", key: ['Phyrexian Plaguelord', 'Yavimaya Wurm', 'Radiant\'s Dragoons', 'Molten Hydra', 'Thran War Machine'] },
+  uds: { body: ['#3a5a30', '#5a8048', '#1c2c18'], trim: '#b89040', label: "URZA'S DESTINY", key: ['Ancient Silverback', 'Rayne, Academy Chancellor', 'Goblin Marshal', 'Thran Golem', 'Body Snatcher'] },
 };
 function drawPack(x0, y0, set, keyCard, tear = 0) {
   const st = PACK_STYLE[set], w = 64, h = 96;

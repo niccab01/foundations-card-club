@@ -9,6 +9,8 @@ const SET_INFO = {
   mir: { name: 'MIRAGE', short: 'MIR', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
   vis: { name: 'VISIONS', short: 'VIS', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
   wth: { name: 'WEATHERLIGHT', short: 'WTH', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
+  ulg: { name: 'URZA\'S LEGACY', short: 'ULG', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
+  uds: { name: 'URZA\'S DESTINY', short: 'UDS', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
 };
 // only cards the engine can actually play go into packs
 function cardIsReady(n) { if (typeof cardReady === 'function' && typeof IMPL !== 'undefined') return cardReady(IMPL, DATA, n); return true; }
@@ -95,6 +97,6 @@ function deleteCustomDeck(id) {
   if (SAVE.deck === id) SAVE.deck = null;
 }
 function deckCardsOf(key) { const d = SAVE.custom.find(x => x.id === key); if (d) return d.cards; const out = {}; for (const [k, n] of DATA.decks[key] || []) out[n] = (out[n] || 0) + k; return out; }
-function setOfDeck(key) { if (typeof DECK_ORDER5 !== 'undefined' && DECK_ORDER5.includes(key)) return 'mir'; if (typeof DECK_ORDER6 !== 'undefined' && DECK_ORDER6.includes(key)) return 'vis'; if (typeof DECK_ORDER7 !== 'undefined' && DECK_ORDER7.includes(key)) return 'wth'; if (typeof DECK_ORDER3 !== 'undefined' && DECK_ORDER3.includes(key)) return 'plc'; if (typeof DECK_ORDER4 !== 'undefined' && DECK_ORDER4.includes(key)) return 'usg'; return DECK_ORDER2.includes(key) ? 'tsp' : 'fdn'; }
+function setOfDeck(key) { if (typeof DECK_ORDER5 !== 'undefined' && DECK_ORDER5.includes(key)) return 'mir'; if (typeof DECK_ORDER6 !== 'undefined' && DECK_ORDER6.includes(key)) return 'vis'; if (typeof DECK_ORDER7 !== 'undefined' && DECK_ORDER7.includes(key)) return 'wth'; if (typeof DECK_ORDER8 !== 'undefined' && DECK_ORDER8.includes(key)) return 'ulg'; if (typeof DECK_ORDER9 !== 'undefined' && DECK_ORDER9.includes(key)) return 'uds'; if (typeof DECK_ORDER3 !== 'undefined' && DECK_ORDER3.includes(key)) return 'plc'; if (typeof DECK_ORDER4 !== 'undefined' && DECK_ORDER4.includes(key)) return 'usg'; return DECK_ORDER2.includes(key) ? 'tsp' : 'fdn'; }
 
 if (typeof module !== 'undefined') module.exports = { openBooster, boosterPool, deckIssues, deckColors };

@@ -1,0 +1,1376 @@
+{
+"Angelic Curator": [
+"K:Flying",
+"K:Protection:Artifact"
+],
+"Blessed Reversal": [
+"A:SP$ GainLife | LifeAmount$ X | SpellDescription$ You gain 3 life for each creature attacking you.",
+"SVar:X:Count$Valid Creature.attackingYou/Times.3"
+],
+"Burst of Energy": [
+"A:SP$ Untap | ValidTgts$ Permanent | SpellDescription$ Untap target Permanent."
+],
+"Cessation": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"S:Mode$ CantAttack | ValidCard$ Creature.EnchantedBy | Description$ Enchanted creature can't attack.",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME is put into a graveyard from the battlefield, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy",
+"SVar:SacMe:2"
+],
+"Defender of Law": [
+"K:Flash",
+"K:Protection from red"
+],
+"Devout Harpist": [
+"A:AB$ Destroy | Cost$ T | ValidTgts$ Aura.AttachedTo Creature | TgtPrompt$ Select target Aura attached to a creature | SpellDescription$ Destroy target Aura attached to a creature."
+],
+"Erase": [
+"A:SP$ ChangeZone | ValidTgts$ Enchantment | Origin$ Battlefield | Destination$ Exile | SpellDescription$ Exile target enchantment."
+],
+"Expendable Troops": [
+"A:AB$ DealDamage | Cost$ T Sac<1/CARDNAME> | ValidTgts$ Creature.attacking,Creature.blocking | TgtPrompt$ Select target attacking or blocking creature | NumDmg$ 2 | SpellDescription$ It deals 2 damage to target attacking or blocking creature."
+],
+"Hope and Glory": [
+"A:SP$ Untap | ValidTgts$ Creature | TargetMin$ 2 | TargetMax$ 2 | TgtPrompt$ Select two target creatures | SubAbility$ DBPump | SpellDescription$ Untap two target creatures. Each of them gets +1/+1 until end of turn.",
+"SVar:DBPump:DB$ Pump | Defined$ Targeted | NumAtt$ +1 | NumDef$ +1"
+],
+"Iron Will": [
+"A:SP$ Pump | ValidTgts$ Creature | NumDef$ +4 | SpellDescription$ Target creature gets +0/+4 until end of turn.",
+"K:Cycling:2"
+],
+"Karmic Guide": [
+"K:Flying",
+"K:Protection from black",
+"K:Echo:3 W W",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME enters, return target creature card from your graveyard to the battlefield.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Battlefield | ValidTgts$ Creature.YouCtrl",
+"SVar:PlayMain1:TRUE"
+],
+"Knighthood": [
+"S:Mode$ Continuous | Affected$ Creature.YouCtrl | AddKeyword$ First Strike | Description$ Creatures you control have first strike.",
+"SVar:NonStackingEffect:True",
+"SVar:PlayMain1:TRUE"
+],
+"Martyr's Cause": [
+"A:AB$ ChooseSource | Cost$ Sac<1/Creature> | Choices$ Card,Emblem | AILogic$ NeedsPrevention | SubAbility$ DBEffect | SpellDescription$ The next time a source of your choice would deal damage to any target this turn, prevent that damage.",
+"SVar:DBEffect:DB$ Effect | ValidTgts$ Any | TgtPrompt$ Select any target to prevent damage to | ExileOnMoved$ Battlefield | ReplacementEffects$ RPreventNextFromSource | RememberObjects$ Targeted | SubAbility$ DBCleanup | ConditionDefined$ ChosenCard | ConditionPresent$ Card,Emblem | ConditionCompare$ GE1",
+"SVar:RPreventNextFromSource:Event$ DamageDone | ValidSource$ Card.ChosenCardStrict,Emblem.ChosenCard | ValidTarget$ Card.IsRemembered,Player.IsRemembered | ReplaceWith$ ExileEffect | PreventionEffect$ True | Description$ The next time the chosen source deals damage to the target, prevent that damage.",
+"SVar:DBCleanup:DB$ Cleanup | ClearChosenCard$ True",
+"SVar:ExileEffect:DB$ ChangeZone | Defined$ Self | Origin$ Command | Destination$ Exile",
+"SVar:NonStackingEffect:True"
+],
+"Mother of Runes": [
+"A:AB$ Protection | Cost$ T | ValidTgts$ Creature.YouCtrl | TgtPrompt$ Select target creature you control | Gains$ Choice | Choices$ AnyColor | SpellDescription$ Target creature you control gains protection from the color of your choice until end of turn.",
+"SVar:NonCombatPriority:1"
+],
+"Opal Avenger": [
+"T:Mode$ Always | LifeTotal$ You | LifeAmount$ LE10 | TriggerZones$ Battlefield | Execute$ TrigOpalAvengerAnimate | IsPresent$ Card.Self+Enchantment | ResolvingCheck$ IsPresent | TriggerDescription$ When you have 10 or less life, if CARDNAME is an enchantment, CARDNAME becomes a 3/5 Soldier creature.",
+"SVar:TrigOpalAvengerAnimate:DB$ Animate | Types$ Creature,Soldier | Power$ 3 | Toughness$ 5 | RemoveCardTypes$ True | RemoveCreatureTypes$ True | Duration$ Permanent"
+],
+"Opal Champion": [
+"T:Mode$ SpellCast | ValidCard$ Creature | ValidActivatingPlayer$ Opponent | TriggerZones$ Battlefield | IsPresent$ Card.Self+Enchantment | Execute$ TrigAnimate | TriggerDescription$ When an opponent casts a creature spell, if CARDNAME is an enchantment, CARDNAME becomes a 3/3 Knight creature with first strike.",
+"SVar:TrigAnimate:DB$ Animate | Defined$ Self | Power$ 3 | Toughness$ 3 | Keywords$ First Strike | Types$ Creature,Knight | RemoveCardTypes$ True | RemoveCreatureTypes$ True | Duration$ Permanent"
+],
+"Peace and Quiet": [
+"A:SP$ Destroy | TargetMin$ 2 | TargetMax$ 2 | ValidTgts$ Enchantment | SpellDescription$ Destroy two target enchantments."
+],
+"Planar Collapse": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | IsPresent$ Creature | PresentCompare$ GE4 | Execute$ TrigSac | TriggerDescription$ At the beginning of your upkeep, if there are four or more creatures on the battlefield, sacrifice CARDNAME and destroy all creatures. They can't be regenerated.",
+"SVar:TrigSac:DB$ Sacrifice | Defined$ Self | SubAbility$ DBDestroyAll",
+"SVar:DBDestroyAll:DB$ DestroyAll | ValidCards$ Creature | NoRegen$ True",
+"SVar:NonStackingEffect:True"
+],
+"Purify": [
+"A:SP$ DestroyAll | ValidCards$ Artifact,Enchantment | SpellDescription$ Destroy all artifacts and enchantments."
+],
+"Radiant, Archangel": [
+"K:Flying",
+"K:Vigilance",
+"S:Mode$ Continuous | AffectedDefined$ Self | AddPower$ X | AddToughness$ X | Description$ CARDNAME gets +1/+1 for each other creature with flying on the battlefield.",
+"SVar:X:Count$Valid Creature.Other+withFlying",
+"SVar:BuffedBy:Creature.withFlying"
+],
+"Radiant's Dragoons": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigGainLife | TriggerDescription$ When CARDNAME enters, you gain 5 life.",
+"SVar:TrigGainLife:DB$ GainLife | LifeAmount$ 5",
+"K:Echo:3 W"
+],
+"Radiant's Judgment": [
+"A:SP$ Destroy | ValidTgts$ Creature.powerGE4 | TgtPrompt$ Select target creature with power 4 or greater | SpellDescription$ Destroy target creature with power 4 or greater.",
+"K:Cycling:2"
+],
+"Sustainer of the Realm": [
+"K:Flying",
+"T:Mode$ Blocks | ValidCard$ Card.Self | Execute$ TrigPump | TriggerDescription$ Whenever CARDNAME blocks, it gets +0/+2 until end of turn.",
+"SVar:TrigPump:DB$ Pump | Defined$ Self | NumDef$ +2"
+],
+"Tragic Poet": [
+"A:AB$ ChangeZone | Cost$ T Sac<1/CARDNAME> | TgtPrompt$ Choose target enchantment card in your graveyard | ValidTgts$ Enchantment.YouCtrl | Origin$ Graveyard | Destination$ Hand | SpellDescription$ Return target enchantment card from your graveyard to your hand."
+],
+"Anthroplasm": [
+"K:etbCounter:P1P1:2",
+"A:AB$ RemoveCounter | Cost$ X T | CounterType$ P1P1 | CounterNum$ All | SpellDescription$ Remove all +1/+1 counters from CARDNAME and put X +1/+1 counters on it. | SubAbility$ DBPutCounter",
+"SVar:DBPutCounter:DB$ PutCounter | CounterType$ P1P1 | CounterNum$ X",
+"SVar:X:Count$xPaid",
+"SVar:All:Count$CardCounters.P1P1"
+],
+"Archivist": [
+"A:AB$ Draw | Cost$ T | SpellDescription$ Draw a card.",
+"SVar:NonCombatPriority:1"
+],
+"Aura Flux": [
+"S:Mode$ Continuous | Affected$ Enchantment.Other | AddTrigger$ UpkeepCostTrigger | Description$ Other enchantments have \"At the beginning of your upkeep, sacrifice this enchantment unless you pay {2}.\"",
+"SVar:UpkeepCostTrigger:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigUpkeep | TriggerDescription$ At the beginning of your upkeep, sacrifice CARDNAME unless you pay {2}.",
+"SVar:TrigUpkeep:DB$ Sacrifice | UnlessPayer$ You | UnlessCost$ 2"
+],
+"Bouncing Beebles": [
+"S:Mode$ CantBlockBy | ValidAttacker$ Card.Self | IsPresent$ Artifact.DefenderCtrl | Description$ CARDNAME can't be blocked as long as defending player controls an artifact."
+],
+"Cloud of Faeries": [
+"K:Flying",
+"K:Cycling:2",
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Any | Destination$ Battlefield | Execute$ TrigUntap | TriggerDescription$ When CARDNAME enters, untap up to two lands.",
+"SVar:TrigUntap:DB$ Untap | UntapUpTo$ True | UntapType$ Land | Amount$ 2",
+"SVar:FreeSpellAI:True"
+],
+"Delusions of Mediocrity": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigGainLife | TriggerDescription$ When CARDNAME enters, you gain 10 life.",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Any | ValidCard$ Card.Self | Execute$ TrigLoseLife | TriggerDescription$ When CARDNAME leaves the battlefield, you lose 10 life.",
+"SVar:TrigGainLife:DB$ GainLife | Defined$ You | LifeAmount$ 10",
+"SVar:TrigLoseLife:DB$ LoseLife | Defined$ You | LifeAmount$ 10"
+],
+"Fleeting Image": [
+"K:Flying",
+"A:AB$ ChangeZone | Cost$ 1 U | Origin$ Battlefield | Destination$ Hand | SpellDescription$ Return CARDNAME to its owner's hand."
+],
+"Frantic Search": [
+"A:SP$ Draw | NumCards$ 2 | SpellDescription$ Draw two cards, then discard two cards. Untap up to three lands. | SubAbility$ DBDiscard",
+"SVar:DBDiscard:DB$ Discard | NumCards$ 2 | Mode$ TgtChoose | SubAbility$ DBUntap",
+"SVar:DBUntap:DB$ Untap | UntapUpTo$ True | UntapType$ Land | Amount$ 3",
+"SVar:FreeSpellAI:True"
+],
+"Intervene": [
+"A:SP$ Counter | TargetType$ Spell | TgtPrompt$ Select target spell | ValidTgts$ Card | TargetValidTargeting$ Creature.inRealZoneBattlefield | SpellDescription$ Counter target spell that targets a creature."
+],
+"King Crab": [
+"A:AB$ ChangeZone | Cost$ 1 U T | ValidTgts$ Creature.Green | TgtPrompt$ Select target green creature | Origin$ Battlefield | Destination$ Library | LibraryPosition$ 0 | SpellDescription$ Put target green creature on top of its owner's library."
+],
+"Levitation": [
+"S:Mode$ Continuous | Affected$ Creature.YouCtrl | AddKeyword$ Flying | Description$ Creatures you control have flying.",
+"SVar:NonStackingEffect:True",
+"SVar:PlayMain1:TRUE"
+],
+"Miscalculation": [
+"A:SP$ Counter | TargetType$ Spell | TgtPrompt$ Select target spell | ValidTgts$ Card | UnlessCost$ 2 | SpellDescription$ Counter target spell unless its controller pays {2}.",
+"K:Cycling:2"
+],
+"Opportunity": [
+"A:SP$ Draw | NumCards$ 4 | ValidTgts$ Player | SpellDescription$ Target player draws four cards."
+],
+"Palinchron": [
+"K:Flying",
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Any | Destination$ Battlefield | Execute$ TrigUntap | TriggerDescription$ When CARDNAME enters, untap up to seven lands.",
+"SVar:TrigUntap:DB$ Untap | UntapUpTo$ True | UntapType$ Land | Amount$ 7",
+"A:AB$ ChangeZone | Cost$ 2 U U | Origin$ Battlefield | Destination$ Hand | SpellDescription$ Return CARDNAME to its owner's hand.",
+"SVar:FreeSpellAI:True"
+],
+"Raven Familiar": [
+"K:Flying",
+"K:Echo:2 U",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDig | TriggerDescription$ When CARDNAME enters, look at the top three cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+"SVar:TrigDig:DB$ Dig | DigNum$ 3 | ChangeNum$ 1 | NoReveal$ True"
+],
+"Rebuild": [
+"A:SP$ ChangeZoneAll | ChangeType$ Artifact | Origin$ Battlefield | Destination$ Hand | SpellDescription$ Return all artifacts to their owners' hands.",
+"K:Cycling:2"
+],
+"Second Chance": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | LifeTotal$ You | LifeAmount$ LE5 | Execute$ TrigSac | TriggerDescription$ At the beginning of your upkeep, if you have 5 or less life, sacrifice CARDNAME and take an extra turn after this one.",
+"SVar:TrigSac:DB$ Sacrifice | SubAbility$ DBAddTurn",
+"SVar:DBAddTurn:DB$ AddTurn | Defined$ You | NumTurns$ 1"
+],
+"Slow Motion": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ Player.EnchantedController | TriggerZones$ Battlefield | Execute$ TrigUpkeep | TriggerDescription$ At the beginning of the upkeep of enchanted creature's controller, that player sacrifices that creature unless they pay {2}.",
+"SVar:TrigUpkeep:DB$ SacrificeAll | Defined$ Enchanted | UnlessPayer$ EnchantedController | UnlessCost$ 2",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME is put into a graveyard from the battlefield, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy",
+"SVar:SacMe:2"
+],
+"Snap": [
+"A:SP$ ChangeZone | ValidTgts$ Creature | Origin$ Battlefield | Destination$ Hand | SpellDescription$ Return target creature to its owner's hand. Untap up to two lands. | SubAbility$ DBUntap",
+"SVar:DBUntap:DB$ Untap | UntapUpTo$ True | UntapType$ Land | Amount$ 2",
+"SVar:FreeSpellAI:True"
+],
+"Thornwind Faeries": [
+"K:Flying",
+"A:AB$ DealDamage | Cost$ T | ValidTgts$ Any | NumDmg$ 1 | SpellDescription$ CARDNAME deals 1 damage to any target.",
+"SVar:NonCombatPriority:1"
+],
+"Tinker": [
+"A:SP$ ChangeZone | Cost$ 2 U Sac<1/Artifact> | Origin$ Library | Destination$ Battlefield | ChangeType$ Artifact | ChangeNum$ 1 | SpellDescription$ Search your library for an artifact card, put that card onto the battlefield, then shuffle.",
+"SVar:AIPreference:SacCost$Artifact.token,Artifact.cmcEQ0+nonLegendary+!namedMox Pearl+!namedMox Sapphire+!namedMox Ruby+!namedMox Emerald+!namedMox Jet+!namedBlack Lotus+!namedLotus Petal,Artifact.cmcEQ1,Artifact.cmcEQ2,Artifact.cmcEQ3"
+],
+"Vigilant Drake": [
+"K:Flying",
+"A:AB$ Untap | Cost$ 2 U | SpellDescription$ Untap CARDNAME."
+],
+"Walking Sponge": [
+"A:AB$ TargetOnly | Cost$ T | ValidTgts$ Creature | StackDescription$ None | SubAbility$ MakeChoice | SpellDescription$ Target creature loses your choice of flying, first strike, or trample until end of turn.",
+"SVar:MakeChoice:DB$ GenericChoice | Choices$ SpongeFly,SpongeStrike,SpongeTramp",
+"SVar:SpongeFly:DB$ Animate | Defined$ Targeted | RemoveKeywords$ Flying | SpellDescription$ Targeted creature loses flying.",
+"SVar:SpongeStrike:DB$ Animate | Defined$ Targeted | RemoveKeywords$ First Strike | SpellDescription$ Targeted creature loses first strike.",
+"SVar:SpongeTramp:DB$ Animate | Defined$ Targeted | RemoveKeywords$ Trample | SpellDescription$ Targeted creature loses trample."
+],
+"Weatherseed Faeries": [
+"K:Flying",
+"K:Protection from red"
+],
+"Bone Shredder": [
+"K:Flying",
+"K:Echo:2 B",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME enters, destroy target nonartifact, nonblack creature.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Creature.nonArtifact+nonBlack | TgtPrompt$ Select target nonartifact, nonblack creature."
+],
+"Brink of Madness": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | IsPresent$ Card.YouCtrl | PresentZone$ Hand | PresentCompare$ EQ0 | TriggerZones$ Battlefield | Execute$ TrigSacDiscard | TriggerDescription$ At the beginning of your upkeep, if you have no cards in hand, sacrifice CARDNAME and target opponent discards their hand.",
+"SVar:TrigSacDiscard:DB$ Sacrifice | SubAbility$ DBDiscard",
+"SVar:DBDiscard:DB$ Discard | ValidTgts$ Opponent | TgtPrompt$ Select target opponent to discard their hand | Mode$ Hand",
+"SVar:NonStackingEffect:True"
+],
+"Engineered Plague": [
+"K:ETBReplacement:Other:ChooseCT",
+"SVar:ChooseCT:DB$ ChooseType | Defined$ You | Type$ Creature | SpellDescription$ As CARDNAME enters, choose a creature type. | AILogic$ MostProminentOppControls",
+"S:Mode$ Continuous | Affected$ Creature.ChosenType | AddPower$ -1 | AddToughness$ -1 | Description$ All creatures of the chosen type get -1/-1."
+],
+"Eviscerator": [
+"K:Protection from white",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigLoseLife | TriggerDescription$ When CARDNAME enters, you lose 5 life.",
+"SVar:TrigLoseLife:DB$ LoseLife | LifeAmount$ 5"
+],
+"Fog of Gnats": [
+"K:Flying",
+"A:AB$ Regenerate | Cost$ B | SpellDescription$ Regenerate CARDNAME."
+],
+"Giant Cockroach": [],
+"Lurking Skirge": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | TriggerZones$ Battlefield | ValidCard$ Creature.OppOwn | IsPresent$ Card.Self+Enchantment | Execute$ TrigAnimate | TriggerDescription$ When a creature is put into an opponent's graveyard from the battlefield, if CARDNAME is an enchantment, CARDNAME becomes a 3/2 Phyrexian Imp creature with flying.",
+"SVar:TrigAnimate:DB$ Animate | Defined$ Self | Power$ 3 | Toughness$ 2 | Types$ Creature,Phyrexian,Imp | Keywords$ Flying | RemoveCardTypes$ True | RemoveCreatureTypes$ True | Duration$ Permanent"
+],
+"No Mercy": [
+"T:Mode$ DamageDone | ValidSource$ Creature.inZoneBattlefield | ValidTarget$ You | Execute$ TrigDestroy | TriggerZones$ Battlefield | TriggerDescription$ Whenever a creature deals damage to you, destroy it.",
+"SVar:TrigDestroy:DB$ Destroy | Defined$ TriggeredSourceLKICopy"
+],
+"Ostracize": [
+"A:SP$ Discard | ValidTgts$ Opponent | NumCards$ 1 | DiscardValid$ Creature | Mode$ RevealYouChoose | SpellDescription$ Target opponent reveals their hand. You choose a creature card from it. That player discards that card."
+],
+"Phyrexian Broodlings": [
+"A:AB$ PutCounter | Cost$ 1 Sac<1/Creature> | CounterType$ P1P1 | CounterNum$ 1 | SpellDescription$ Put a +1/+1 counter on CARDNAME."
+],
+"Phyrexian Debaser": [
+"K:Flying",
+"A:AB$ Pump | Cost$ T Sac<1/CARDNAME> | ValidTgts$ Creature | NumAtt$ -2 | NumDef$ -2 | IsCurse$ True | SpellDescription$ Target creature gets -2/-2 until end of turn."
+],
+"Phyrexian Defiler": [
+"A:AB$ Pump | Cost$ T Sac<1/CARDNAME> | ValidTgts$ Creature | NumAtt$ -3 | NumDef$ -3 | IsCurse$ True | AILogic$ BetterCreatureThanSource | SpellDescription$ Target creature gets -3/-3 until end of turn."
+],
+"Phyrexian Denouncer": [
+"A:AB$ Pump | Cost$ T Sac<1/CARDNAME> | ValidTgts$ Creature | NumAtt$ -1 | NumDef$ -1 | IsCurse$ True | SpellDescription$ Target creature gets -1/-1 until end of turn."
+],
+"Phyrexian Plaguelord": [
+"A:AB$ Pump | Cost$ T Sac<1/CARDNAME> | ValidTgts$ Creature | NumAtt$ -4 | NumDef$ -4 | IsCurse$ True | SpellDescription$ Target creature gets -4/-4 until end of turn.",
+"A:AB$ Pump | Cost$ Sac<1/Creature> | ValidTgts$ Creature | NumAtt$ -1 | NumDef$ -1 | IsCurse$ True | SpellDescription$ Target creature gets -1/-1 until end of turn."
+],
+"Phyrexian Reclamation": [
+"A:AB$ ChangeZone | Cost$ 1 B PayLife<2> | TgtPrompt$ Choose target creature card in your graveyard | ValidTgts$ Creature.YouCtrl | Origin$ Graveyard | Destination$ Hand | SpellDescription$ Return target creature card from your graveyard to your hand.",
+"SVar:NonStackingEffect:True"
+],
+"Plague Beetle": [
+"K:Landwalk:Swamp"
+],
+"Rank and File": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigPumpAll | TriggerDescription$ When CARDNAME enters, green creatures get -1/-1 until end of turn.",
+"SVar:TrigPumpAll:DB$ PumpAll | ValidCards$ Creature.Green | NumAtt$ -1 | NumDef$ -1 | IsCurse$ True",
+"SVar:PlayMain1:TRUE"
+],
+"Sick and Tired": [
+"A:SP$ Pump | TargetMin$ 2 | TargetMax$ 2 | ValidTgts$ Creature | NumAtt$ -1 | NumDef$ -1 | SpellDescription$ Two target creatures each get -1/-1 until end of turn."
+],
+"Sleeper's Guile": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddKeyword$ Fear | Description$ Enchanted creature has fear. (It can't be blocked except by artifact creatures and/or black creatures.)",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME is put into a graveyard from the battlefield, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy",
+"SVar:SacMe:2"
+],
+"Subversion": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigDrain | TriggerDescription$ At the beginning of your upkeep, each opponent loses 1 life. You gain life equal to the life lost this way.",
+"SVar:TrigDrain:DB$ LoseLife | Defined$ Player.Opponent | LifeAmount$ 1 | SubAbility$ DBGainLife",
+"SVar:DBGainLife:DB$ GainLife | Defined$ You | LifeAmount$ AFLifeLost",
+"SVar:AFLifeLost:Number$0"
+],
+"Swat": [
+"A:SP$ Destroy | ValidTgts$ Creature.powerLE2 | TgtPrompt$ Select target creature with power 2 or less | SpellDescription$ Destroy target creature with power 2 or less.",
+"K:Cycling:2"
+],
+"Tethered Skirge": [
+"K:Flying",
+"T:Mode$ BecomesTarget | ValidTarget$ Card.Self | TriggerZones$ Battlefield | Execute$ TrigDrain | TriggerDescription$ Whenever CARDNAME becomes the target of a spell or ability, you lose 1 life.",
+"SVar:TrigDrain:DB$ LoseLife | Defined$ You | LifeAmount$ 1"
+],
+"Treacherous Link": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"R:Event$ DamageDone | ActiveZones$ Battlefield | ValidTarget$ Card.EnchantedBy | ReplaceWith$ DmgEnchanted | DamageTarget$ ReplacedTargetController | Description$ All damage that would be dealt to enchanted creature is dealt to its controller instead.",
+"SVar:DmgEnchanted:DB$ ReplaceEffect | VarName$ Affected | VarValue$ ReplacedTargetController | VarType$ Player"
+],
+"Unearth": [
+"A:SP$ ChangeZone | Origin$ Graveyard | Destination$ Battlefield | TgtPrompt$ Choose target creature card with mana value 3 or less in your graveyard | ValidTgts$ Creature.cmcLE3+YouCtrl | SpellDescription$ Return target creature card with mana value 3 or less from your graveyard to the battlefield.",
+"K:Cycling:2"
+],
+"About Face": [
+"A:SP$ Pump | ValidTgts$ Creature | KW$ HIDDEN CARDNAME's power and toughness are switched | SpellDescription$ Switch target creature's power and toughness until end of turn."
+],
+"Avalanche Riders": [
+"K:Haste",
+"K:Echo:3 R",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME enters, destroy target land.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Land"
+],
+"Defender of Chaos": [
+"K:Flash",
+"K:Protection from white"
+],
+"Ghitu Fire-Eater": [
+"A:AB$ DealDamage | Cost$ T Sac<1/CARDNAME> | ValidTgts$ Any | NumDmg$ X | SpellDescription$ It deals damage equal to its power to any target.",
+"SVar:X:Sacrificed$CardPower"
+],
+"Ghitu Slinger": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDealDamage | TriggerDescription$ When CARDNAME enters, it deals 2 damage to any target.",
+"K:Echo:2 R",
+"SVar:TrigDealDamage:DB$ DealDamage | ValidTgts$ Any | NumDmg$ 2",
+"SVar:PlayMain1:TRUE"
+],
+"Ghitu War Cry": [
+"A:AB$ Pump | Cost$ R | ValidTgts$ Creature | NumAtt$ +1 | SpellDescription$ Target creature gets +1/+0 until end of turn.",
+"SVar:NonStackingEffect:True"
+],
+"Goblin Medics": [
+"T:Mode$ Taps | ValidCard$ Card.Self | TriggerZones$ Battlefield | Execute$ TrigDealDamage | TriggerDescription$ Whenever CARDNAME becomes tapped, it deals 1 damage to any target.",
+"SVar:TrigDealDamage:DB$ DealDamage | ValidTgts$ Any | NumDmg$ 1"
+],
+"Goblin Welder": [
+"A:AB$ TargetOnly | Cost$ T | ValidTgts$ Artifact | TgtPrompt$ Select target artifact a player controls | RememberObjects$ ThisTargetedCard | SubAbility$ DBTargetYard | StackDescription$ If both targets are still legal as this ability resolves, {p:TargetedController} simultaneously sacrifices {c:ThisTargetedCard} | SpellDescription$ Choose target artifact a player controls and target artifact card in that player's graveyard. If both targets are still legal as this ability resolves, that player simultaneously sacrifices the artifact and returns the artifact card to the battlefield.",
+"SVar:DBTargetYard:DB$ TargetOnly | ValidTgts$ Artifact | TargetsWithDefinedController$ ParentTargetedController | TgtPrompt$ Select target artifact card in that player's graveyard | TgtZone$ Graveyard | ImprintCards$ ThisTargetedCard | StackDescription$ and returns {c:ThisTargetedCard} to the battlefield. | SubAbility$ DBBranch",
+"SVar:DBBranch:DB$ Branch | BranchConditionSVar$ TargetCheck | BranchConditionSVarCompare$ GE2 | TrueSubAbility$ DBSacrifice | FalseSubAbility$ DBCleanup",
+"SVar:DBSacrifice:DB$ SacrificeAll | ValidCards$ Card.IsRemembered | SubAbility$ DBReturn",
+"SVar:DBReturn:DB$ ChangeZone | Defined$ Imprinted | Origin$ Graveyard | Destination$ Battlefield | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True | ClearImprinted$ True",
+"SVar:TargetCheck:SVar$CheckRemem/Plus.CheckImprint",
+"SVar:CheckRemem:Remembered$Valid Artifact.sharesControllerWith Imprinted",
+"SVar:CheckImprint:Imprinted$Valid Artifact.sharesControllerWith Remembered"
+],
+"Granite Grip": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddPower$ X | Description$ Enchanted creature gets +1/+0 for each Mountain you control.",
+"SVar:X:Count$Valid Mountain.YouCtrl/Times.1",
+"SVar:BuffedBy:Mountain"
+],
+"Impending Disaster": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigSac | IsPresent$ Land | PresentCompare$ GE7 | TriggerDescription$ At the beginning of your upkeep, if there are seven or more lands on the battlefield, sacrifice CARDNAME and destroy all lands.",
+"SVar:TrigSac:DB$ Sacrifice | SubAbility$ DBDestroyAll",
+"SVar:DBDestroyAll:DB$ DestroyAll | ValidCards$ Land"
+],
+"Last-Ditch Effort": [
+"A:SP$ Sacrifice | Defined$ You | Amount$ SacX | SacValid$ Creature | RememberSacrificed$ True | Optional$ True | SubAbility$ DBDamage | SpellDescription$ Sacrifice any number of creatures. CARDNAME deals that much damage to any target.",
+"SVar:DBDamage:DB$ DealDamage | ValidTgts$ Any | NumDmg$ DmgX | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:SacX:Count$Valid Creature.YouCtrl",
+"SVar:DmgX:Remembered$Amount"
+],
+"Lava Axe": [
+"A:SP$ DealDamage | ValidTgts$ Player,Planeswalker | TgtPrompt$ Select target player or planeswalker | NumDmg$ 5 | SpellDescription$ CARDNAME deals 5 damage to target player or planeswalker."
+],
+"Molten Hydra": [
+"A:AB$ PutCounter | Cost$ 1 R R | CounterType$ P1P1 | CounterNum$ 1 | SpellDescription$ Put a +1/+1 counter on CARDNAME.",
+"A:AB$ DealDamage | Cost$ T SubCounter<All/P1P1> | ValidTgts$ Any | NumDmg$ X | SpellDescription$ It deals damage to any target equal to the number of +1/+1 counters removed this way.",
+"SVar:X:SVar$CostCountersRemoved"
+],
+"Parch": [
+"A:SP$ Charm | Choices$ DBDmg1,DBDmg2",
+"SVar:DBDmg1:DB$ DealDamage | NumDmg$ 2 | ValidTgts$ Any | SpellDescription$ CARDNAME deals 2 damage to any target.",
+"SVar:DBDmg2:DB$ DealDamage | NumDmg$ 4 | ValidTgts$ Creature.Blue | TgtPrompt$ Select target blue creature. | SpellDescription$ CARDNAME deals 4 damage to target blue creature."
+],
+"Pygmy Pyrosaur": [
+"S:Mode$ CantBlock | ValidCard$ Card.Self | Description$ CARDNAME can't block.",
+"A:AB$ Pump | Cost$ R | NumAtt$ +1 | SpellDescription$ CARDNAME gets +1/+0 until end of turn."
+],
+"Pyromancy": [
+"A:AB$ DealDamage | Cost$ 3 Discard<1/Random> | ValidTgts$ Any | NumDmg$ X | SpellDescription$ CARDNAME deals damage to any target equal to the mana value of the discarded card.",
+"SVar:X:Discarded$CardManaCost",
+"SVar:NonStackingEffect:True"
+],
+"Rack and Ruin": [
+"A:SP$ Destroy | TargetMin$ 2 | TargetMax$ 2 | ValidTgts$ Artifact | SpellDescription$ Destroy two target artifacts."
+],
+"Rivalry": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ Player | Execute$ RivalDamage | CheckSVar$ ActiveLands | SVarCompare$ GTRivalLands | TriggerZones$ Battlefield | TriggerDescription$ At the beginning of each player's upkeep, if that player controls more lands than each other player, CARDNAME deals 2 damage to them.",
+"SVar:RivalDamage:DB$ DealDamage | NumDmg$ 2 | Defined$ TriggeredPlayer",
+"SVar:ActiveLands:Count$Valid Land.ControlledBy TriggeredPlayer",
+"SVar:RivalLands:PlayerCountDefinedNonTriggeredPlayer$HighestValid Land.YouCtrl"
+],
+"Shivan Phoenix": [
+"K:Flying",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME dies, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy",
+"SVar:SacMe:2"
+],
+"Sluggishness": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"S:Mode$ CantBlock | ValidCard$ Creature.EnchantedBy | Description$ Enchanted creature can't block.",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME is put into a graveyard from the battlefield, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy",
+"SVar:SacMe:2"
+],
+"Viashino Bey": [
+"S:Mode$ AttackRequirement | ValidCard$ Card.Self | ValidAttacker$ Creature.YouCtrl | Description$ If this creature attacks, all creatures you control attack if able."
+],
+"Viashino Cutthroat": [
+"K:Haste",
+"T:Mode$ Phase | Phase$ End of Turn | TriggerZones$ Battlefield | Execute$ TrigReturn | TriggerDescription$ At the beginning of the end step, return CARDNAME to its owner's hand.",
+"SVar:TrigReturn:DB$ ChangeZone | Defined$ Self | Origin$ Battlefield | Destination$ Hand",
+"SVar:PlayMain1:TRUE"
+],
+"Viashino Heretic": [
+"A:AB$ Destroy | Cost$ 1 R T | ValidTgts$ Artifact | SubAbility$ DBDamage | SpellDescription$ Destroy target artifact. CARDNAME deals damage to that artifact's controller equal to the artifact's mana value.",
+"SVar:DBDamage:DB$ DealDamage | Defined$ TargetedController | NumDmg$ X",
+"SVar:X:Targeted$CardManaCost"
+],
+"Viashino Sandscout": [
+"K:Haste",
+"T:Mode$ Phase | Phase$ End of Turn | TriggerZones$ Battlefield | Execute$ TrigReturn | TriggerDescription$ At the beginning of the end step, return CARDNAME to its owner's hand.",
+"SVar:TrigReturn:DB$ ChangeZone | Defined$ Self | Origin$ Battlefield | Destination$ Hand",
+"SVar:PlayMain1:TRUE",
+"SVar:EndOfTurnLeavePlay:True"
+],
+"Bloated Toad": [
+"K:Protection from blue",
+"K:Cycling:2"
+],
+"Crop Rotation": [
+"A:SP$ ChangeZone | Cost$ G Sac<1/Land> | Origin$ Library | Destination$ Battlefield | ChangeType$ Land | ChangeNum$ 1 | SpellDescription$ Search your library for a land card, put that card onto the battlefield, then shuffle."
+],
+"Darkwatch Elves": [
+"K:Protection from black",
+"K:Cycling:2"
+],
+"Defense of the Heart": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigSac | CheckSVar$ X | SVarCompare$ GE3 | TriggerDescription$ At the beginning of your upkeep, if an opponent controls three or more creatures, sacrifice CARDNAME, search your library for up to two creature cards, put those cards onto the battlefield, then shuffle.",
+"SVar:TrigSac:DB$ Sacrifice | SubAbility$ DBChange",
+"SVar:DBChange:DB$ ChangeZone | Origin$ Library | Destination$ Battlefield | ChangeType$ Creature | ChangeNum$ 2",
+"SVar:X:PlayerCountOpponents$HighestValid Creature.YouCtrl"
+],
+"Deranged Hermit": [
+"K:Echo:3 G G",
+"S:Mode$ Continuous | Affected$ Creature.Squirrel | AddPower$ 1 | AddToughness$ 1 | Description$ Squirrel creatures get +1/+1.",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigToken | TriggerDescription$ When CARDNAME enters, create four 1/1 green Squirrel creature tokens.",
+"SVar:TrigToken:DB$ Token | TokenAmount$ 4 | TokenScript$ g_1_1_squirrel | TokenOwner$ You",
+"SVar:PlayMain1:TRUE"
+],
+"Gang of Elk": [
+"T:Mode$ AttackerBlocked | ValidCard$ Card.Self | Execute$ TrigPump | TriggerDescription$ Whenever CARDNAME becomes blocked, it gets +2/+2 until end of turn for each creature blocking it.",
+"SVar:TrigPump:DB$ Pump | Defined$ Self | NumAtt$ +X | NumDef$ +X",
+"SVar:X:Count$Valid Creature.blockingTriggeredAttacker/Times.2"
+],
+"Harmonic Convergence": [
+"A:SP$ ChangeZoneAll | ChangeType$ Enchantment | Origin$ Battlefield | Destination$ Library | LibraryPosition$ 0 | SpellDescription$ Put all enchantments on top of their owners' libraries."
+],
+"Hidden Gibbons": [
+"T:Mode$ SpellCast | ValidCard$ Instant | ValidActivatingPlayer$ Opponent | TriggerZones$ Battlefield | IsPresent$ Card.Self+Enchantment | Execute$ TrigAnimate | TriggerDescription$ When an opponent casts an instant spell, if CARDNAME is an enchantment, CARDNAME becomes a 4/4 Ape creature.",
+"SVar:TrigAnimate:DB$ Animate | Defined$ Self | Power$ 4 | Toughness$ 4 | Types$ Creature,Ape | RemoveCardTypes$ True | RemoveCreatureTypes$ True | Duration$ Permanent"
+],
+"Lone Wolf": [
+"S:Mode$ AssignCombatDamageAsUnblocked | ValidCard$ Card.Self | Optional$ True | Description$ You may have CARDNAME assign its combat damage as though it weren't blocked."
+],
+"Might of Oaks": [
+"A:SP$ Pump | ValidTgts$ Creature | NumAtt$ +7 | NumDef$ +7 | SpellDescription$ Target creature gets +7/+7 until end of turn."
+],
+"Multani, Maro-Sorcerer": [
+"K:Shroud",
+"S:Mode$ Continuous | CharacteristicDefining$ True | SetPower$ X | SetToughness$ X | Description$ CARDNAME's power and toughness are each equal to the total number of cards in all players' hands.",
+"SVar:X:Count$NumInAllHands"
+],
+"Multani's Acolyte": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDraw | TriggerDescription$ When CARDNAME enters, draw a card.",
+"SVar:TrigDraw:DB$ Draw | Defined$ You | NumCards$ 1",
+"K:Echo:G G"
+],
+"Multani's Presence": [
+"T:Mode$ Countered | ValidCard$ Card.wasCastByYou | ValidSA$ Spell | TriggerZones$ Battlefield | Execute$ DBDraw | TriggerDescription$ Whenever a spell you've cast is countered, draw a card.",
+"SVar:DBDraw:DB$ Draw"
+],
+"Rancor": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddPower$ 2 | AddKeyword$ Trample | Description$ Enchanted creature gets +2/+0 and has trample.",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME is put into a graveyard from the battlefield, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy",
+"SVar:SacMe:2"
+],
+"Repopulate": [
+"A:SP$ ChangeZoneAll | Origin$ Graveyard | Destination$ Library | ValidTgts$ Player | ChangeType$ Creature | Shuffle$ True | SpellDescription$ Shuffle all creature cards from target player's graveyard into that player's library.",
+"K:Cycling:2"
+],
+"Silk Net": [
+"A:SP$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1 | KW$ Reach | SpellDescription$ Target creature gets +1/+1 and gains reach until end of turn."
+],
+"Simian Grunts": [
+"K:Flash",
+"K:Echo:2 G"
+],
+"Treefolk Mystic": [
+"T:Mode$ AttackerBlockedByCreature | ValidCard$ Creature | ValidBlocker$ Card.Self | Execute$ TrigDestroyBlocked | TriggerDescription$ Whenever CARDNAME blocks or becomes blocked by a creature, destroy all Auras attached to that creature.",
+"T:Mode$ AttackerBlockedByCreature | ValidCard$ Card.Self | ValidBlocker$ Creature | Execute$ TrigDestroyBlocker | Secondary$ True | TriggerDescription$ Whenever CARDNAME blocks or becomes blocked by a creature, destroy all Auras attached to that creature.",
+"SVar:TrigDestroyBlocked:DB$ Bookkeeping | Defined$ TriggeredAttacker | RememberObjects$ TriggeredAttacker | SubAbility$ DBDestroy",
+"SVar:TrigDestroyBlocker:DB$ Bookkeeping | Defined$ TriggeredBlocker | RememberObjects$ TriggeredBlocker | SubAbility$ DBDestroy",
+"SVar:DBDestroy:DB$ DestroyAll | ValidCards$ Aura.AttachedTo Card.IsRemembered | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Weatherseed Elf": [
+"A:AB$ Pump | Cost$ T | ValidTgts$ Creature | KW$ Landwalk:Forest | SpellDescription$ Target creature gains forestwalk until end of turn. (It can't be blocked as long as defending player controls a Forest.)"
+],
+"Weatherseed Treefolk": [
+"K:Trample",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME dies, return CARDNAME to its owner's hand.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | Defined$ TriggeredNewCardLKICopy"
+],
+"Wing Snare": [
+"A:SP$ Destroy | ValidTgts$ Creature.withFlying | TgtPrompt$ Select target creature with flying | SpellDescription$ Destroy target creature with flying."
+],
+"Yavimaya Granger": [
+"K:Echo:2 G",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigChange | OptionalDecider$ You | TriggerDescription$ When CARDNAME enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+"SVar:TrigChange:DB$ ChangeZone | Origin$ Library | Destination$ Battlefield | Tapped$ True | ChangeType$ Land.Basic | ChangeTypeDesc$ basic land | ShuffleNonMandatory$ True"
+],
+"Yavimaya Scion": [
+"K:Protection:Artifact"
+],
+"Yavimaya Wurm": [
+"K:Trample"
+],
+"Angel's Trumpet": [
+"S:Mode$ Continuous | Affected$ Creature | AddKeyword$ Vigilance | Description$ All creatures have vigilance.",
+"T:Mode$ Phase | Phase$ End of Turn | ValidPlayer$ Player | Execute$ TrigTapAll | TriggerZones$ Battlefield | TriggerDescription$ At the beginning of each player's end step, tap all untapped creatures that player controls that didn't attack this turn. CARDNAME deals damage to the player equal to the number of creatures tapped this way.",
+"SVar:TrigTapAll:DB$ TapAll | ValidCards$ Creature.untapped+!attackedThisTurn+ControlledBy TriggeredPlayer | RememberTapped$ True | SubAbility$ DBDamage",
+"SVar:DBDamage:DB$ DealDamage | Defined$ TriggeredPlayer | NumDmg$ AngelDamage | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:AngelDamage:Remembered$Amount"
+],
+"Beast of Burden": [
+"S:Mode$ Continuous | CharacteristicDefining$ True | SetPower$ X | SetToughness$ X | Description$ CARDNAME's power and toughness are each equal to the number of creatures on the battlefield.",
+"SVar:X:Count$Valid Creature",
+"SVar:BuffedBy:Creature",
+"SVar:NoZeroToughnessAI:True"
+],
+"Crawlspace": [
+"S:Mode$ AttackRestrict | MaxAttackers$ 2 | ValidDefender$ You | Description$ No more than two creatures can attack you each combat.",
+"SVar:NonStackingEffect:True"
+],
+"Damping Engine": [
+"S:Mode$ Continuous,CantPlayLand,CantBeCast | Affected$ Player.withMostPermanentInPlay | ValidCard$ Artifact,Creature,Enchantment,Land | Caster$ Player.withMostPermanentInPlay | Player$ Player.withMostPermanentInPlay | IgnoreEffectCost$ Sac<1/Permanent> | Description$ A player who controls more permanents than each other player can't play lands or cast artifact, creature, or enchantment spells. That player may sacrifice a permanent for that player to ignore this effect until end of turn."
+],
+"Defense Grid": [
+"S:Mode$ RaiseCost | Activator$ Player.!Active | Type$ Spell | Amount$ 3 | Description$ Each spell costs {3} more to cast except during its controller's turn."
+],
+"Grim Monolith": [
+"R:Event$ Untap | ValidCard$ Card.Self | ValidStepTurnToController$ You | Layer$ CantHappen | Description$ This artifact doesn't untap during your untap step.",
+"A:AB$ Mana | Cost$ T | Produced$ C | Amount$ 3 | SpellDescription$ Add {C}{C}{C}.",
+"A:AB$ Untap | Cost$ 4 | AILogic$ AtOppEOT | SpellDescription$ Untap this artifact."
+],
+"Iron Maiden": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ Opponent | TriggerZones$ Battlefield | Execute$ TrigDamage | TriggerDescription$ At the beginning of each opponent's upkeep, CARDNAME deals X damage to that player, where X is the number of cards in their hand minus 4.",
+"SVar:TrigDamage:DB$ DealDamage | Defined$ TriggeredPlayer | NumDmg$ X",
+"SVar:X:TriggeredPlayer$CardsInHand/Minus.4"
+],
+"Jhoira's Toolbox": [
+"A:AB$ Regenerate | Cost$ 2 | ValidTgts$ Creature.Artifact | TgtPrompt$ Select target artifact creature. | SpellDescription$ Regenerate target artifact creature."
+],
+"Memory Jar": [
+"A:AB$ ChangeZoneAll | Cost$ T Sac<1/CARDNAME> | ChangeType$ Card | Origin$ Hand | Destination$ Exile | ExileFaceDown$ True | RememberChanged$ True | SubAbility$ DrawEach | SpellDescription$ Each player exiles all cards from their hand face down and draws seven cards. At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way.",
+"SVar:DrawEach:DB$ Draw | Defined$ Player | NumCards$ 7 | SubAbility$ DelayedReturn",
+"SVar:DelayedReturn:DB$ DelayedTrigger | Mode$ Phase | Phase$ End of Turn | Execute$ DiscardEach | RememberObjects$ RememberedLKI | TriggerDescription$ At the beginning of the next end step, each player discards their hand and returns to their hand each card they exiled this way. | SubAbility$ DBCleanup",
+"SVar:DiscardEach:DB$ Discard | Defined$ Player | Mode$ Hand | SubAbility$ ReturnAll",
+"SVar:ReturnAll:DB$ ChangeZone | Origin$ Exile | Destination$ Hand | Defined$ DelayTriggerRememberedLKI",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Quicksilver Amulet": [
+"A:AB$ ChangeZone | Cost$ 4 T | Origin$ Hand | Destination$ Battlefield | ChangeType$ Creature | ChangeNum$ 1 | SpellDescription$ You may put a creature card from your hand onto the battlefield."
+],
+"Ring of Gix": [
+"K:Echo:3",
+"A:AB$ Tap | Cost$ 1 T | ValidTgts$ Artifact,Creature,Land | TgtPrompt$ Select target artifact, creature, or land | SpellDescription$ Tap target artifact, creature, or land."
+],
+"Scrapheap": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Artifact.YouCtrl,Enchantment.YouCtrl | TriggerZones$ Battlefield | Execute$ TrigGainLife | TriggerDescription$ Whenever an artifact or enchantment is put into your graveyard from the battlefield, you gain 1 life.",
+"SVar:TrigGainLife:DB$ GainLife | Defined$ You | LifeAmount$ 1"
+],
+"Thran Lens": [
+"S:Mode$ Continuous | Affected$ Permanent | SetColor$ Colorless | Description$ All permanents are colorless.",
+"SVar:NonStackingEffect:True"
+],
+"Thran War Machine": [
+"S:Mode$ MustAttack | ValidCreature$ Card.Self | Description$ CARDNAME attacks each combat if able.",
+"K:Echo:4"
+],
+"Thran Weaponry": [
+"K:Echo:4",
+"K:You may choose not to untap CARDNAME during your untap step.",
+"A:AB$ PumpAll | Cost$ 2 T | ValidCards$ Creature | Duration$ UntilUntaps | NumAtt$ +2 | NumDef$ +2 | SpellDescription$ All creatures get +2/+2 for as long as CARDNAME remains tapped."
+],
+"Ticking Gnomes": [
+"K:Echo:3",
+"A:AB$ DealDamage | Cost$ Sac<1/CARDNAME> | ValidTgts$ Any | NumDmg$ 1 | SpellDescription$ It deals 1 damage to any target."
+],
+"Urza's Blueprints": [
+"A:AB$ Draw | Cost$ T | NumCards$ 1 | SpellDescription$ Draw a card.",
+"K:Echo:6"
+],
+"Wheel of Torture": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ Opponent | TriggerZones$ Battlefield | Execute$ TrigDamage | TriggerDescription$ At the beginning of each opponent's upkeep, CARDNAME deals X damage to that player, where X is 3 minus the number of cards in their hand.",
+"SVar:TrigDamage:DB$ DealDamage | Defined$ TriggeredPlayer | NumDmg$ X",
+"SVar:X:TriggeredPlayer$CardsInHand/NMinus.3"
+],
+"Faerie Conclave": [
+"R:Event$ Moved | ValidCard$ Card.Self | Destination$ Battlefield | ReplacementResult$ Updated | ReplaceWith$ ETBTapped | Description$ CARDNAME enters tapped.",
+"SVar:ETBTapped:DB$ Tap | Defined$ Self | ETB$ True",
+"A:AB$ Mana | Cost$ T | Produced$ U | SpellDescription$ Add {U}.",
+"A:AB$ Animate | Cost$ 1 U | Defined$ Self | Power$ 2 | Toughness$ 1 | Types$ Creature,Faerie | Colors$ Blue | OverwriteColors$ True | Keywords$ Flying | SpellDescription$ CARDNAME becomes a 2/1 blue Faerie creature with flying until end of turn. It's still a land. (It can't be blocked except by creatures with flying or reach.)"
+],
+"Forbidding Watchtower": [
+"R:Event$ Moved | ValidCard$ Card.Self | Destination$ Battlefield | ReplacementResult$ Updated | ReplaceWith$ ETBTapped | Description$ CARDNAME enters tapped.",
+"SVar:ETBTapped:DB$ Tap | Defined$ Self | ETB$ True",
+"A:AB$ Mana | Cost$ T | Produced$ W | SpellDescription$ Add {W}.",
+"A:AB$ Animate | Cost$ 1 W | Defined$ Self | Power$ 1 | Toughness$ 5 | Types$ Creature,Soldier | Colors$ White | OverwriteColors$ True | SpellDescription$ CARDNAME becomes a 1/5 white Soldier creature until end of turn. It's still a land."
+],
+"Ghitu Encampment": [
+"R:Event$ Moved | ValidCard$ Card.Self | Destination$ Battlefield | ReplacementResult$ Updated | ReplaceWith$ ETBTapped | Description$ CARDNAME enters tapped.",
+"SVar:ETBTapped:DB$ Tap | Defined$ Self | ETB$ True",
+"A:AB$ Mana | Cost$ T | Produced$ R | SpellDescription$ Add {R}.",
+"A:AB$ Animate | Cost$ 1 R | Defined$ Self | Power$ 2 | Toughness$ 1 | Types$ Creature,Warrior | Colors$ Red | OverwriteColors$ True | Keywords$ First Strike | SpellDescription$ CARDNAME becomes a 2/1 red Warrior creature with first strike until end of turn. It's still a land. (It deals combat damage before creatures without first strike.)"
+],
+"Spawning Pool": [
+"R:Event$ Moved | ValidCard$ Card.Self | Destination$ Battlefield | ReplacementResult$ Updated | ReplaceWith$ ETBTapped | Description$ CARDNAME enters tapped.",
+"SVar:ETBTapped:DB$ Tap | Defined$ Self | ETB$ True",
+"A:AB$ Mana | Cost$ T | Produced$ B | SpellDescription$ Add {B}.",
+"A:AB$ Animate | Cost$ 1 B | Defined$ Self | Power$ 1 | Toughness$ 1 | Types$ Creature,Skeleton | Colors$ Black | OverwriteColors$ True | Abilities$ ABRegen | SpellDescription$ CARDNAME becomes a 1/1 black Skeleton creature with \"{B}: Regenerate this creature\" until end of turn. It's still a land. (If it regenerates, the next time it would be destroyed this turn, it isn't. Instead tap it, remove all damage from it, and remove it from combat.)",
+"SVar:ABRegen:AB$ Regenerate | Cost$ B | SpellDescription$ Regenerate CARDNAME."
+],
+"Treetop Village": [
+"R:Event$ Moved | ValidCard$ Card.Self | Destination$ Battlefield | ReplacementResult$ Updated | ReplaceWith$ ETBTapped | Description$ CARDNAME enters tapped.",
+"SVar:ETBTapped:DB$ Tap | Defined$ Self | ETB$ True",
+"A:AB$ Mana | Cost$ T | Produced$ G | SpellDescription$ Add {G}.",
+"A:AB$ Animate | Cost$ 1 G | Defined$ Self | Power$ 3 | Toughness$ 3 | Types$ Creature,Ape | Colors$ Green | OverwriteColors$ True | Keywords$ Trample | SpellDescription$ CARDNAME becomes a 3/3 green Ape creature with trample until end of turn. It's still a land. (It can deal excess combat damage to the player or planeswalker it's attacking.)"
+],
+"Academy Rector": [
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigExile | TriggerDescription$ When CARDNAME dies, you may exile it. If you do, search your library for an enchantment card and put that card onto the battlefield, then shuffle.",
+"SVar:TrigExile:AB$ ChangeZone | Cost$ ExileAnyGrave<1/Card.TriggeredNewCard> | Origin$ Library | Destination$ Battlefield | ChangeType$ Enchantment.YouOwn | ChangeNum$ 1",
+"SVar:SacMe:4"
+],
+"Archery Training": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | OptionalDecider$ You | Execute$ TrigPutCounter | TriggerDescription$ At the beginning of your upkeep, you may put an arrow counter on CARDNAME.",
+"SVar:TrigPutCounter:DB$ PutCounter | Defined$ Self | CounterType$ ARROW | CounterNum$ 1",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddAbility$ ArcheryDamage | Description$ Enchanted creature has \"{T}: This creature deals X damage to target attacking or blocking creature, where X is the number of arrow counters on CARDNAME.\"",
+"SVar:ArcheryDamage:AB$ DealDamage | Cost$ T | ValidTgts$ Creature.attacking,Creature.blocking | TgtPrompt$ Select target attacking or blocking creature | NumDmg$ ArcheryX | SpellDescription$ CARDNAME deals X damage to target attacking or blocking creature, where X is the number of arrow counters on ORIGINALHOST.",
+"SVar:ArcheryX:OriginalHost$CardCounters.ARROW",
+"SVar:NonStackingAttachEffect:True"
+],
+"Capashen Knight": [
+"K:First Strike",
+"A:AB$ Pump | Cost$ 1 W | Defined$ Self | NumAtt$ +1 | SpellDescription$ CARDNAME gets +1/+0 until end of turn."
+],
+"Capashen Standard": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddPower$ 1 | AddToughness$ 1 | Description$ Enchanted creature gets +1/+1.",
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Capashen Templar": [
+"A:AB$ Pump | Cost$ W | Defined$ Self | NumDef$ +1 | SpellDescription$ CARDNAME gets +0/+1 until end of turn."
+],
+"False Prophet": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigSac | TriggerDescription$ When CARDNAME dies, exile all creatures.",
+"SVar:TrigSac:DB$ ChangeZoneAll | ChangeType$ Creature | Origin$ Battlefield | Destination$ Exile"
+],
+"Fend Off": [
+"A:SP$ Effect | ValidTgts$ Creature | ReplacementEffects$ RPrevent | RememberObjects$ Targeted | ExileOnMoved$ Battlefield | SpellDescription$ Prevent all combat damage that would be dealt by target creature this turn.",
+"SVar:RPrevent:Event$ DamageDone | Prevent$ True | IsCombat$ True | ValidSource$ Card.IsRemembered | Description$ Prevent all combat damage that would be dealt by target creature this turn.",
+"K:Cycling:2"
+],
+"Field Surgeon": [
+"A:AB$ PreventDamage | Cost$ tapXType<1/Creature> | ValidTgts$ Creature | Amount$ 1 | SpellDescription$ Prevent the next 1 damage that would be dealt to target creature this turn."
+],
+"Flicker": [
+"A:SP$ ChangeZone | ValidTgts$ Permanent.!token | Origin$ Battlefield | Destination$ Exile | TgtPrompt$ Select target nontoken permanent | RememberTargets$ True | SubAbility$ DBReturn | SpellDescription$ Exile target nontoken permanent, then return it to the battlefield under its owner's control.",
+"SVar:DBReturn:DB$ ChangeZone | Defined$ Remembered | Origin$ All | Destination$ Battlefield | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Jasmine Seer": [
+"A:AB$ Reveal | Cost$ 2 W T | Defined$ You | RevealValid$ Card.White | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBJasmineLife | SpellDescription$ Reveal any number of white cards in your hand. You gain 2 life for each card revealed this way.",
+"SVar:DBJasmineLife:DB$ GainLife | LifeAmount$ JasmineX | SubAbility$ DBJasmineCleanup",
+"SVar:JasmineX:Remembered$Amount/Twice",
+"SVar:DBJasmineCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Mask of Law and Grace": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddKeyword$ Protection from black & Protection from red | Description$ Enchanted creature has protection from black and from red."
+],
+"Master Healer": [
+"A:AB$ PreventDamage | Cost$ T | ValidTgts$ Any | Amount$ 4 | SpellDescription$ Prevent the next 4 damage that would be dealt to any target this turn."
+],
+"Opalescence": [
+"S:Mode$ Continuous | Affected$ Enchantment.nonAura+Other | SetPower$ AffectedX | SetToughness$ AffectedX | AddType$ Creature | Description$ Each other non-Aura enchantment is a creature in addition to its other types and has base power and base toughness each equal to its mana value.",
+"SVar:AffectedX:Count$CardManaCost",
+"SVar:PlayMain1:ALWAYS"
+],
+"Reliquary Monk": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME dies, destroy target artifact or enchantment.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Artifact,Enchantment | TgtPrompt$ Select target artifact or enchantment"
+],
+"Replenish": [
+"A:SP$ ChangeZoneAll | ChangeType$ Enchantment.YouOwn | Origin$ Graveyard | Destination$ Battlefield | SpellDescription$ Return all enchantment cards from your graveyard to the battlefield. (Auras with nothing to enchant remain in your graveyard.)"
+],
+"Sanctimony": [
+"T:Mode$ TapsForMana | ValidCard$ Mountain | Activator$ Opponent | TriggerZones$ Battlefield | Execute$ TrigGainLife | OptionalDecider$ You | TriggerDescription$ Whenever an opponent taps a Mountain for mana, you may gain 1 life.",
+"SVar:TrigGainLife:DB$ GainLife | Defined$ You | LifeAmount$ 1"
+],
+"Scent of Jasmine": [
+"A:SP$ Reveal | Defined$ You | RevealValid$ Card.White | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBScentOfJasmineLife | SpellDescription$ Reveal any number of white cards in your hand. You gain 2 life for each card revealed this way.",
+"SVar:DBScentOfJasmineLife:DB$ GainLife | LifeAmount$ ScentOfJasmineX | SubAbility$ DBScentOfJasmineCleanup",
+"SVar:ScentOfJasmineX:Remembered$Amount/Twice",
+"SVar:DBScentOfJasmineCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Scour": [
+"A:SP$ ChangeZone | Origin$ Battlefield | Destination$ Exile | ValidTgts$ Enchantment | SubAbility$ ExileYard | SpellDescription$ Exile target enchantment. Search its controller's graveyard, hand, and library for all cards with the same name as that enchantment and exile them. Then that player shuffles.",
+"SVar:ExileYard:DB$ ChangeZoneAll | Origin$ Graveyard | Destination$ Exile | Defined$ TargetedController | ChangeType$ TargetedCard.sameName | SubAbility$ ExileHand | StackDescription$ None",
+"SVar:ExileHand:DB$ ChangeZone | Origin$ Hand | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInHand | Chooser$ You | SubAbility$ ExileLib | StackDescription$ None",
+"SVar:ExileLib:DB$ ChangeZone | Origin$ Library | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInLib | Chooser$ You | Shuffle$ True | StackDescription$ None",
+"SVar:NumInHand:TargetedController$CardsInHand",
+"SVar:NumInLib:TargetedController$CardsInLibrary"
+],
+"Serra Advocate": [
+"K:Flying",
+"A:AB$ Pump | Cost$ T | ValidTgts$ Creature.attacking,Creature.blocking | TgtPrompt$ Select target attacking or blocking creature | NumAtt$ +2 | NumDef$ +2 | SpellDescription$ Target attacking or blocking creature gets +2/+2 until end of turn."
+],
+"Solidarity": [
+"A:SP$ PumpAll | ValidCards$ Creature.YouCtrl | NumDef$ +5 | SpellDescription$ Creatures you control get +0/+5 until end of turn."
+],
+"Tethered Griffin": [
+"K:Flying",
+"T:Mode$ Always | TriggerZones$ Battlefield | IsPresent$ Enchantment.YouCtrl | PresentCompare$ EQ0 | Execute$ TrigSac | TriggerDescription$ When you control no enchantments, sacrifice CARDNAME.",
+"SVar:TrigSac:DB$ Sacrifice",
+"SVar:NeedsToPlay:Enchantment.YouCtrl"
+],
+"Tormented Angel": [
+"K:Flying"
+],
+"Voice of Duty": [
+"K:Flying",
+"K:Protection from green"
+],
+"Voice of Reason": [
+"K:Flying",
+"K:Protection from blue"
+],
+"Wall of Glare": [
+"K:Defender",
+"S:Mode$ Continuous | AffectedDefined$ Self | CanBlockAny$ True | Description$ CARDNAME can block any number of creatures."
+],
+"Aura Thief": [
+"K:Flying",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigGainControl | TriggerDescription$ When CARDNAME dies, you gain control of all enchantments. (You don't get to move Auras.)",
+"SVar:TrigGainControl:DB$ GainControl | AllValid$ Enchantment | NewController$ You"
+],
+"Blizzard Elemental": [
+"K:Flying",
+"A:AB$ Untap | Cost$ 3 U | SpellDescription$ Untap CARDNAME."
+],
+"Brine Seer": [
+"A:AB$ Reveal | Cost$ 2 U T | Defined$ You | RevealValid$ Card.Blue | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBCounter | SpellDescription$ Reveal any number of blue cards in your hand. Counter target spell unless its controller pays {1} for each card revealed this way.",
+"SVar:DBCounter:DB$ Counter | TargetType$ Spell | TgtPrompt$ Select target spell | ValidTgts$ Card | UnlessCost$ Y | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:Y:Remembered$Amount"
+],
+"Bubbling Beebles": [
+"S:Mode$ CantBlockBy | ValidAttacker$ Card.Self | IsPresent$ Enchantment.DefenderCtrl | Description$ CARDNAME can't be blocked as long as defending player controls an enchantment."
+],
+"Disappear": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"A:AB$ ChangeZone | Cost$ U | Defined$ Enchanted & Self | Origin$ Battlefield | Destination$ Hand | SpellDescription$ Return enchanted creature and CARDNAME to their owners' hands.",
+"SVar:NonStackingAttachEffect:True"
+],
+"Donate": [
+"A:SP$ TargetOnly | ValidTgts$ Player | SubAbility$ DBGiveControl | AILogic$ DonateTargetPlayer | SpellDescription$ Target player gains control of target permanent you control. | StackDescription$ None",
+"SVar:DBGiveControl:DB$ GainControl | ValidTgts$ Permanent.YouCtrl | TgtPrompt$ Select target permanent you control | Defined$ Targeted | NewController$ ParentTarget | AILogic$ DonateTargetPerm",
+"SVar:DoNotDiscardIfAble:TRUE"
+],
+"Fatigue": [
+"A:SP$ SkipPhase | ValidTgts$ Player | Step$ Draw | SpellDescription$ Target player skips their next draw step."
+],
+"Fledgling Osprey": [
+"S:Mode$ Continuous | AffectedDefined$ Self | Affected$ Card.enchanted | AddKeyword$ Flying | Description$ CARDNAME has flying as long as it's enchanted.",
+"SVar:EnchantMe:Once"
+],
+"Illuminated Wings": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddKeyword$ Flying | Description$ Enchanted creature has flying.",
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | Defined$ You | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Iridescent Drake": [
+"K:Flying",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigChangeZone | TriggerDescription$ When CARDNAME enters, put target Aura card from a graveyard onto the battlefield under your control attached to CARDNAME.",
+"SVar:TrigChangeZone:DB$ ChangeZone | Origin$ Graveyard | Destination$ Battlefield | ValidTgts$ Aura | AttachedTo$ Self | GainControl$ True"
+],
+"Kingfisher": [
+"K:Flying",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigDraw | TriggerDescription$ When CARDNAME dies, draw a card.",
+"SVar:TrigDraw:DB$ Draw | Defined$ TriggeredCardController | NumCards$ 1",
+"SVar:SacMe:1"
+],
+"Mental Discipline": [
+"A:AB$ Draw | Cost$ 1 U Discard<1/Card> | NumCards$ 1 | SpellDescription$ Draw a card.",
+"SVar:NonStackingEffect:True"
+],
+"Metathran Elite": [
+"S:Mode$ CantBlockBy | ValidAttacker$ Card.Self+enchanted | Description$ CARDNAME can't be blocked as long as it's enchanted.",
+"SVar:EnchantMe:Once"
+],
+"Metathran Soldier": [
+"S:Mode$ CantBlockBy | ValidAttacker$ Creature.Self | Description$ CARDNAME can't be blocked."
+],
+"Opposition": [
+"A:AB$ Tap | Cost$ tapXType<1/Creature> | ValidTgts$ Artifact,Creature,Land | TgtPrompt$ Select target artifact, creature or land | SpellDescription$ Tap target artifact, creature or land.",
+"SVar:NonStackingEffect:True"
+],
+"Private Research": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | OptionalDecider$ You | Execute$ TrigPrivateResearchPutCounter | TriggerDescription$ At the beginning of your upkeep, you may put a page counter on CARDNAME.",
+"SVar:TrigPrivateResearchPutCounter:DB$ PutCounter | Defined$ Self | CounterType$ PAGE | CounterNum$ 1",
+"T:Mode$ ChangesZone | ValidCard$ Card.AttachedBy | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigPrivateResearchDraw | TriggerDescription$ When enchanted creature dies, draw a card for each page counter on CARDNAME.",
+"SVar:TrigPrivateResearchDraw:DB$ Draw | NumCards$ PrivateResearchX",
+"SVar:PrivateResearchX:Count$CardCounters.PAGE"
+],
+"Quash": [
+"A:SP$ Counter | TargetType$ Spell | ValidTgts$ Instant,Sorcery | SubAbility$ ExileYard | SpellDescription$ Counter target instant or sorcery spell. Search its controller's graveyard, hand, and library for all cards with the same name as that spell and exile them. Then that player shuffles.",
+"SVar:ExileYard:DB$ ChangeZoneAll | Origin$ Graveyard | Destination$ Exile | Defined$ TargetedController | ChangeType$ TargetedCard.sameName | SubAbility$ ExileHand | StackDescription$ None",
+"SVar:ExileHand:DB$ ChangeZone | Origin$ Hand | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInHand | Chooser$ You | SubAbility$ ExileLib | StackDescription$ None",
+"SVar:ExileLib:DB$ ChangeZone | Origin$ Library | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInLib | Chooser$ You | Shuffle$ True | StackDescription$ None",
+"SVar:NumInHand:TargetedController$CardsInHand",
+"SVar:NumInLib:TargetedController$CardsInLibrary"
+],
+"Rayne, Academy Chancellor": [
+"T:Mode$ BecomesTarget | ValidTarget$ You,Permanent.YouCtrl+inZoneBattlefield | ValidSource$ SpellAbility.OppCtrl | TriggerZones$ Battlefield | Execute$ TrigDraw | OptionalDecider$ You | TriggerDescription$ Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, you may draw a card. You may draw an additional card if CARDNAME is enchanted.",
+"SVar:TrigDraw:DB$ Draw | SubAbility$ TrigAddDraw | SpellDescription$ Draw a card.",
+"SVar:TrigAddDraw:DB$ Draw | ConditionPresent$ Card.Self+enchanted | ConditionCompare$ GE1 | OptionalDecider$ You | SpellDescription$ Draw an additional card if CARDNAME is enchanted.",
+"SVar:EnchantMe:Once"
+],
+"Rescue": [
+"A:SP$ ChangeZone | Origin$ Battlefield | Destination$ Hand | ValidTgts$ Permanent.YouCtrl | SpellDescription$ Return target permanent you control to its owner's hand."
+],
+"Scent of Brine": [
+"A:SP$ Reveal | Defined$ You | RevealValid$ Card.Blue | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBScentOfBrineCounter | SpellDescription$ Reveal any number of blue cards in your hand. Counter target spell unless its controller pays {1} for each card revealed this way.",
+"SVar:DBScentOfBrineCounter:DB$ Counter | TargetType$ Spell | TgtPrompt$ Select target spell | ValidTgts$ Card | UnlessCost$ ScentOfBrineX | SubAbility$ DBScentOfBrineCleanup",
+"SVar:DBScentOfBrineCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:ScentOfBrineX:Remembered$Amount"
+],
+"Sigil of Sleep": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curiosity",
+"T:Mode$ DamageDone | ValidSource$ Creature.AttachedBy | ValidTarget$ Player | Execute$ TrigReturn | TriggerZones$ Battlefield | TriggerDescription$ Whenever enchanted creature deals damage to a player, return target creature that player controls to its owner's hand.",
+"SVar:TrigReturn:DB$ ChangeZone | ValidTgts$ Creature | TargetsWithDefinedController$ TriggeredTarget | TgtPrompt$ Select target creature your opponent controls | IsCurse$ True | Origin$ Battlefield | Destination$ Hand"
+],
+"Telepathic Spies": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigPeek | TriggerDescription$ When CARDNAME enters, look at target opponent's hand.",
+"SVar:TrigPeek:DB$ RevealHand | ValidTgts$ Opponent | Look$ True"
+],
+"Temporal Adept": [
+"A:AB$ ChangeZone | Cost$ U U U T | ValidTgts$ Permanent | Origin$ Battlefield | Destination$ Hand | SpellDescription$ Return target permanent to its owner's hand.",
+"SVar:NonCombatPriority:1"
+],
+"Thieving Magpie": [
+"K:Flying",
+"T:Mode$ DamageDone | ValidSource$ Card.Self | ValidTarget$ Opponent | TriggerZones$ Battlefield | Execute$ TrigDraw | TriggerDescription$ Whenever CARDNAME deals damage to an opponent, draw a card.",
+"SVar:TrigDraw:DB$ Draw | Defined$ You | NumCards$ 1"
+],
+"Treachery": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:GainControl",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | GainControl$ You | Description$ You control enchanted creature.",
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Any | Destination$ Battlefield | Execute$ TrigUntap | TriggerDescription$ When CARDNAME enters, untap up to five lands.",
+"SVar:TrigUntap:DB$ Untap | UntapUpTo$ True | UntapType$ Land | Amount$ 5",
+"SVar:PlayMain1:TRUE",
+"SVar:FreeSpellAI:True"
+],
+"Apprentice Necromancer": [
+"A:AB$ ChangeZone | Cost$ B T Sac<1/CARDNAME> | Origin$ Graveyard | Destination$ Battlefield | ValidTgts$ Creature.YouOwn | AITgts$ Card.cmcGE5 | TgtPrompt$ Select target creature in your graveyard | SubAbility$ DBPump | AILogic$ BeforeCombat | RememberChanged$ True | SpellDescription$ Return target creature card from your graveyard to the battlefield. That creature gains haste. At the beginning of the next end step, sacrifice it.",
+"SVar:DBPump:DB$ Animate | Keywords$ Haste | Defined$ Remembered | Duration$ Permanent | AtEOT$ Sacrifice | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Attrition": [
+"A:AB$ Destroy | Cost$ B Sac<1/Creature> | ValidTgts$ Creature.nonBlack | TgtPrompt$ Select target nonblack creature | SpellDescription$ Destroy target nonblack creature.",
+"SVar:NonStackingEffect:True"
+],
+"Body Snatcher": [
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Any | Destination$ Battlefield | Execute$ DBExileMe | TriggerDescription$ When CARDNAME enters, exile it unless you discard a creature card.",
+"SVar:DBExileMe:DB$ ChangeZone | Defined$ Self | Origin$ Battlefield | Destination$ Exile | UnlessCost$ Discard<1/Creature> | UnlessPayer$ You",
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigBodySnatcherExileMe | TriggerDescription$ When CARDNAME dies, exile CARDNAME and return target creature card from your graveyard to the battlefield.",
+"SVar:TrigBodySnatcherExileMe:DB$ ChangeZone | Defined$ TriggeredNewCardLKICopy | Origin$ Graveyard | Destination$ Exile | SubAbility$ DBBodySnatcherReturnCreature",
+"SVar:DBBodySnatcherReturnCreature:DB$ ChangeZone | ValidTgts$ Creature | TargetsWithDefinedController$ TriggeredCardController | TgtPrompt$ Select target creature from your graveyard | Origin$ Graveyard | Destination$ Battlefield",
+"SVar:NeedsToPlayVar:Y GE2",
+"SVar:Y:Count$ValidHand Creature.YouOwn"
+],
+"Bubbling Muck": [
+"A:SP$ Effect | Triggers$ SwampTrigger | SpellDescription$ Until end of turn, whenever a player taps a Swamp for mana, that player adds an additional {B}.",
+"SVar:SwampTrigger:Mode$ TapsForMana | ValidCard$ Swamp | Execute$ TrigMana | Static$ True | TriggerDescription$ Whenever a player taps a Swamp for mana, that player adds an additional {B}.",
+"SVar:TrigMana:DB$ Mana | Produced$ B | Amount$ 1 | Defined$ TriggeredActivator"
+],
+"Carnival of Souls": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Creature | TriggerZones$ Battlefield | Execute$ TrigLoseLife | TriggerDescription$ Whenever a creature enters, you lose 1 life and add {B}.",
+"SVar:TrigLoseLife:DB$ LoseLife | Defined$ You | LifeAmount$ 1 | SubAbility$ DBMana",
+"SVar:DBMana:DB$ Mana | Produced$ B"
+],
+"Chime of Night": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME is put into a graveyard from the battlefield, destroy target nonblack creature.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Creature.nonBlack | TgtPrompt$ Select target nonblack creature"
+],
+"Disease Carriers": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigPump | TriggerDescription$ When CARDNAME dies, target creature gets -2/-2 until end of turn.",
+"SVar:TrigPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ -2 | NumDef$ -2 | IsCurse$ True"
+],
+"Dying Wail": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"T:Mode$ ChangesZone | ValidCard$ Card.AttachedBy | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigDiscard | TriggerDescription$ When enchanted creature dies, target player discards two cards.",
+"SVar:TrigDiscard:DB$ Discard | ValidTgts$ Player | NumCards$ 2 | Mode$ TgtChoose"
+],
+"Encroach": [
+"A:SP$ Discard | ValidTgts$ Player | Mode$ RevealYouChoose | DiscardValid$ Land.nonBasic | DiscardValidDesc$ nonbasic land | SpellDescription$ Target player reveals their hand. You choose a nonbasic land card from it. That player discards that card."
+],
+"Eradicate": [
+"A:SP$ ChangeZone | Origin$ Battlefield | Destination$ Exile | ValidTgts$ Creature.nonBlack | TgtPrompt$ Select target nonblack creature | SubAbility$ ExileYard | SpellDescription$ Exile target nonblack creature. Search its controller's graveyard, hand, and library for all cards with the same name as that creature and exile them. Then that player shuffles.",
+"SVar:ExileYard:DB$ ChangeZoneAll | Origin$ Graveyard | Destination$ Exile | Defined$ TargetedController | ChangeType$ TargetedCard.sameName | SubAbility$ ExileHand | StackDescription$ None",
+"SVar:ExileHand:DB$ ChangeZone | Origin$ Hand | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInHand | Chooser$ You | SubAbility$ ExileLib | StackDescription$ None",
+"SVar:ExileLib:DB$ ChangeZone | Origin$ Library | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInLib | Chooser$ You | Shuffle$ True | StackDescription$ None",
+"SVar:NumInHand:TargetedController$CardsInHand",
+"SVar:NumInLib:TargetedController$CardsInLibrary"
+],
+"Festering Wound": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Curse",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigPutCounter | OptionalDecider$ You | TriggerDescription$ At the beginning of your upkeep, you may put an infection counter on CARDNAME.",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ Player.EnchantedController | TriggerZones$ Battlefield | Execute$ TrigDamage | TriggerDescription$ At the beginning of the upkeep of enchanted creature's controller, CARDNAME deals X damage to that player, where X is the number of infection counters on CARDNAME.",
+"SVar:TrigPutCounter:DB$ PutCounter | Defined$ Self | CounterType$ INFECTION | CounterNum$ 1",
+"SVar:TrigDamage:DB$ DealDamage | Defined$ TriggeredPlayer | NumDmg$ X",
+"SVar:X:Count$CardCounters.INFECTION"
+],
+"Lurking Jackals": [
+"T:Mode$ Always | CheckSVar$ OpponentSmallest | SVarCompare$ LE10 | TriggerZones$ Battlefield | Execute$ TrigLurkingJackalsAnimate | IsPresent$ Card.Self+Enchantment | ResolvingCheck$ IsPresent | TriggerDescription$ When an opponent has 10 or less life, if CARDNAME is an enchantment, CARDNAME becomes a 3/2 Jackal creature.",
+"SVar:TrigLurkingJackalsAnimate:DB$ Animate | Types$ Creature,Jackal | Power$ 3 | Toughness$ 2 | RemoveCardTypes$ True | RemoveCreatureTypes$ True | Duration$ Permanent",
+"SVar:OpponentSmallest:PlayerCountOpponents$LowestLifeTotal"
+],
+"Nightshade Seer": [
+"A:AB$ Reveal | Cost$ 2 B T | Defined$ You | RevealValid$ Card.Black | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBNightshadePump | SpellDescription$ Reveal any number of black cards in your hand. Target creature gets -X/-X until end of turn, where X is the number of cards revealed this way.",
+"SVar:DBNightshadePump:DB$ Pump | ValidTgts$ Creature | NumAtt$ -NightshadeX | NumDef$ -NightshadeX | IsCurse$ True | SubAbility$ DBNightshadeCleanup",
+"SVar:DBNightshadeCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:NightshadeX:Remembered$Amount"
+],
+"Phyrexian Monitor": [
+"A:AB$ Regenerate | Cost$ B | SpellDescription$ Regenerate CARDNAME."
+],
+"Phyrexian Negator": [
+"K:Trample",
+"T:Mode$ DamageDoneOnce | ValidTarget$ Card.Self | Execute$ TrigSac | TriggerZones$ Battlefield | TriggerDescription$ Whenever CARDNAME is dealt damage, sacrifice that many permanents.",
+"SVar:TrigSac:DB$ Sacrifice | Amount$ X | SacValid$ Permanent",
+"SVar:X:TriggerCount$DamageAmount"
+],
+"Plague Dogs": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigNausea | TriggerDescription$ When CARDNAME dies, all creatures get -1/-1 until end of turn.",
+"SVar:TrigNausea:DB$ PumpAll | ValidCards$ Creature | NumAtt$ -1 | NumDef$ -1 | IsCurse$ True | SpellDescription$ All creatures get -1/-1 until end of turn.",
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Rapid Decay": [
+"A:SP$ ChangeZone | TargetMin$ 0 | TargetMax$ 3 | TargetsWithSameController$ True | Origin$ Graveyard | Destination$ Exile | TgtPrompt$ Choose target card in a graveyard | ValidTgts$ Card | SpellDescription$ Exile up to three target cards from a single graveyard.",
+"K:Cycling:2"
+],
+"Ravenous Rats": [
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDiscard | TriggerDescription$ When CARDNAME enters, target opponent discards a card.",
+"SVar:TrigDiscard:DB$ Discard | ValidTgts$ Opponent | NumCards$ 1 | Mode$ TgtChoose"
+],
+"Scent of Nightshade": [
+"A:SP$ Reveal | Defined$ You | RevealValid$ Card.Black | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBScentOfNightshadePump | SpellDescription$ Reveal any number of black cards in your hand. Target creature gets -X/-X until end of turn, where X is the number of cards revealed this way.",
+"SVar:DBScentOfNightshadePump:DB$ Pump | ValidTgts$ Creature | NumAtt$ -ScentOfNightshadeX | NumDef$ -ScentOfNightshadeX | IsCurse$ True | SubAbility$ DBScentOfNightshadeCleanup",
+"SVar:DBScentOfNightshadeCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:ScentOfNightshadeX:Remembered$Amount"
+],
+"Skittering Horror": [
+"T:Mode$ SpellCast | ValidCard$ Creature | ValidActivatingPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigSac | TriggerDescription$ When you cast a creature spell, sacrifice CARDNAME.",
+"SVar:TrigSac:DB$ Sacrifice"
+],
+"Slinking Skirge": [
+"K:Flying",
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Soul Feast": [
+"A:SP$ LoseLife | ValidTgts$ Player | TgtPrompt$ Select a player | LifeAmount$ 4 | SubAbility$ DBGainLife | SpellDescription$ Target player loses 4 life and you gain 4 life.",
+"SVar:DBGainLife:DB$ GainLife | Defined$ You | LifeAmount$ 4"
+],
+"Squirming Mass": [
+"K:Fear"
+],
+"Twisted Experiment": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddPower$ 3 | AddToughness$ -1 | Description$ Enchanted creature gets +3/-1."
+],
+"Yawgmoth's Bargain": [
+"R:Event$ BeginPhase | ActiveZones$ Battlefield | ValidPlayer$ You | Phase$ Draw | Skip$ True | Description$ Skip your draw step.",
+"A:AB$ Draw | Cost$ PayLife<1> | NumCards$ 1 | AILogic$ YawgmothsBargain | AILifeThreshold$ 1 | SpellDescription$ Draw a card.",
+"SVar:AICastPreference:NeverCastIfLifeBelow$ 7",
+"SVar:NonStackingEffect:True"
+],
+"Aether Sting": [
+"T:Mode$ SpellCast | ValidCard$ Creature | ValidActivatingPlayer$ Opponent | TriggerZones$ Battlefield | Execute$ TrigDealDamage | TriggerDescription$ Whenever an opponent casts a creature spell, CARDNAME deals 1 damage to that player.",
+"SVar:TrigDealDamage:DB$ DealDamage | Defined$ TriggeredActivator | NumDmg$ 1"
+],
+"Bloodshot Cyclops": [
+"A:AB$ DealDamage | Cost$ T Sac<1/Creature> | ValidTgts$ Any | NumDmg$ X | SpellDescription$ CARDNAME deals damage equal to the sacrificed creature's power to any target.",
+"SVar:X:Sacrificed$CardPower"
+],
+"Cinder Seer": [
+"A:AB$ Reveal | Cost$ 2 R T | Defined$ You | RevealValid$ Card.Red | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBCinderDamage | SpellDescription$ Reveal any number of red cards in your hand. CARDNAME deals X damage to any target, where X is the number of cards revealed this way.",
+"SVar:DBCinderDamage:DB$ DealDamage | ValidTgts$ Any | NumDmg$ X | SubAbility$ DBCinderCleanup",
+"SVar:X:Remembered$Amount",
+"SVar:DBCinderCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Colos Yearling": [
+"K:Landwalk:Mountain",
+"A:AB$ Pump | Cost$ R | Defined$ Self | NumAtt$ +1 | SpellDescription$ CARDNAME gets +1/+0 until end of turn."
+],
+"Covetous Dragon": [
+"K:Flying",
+"T:Mode$ Always | TriggerZones$ Battlefield | IsPresent$ Artifact.YouCtrl | PresentCompare$ EQ0 | Execute$ TrigSac | TriggerDescription$ When you control no artifacts, sacrifice CARDNAME.",
+"SVar:TrigSac:DB$ Sacrifice",
+"SVar:NeedsToPlay:Artifact.YouCtrl"
+],
+"Flame Jet": [
+"A:SP$ DealDamage | ValidTgts$ Player,Planeswalker | TgtPrompt$ Select target player or planeswalker | NumDmg$ 3 | SpellDescription$ CARDNAME deals 3 damage to target player or planeswalker.",
+"K:Cycling:2"
+],
+"Goblin Berserker": [
+"K:First Strike",
+"K:Haste"
+],
+"Goblin Festival": [
+"A:AB$ DealDamage | Cost$ 2 | NumDmg$ 1 | ValidTgts$ Any | SubAbility$ ControlFlip | SpellDescription$ CARDNAME deals 1 damage to any target. Flip a coin. If you lose the flip, choose one of your opponents. That player gains control of CARDNAME.",
+"SVar:ControlFlip:DB$ FlipCoin | Defined$ You | LoseSubAbility$ ChooseOpp",
+"SVar:ChooseOpp:DB$ ChoosePlayer | Defined$ You | Choices$ Opponent | AILogic$ Curse | SubAbility$ LoseControl",
+"SVar:LoseControl:DB$ GainControl | Defined$ Self | NewController$ ChosenPlayer | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearChosenPlayer$ True"
+],
+"Goblin Gardener": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME dies, destroy target land.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Land | TgtPrompt$ Select target land"
+],
+"Goblin Marshal": [
+"K:Echo:4 R R",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigToken | TriggerDescription$ When CARDNAME enters or dies, create two 1/1 red Goblin creature tokens.",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigToken | Secondary$ True | TriggerDescription$ When CARDNAME enters or dies, create two 1/1 red Goblin creature tokens.",
+"SVar:TrigToken:DB$ Token | TokenAmount$ 2 | TokenScript$ r_1_1_goblin | TokenOwner$ You"
+],
+"Goblin Masons": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME dies, destroy target Wall.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Wall | TgtPrompt$ Select target wall"
+],
+"Hulking Ogre": [
+"S:Mode$ CantBlock | ValidCard$ Card.Self | Description$ CARDNAME can't block."
+],
+"Impatience": [
+"T:Mode$ Phase | Phase$ End of Turn | CheckSVar$ TrigCast | SVarCompare$ EQ0 | Execute$ ImpatientDamage | TriggerZones$ Battlefield | TriggerDescription$ At the beginning of each player's end step, if that player didn't cast a spell this turn, CARDNAME deals 2 damage to that player.",
+"SVar:ImpatientDamage:DB$ DealDamage | Defined$ TriggeredPlayer | NumDmg$ 2",
+"SVar:TrigCast:Count$ThisTurnCast_Card.ControlledBy TriggeredPlayer"
+],
+"Incendiary": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | OptionalDecider$ You | Execute$ TrigPutCounter | TriggerDescription$ At the beginning of your upkeep, you may put a fuse counter on CARDNAME.",
+"SVar:TrigPutCounter:DB$ PutCounter | Defined$ Self | CounterType$ FUSE | CounterNum$ 1",
+"T:Mode$ ChangesZone | ValidCard$ Card.AttachedBy | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigDamage | TriggerDescription$ When enchanted creature dies, CARDNAME deals X damage to any target, where X is the number of fuse counters on CARDNAME.",
+"SVar:TrigDamage:DB$ DealDamage | ValidTgts$ Any | NumDmg$ X",
+"SVar:X:Count$CardCounters.FUSE"
+],
+"Keldon Champion": [
+"K:Haste",
+"K:Echo:2 R R",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDealDamage | TriggerDescription$ When CARDNAME enters, it deals 3 damage to target player or planeswalker.",
+"SVar:TrigDealDamage:DB$ DealDamage | ValidTgts$ Player,Planeswalker | TgtPrompt$ Select target player or planeswalker | NumDmg$ 3"
+],
+"Keldon Vandals": [
+"K:Echo:2 R",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigDestroy | TriggerDescription$ When CARDNAME enters, destroy target artifact.",
+"SVar:TrigDestroy:DB$ Destroy | ValidTgts$ Artifact"
+],
+"Landslide": [
+"A:SP$ Sacrifice | Defined$ You | Amount$ SacX | SacValid$ Mountain | RememberSacrificed$ True | Optional$ True | SubAbility$ DBDamage | SpellDescription$ Sacrifice any number of Mountains. CARDNAME deals that much damage to target player or planeswalker.",
+"SVar:DBDamage:DB$ DealDamage | ValidTgts$ Player,Planeswalker | TgtPrompt$ Select target player or planeswalker | NumDmg$ DmgX | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:SacX:Count$Valid Mountain.YouCtrl",
+"SVar:DmgX:Remembered$Amount"
+],
+"Mark of Fury": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddKeyword$ Haste | Description$ Enchanted creature has haste.",
+"T:Mode$ Phase | Phase$ End of Turn | ValidPlayer$ You | Execute$ TrigBounce | TriggerZones$ Battlefield | TriggerDescription$ At the beginning of the end step, return CARDNAME to its owner's hand.",
+"SVar:TrigBounce:DB$ ChangeZone | Defined$ Self | Origin$ Battlefield | Destination$ Hand"
+],
+"Reckless Abandon": [
+"A:SP$ DealDamage | Cost$ R Sac<1/Creature> | ValidTgts$ Any | NumDmg$ 4 | SpellDescription$ CARDNAME deals 4 damage to any target."
+],
+"Repercussion": [
+"T:Mode$ DamageDoneOnce | ValidTarget$ Creature | TriggerZones$ Battlefield | Execute$ TrigDamage | TriggerDescription$ Whenever a creature is dealt damage, CARDNAME deals that much damage to that creature's controller.",
+"SVar:TrigDamage:DB$ DealDamage | Defined$ TriggeredTargetController | NumDmg$ X",
+"SVar:X:TriggerCount$DamageAmount"
+],
+"Scent of Cinder": [
+"A:SP$ Reveal | Defined$ You | RevealValid$ Card.Red | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBScentOfCinderDamage | SpellDescription$ Reveal any number of red cards in your hand. CARDNAME deals X damage to any target, where X is the number of cards revealed this way.",
+"SVar:DBScentOfCinderDamage:DB$ DealDamage | ValidTgts$ Any | NumDmg$ ScentOfCinderX | SubAbility$ DBScentOfCinderCleanup",
+"SVar:ScentOfCinderX:Remembered$Amount",
+"SVar:DBScentOfCinderCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Sowing Salt": [
+"A:SP$ ChangeZone | Origin$ Battlefield | Destination$ Exile | ValidTgts$ Land.nonBasic | TgtPrompt$ Select target nonbasic land | SubAbility$ ExileYard | SpellDescription$ Exile target nonbasic land. Search its controller's graveyard, hand, and library for all cards with the same name as that land and exile them. Then that player shuffles.",
+"SVar:ExileYard:DB$ ChangeZoneAll | Origin$ Graveyard | Destination$ Exile | Defined$ TargetedController | ChangeType$ TargetedCard.sameName | SubAbility$ ExileHand | StackDescription$ None",
+"SVar:ExileHand:DB$ ChangeZone | Origin$ Hand | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInHand | Chooser$ You | SubAbility$ ExileLib | StackDescription$ None",
+"SVar:ExileLib:DB$ ChangeZone | Origin$ Library | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInLib | Chooser$ You | Shuffle$ True | StackDescription$ None",
+"SVar:NumInHand:TargetedController$CardsInHand",
+"SVar:NumInLib:TargetedController$CardsInLibrary"
+],
+"Trumpet Blast": [
+"A:SP$ PumpAll | ValidCards$ Creature.attacking | NumAtt$ +2 | SpellDescription$ Attacking creatures get +2/+0 until end of turn."
+],
+"Wake of Destruction": [
+"A:SP$ TargetOnly | ValidTgts$ Land | SubAbility$ DBWakeofDestructionDestroyThemAll | SpellDescription$ Destroy target land and all other lands with the same name as that land.",
+"SVar:DBWakeofDestructionDestroyThemAll:DB$ DestroyAll | ValidCards$ TargetedCard.Self,Land.NotDefinedTargeted+sharesNameWith Targeted"
+],
+"Wild Colos": [
+"K:Haste"
+],
+"Ancient Silverback": [
+"A:AB$ Regenerate | Cost$ G | SpellDescription$ Regenerate CARDNAME. (The next time this creature would be destroyed this turn, instead tap it, remove it from combat, and heal all damage on it.)"
+],
+"Compost": [
+"T:Mode$ ChangesZone | ValidCard$ Card.Black+!token+OppOwn | Origin$ Any | Destination$ Graveyard | TriggerZones$ Battlefield | Execute$ TrigDraw | OptionalDecider$ You | TriggerDescription$ Whenever a black card is put into an opponent's graveyard from anywhere, you may draw a card.",
+"SVar:TrigDraw:DB$ Draw | Defined$ You | NumCards$ 1"
+],
+"Elvish Lookout": [
+"K:Shroud"
+],
+"Elvish Piper": [
+"A:AB$ ChangeZone | Cost$ G T | Origin$ Hand | Destination$ Battlefield | ChangeType$ Creature | ChangeNum$ 1 | SpellDescription$ You may put a creature card from your hand onto the battlefield."
+],
+"Emperor Crocodile": [
+"T:Mode$ Always | TriggerZones$ Battlefield | IsPresent$ Creature.Other+YouCtrl | PresentCompare$ EQ0 | Execute$ TrigSac | TriggerDescription$ When you control no other creatures, sacrifice CARDNAME.",
+"SVar:TrigSac:DB$ Sacrifice",
+"SVar:NeedsToPlay:Creature.YouCtrl"
+],
+"Gamekeeper": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigExile | TriggerDescription$ When CARDNAME dies, you may exile it. If you do, reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and put all other cards revealed this way into your graveyard.",
+"SVar:TrigExile:AB$ DigUntil | Cost$ ExileAnyGrave<1/Card.TriggeredNewCard> | Valid$ Creature | ValidDescription$ Creature | FoundDestination$ Battlefield | RevealedDestination$ Graveyard"
+],
+"Goliath Beetle": [
+"K:Trample"
+],
+"Heart Warden": [
+"A:AB$ Mana | Cost$ T | Produced$ G | SpellDescription$ Add {G}.",
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Hunting Moa": [
+"K:Echo:2 G",
+"T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigPutCounter | TriggerDescription$ When CARDNAME enters or dies, put a +1/+1 counter on target creature.",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigPutCounter | Secondary$ True | TriggerDescription$ When CARDNAME enters or dies, put a +1/+1 counter on target creature.",
+"SVar:TrigPutCounter:DB$ PutCounter | ValidTgts$ Creature | CounterType$ P1P1 | CounterNum$ 1"
+],
+"Ivy Seer": [
+"A:AB$ Reveal | Cost$ 2 G T | Defined$ You | RevealValid$ Card.Green | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBIvyPump | SpellDescription$ Reveal any number of green cards in your hand. Target creature gets +X/+X until end of turn, where X is the number of cards revealed this way.",
+"SVar:DBIvyPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +IvyX | NumDef$ +IvyX | SubAbility$ DBIvyCleanup",
+"SVar:IvyX:Remembered$Amount",
+"SVar:DBIvyCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Magnify": [
+"A:SP$ PumpAll | ValidCards$ Creature | NumAtt$ +1 | NumDef$ +1 | SpellDescription$ All creatures get +1/+1 until end of turn."
+],
+"Marker Beetles": [
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card.",
+"T:Mode$ ChangesZone | ValidCard$ Card.Self | Origin$ Battlefield | Destination$ Graveyard | Execute$ TrigPump | TriggerDescription$ When CARDNAME dies, target creature gets +1/+1 until end of turn.",
+"SVar:TrigPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +1 | NumDef$ +1"
+],
+"Momentum": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"S:Mode$ Continuous | AffectedDefined$ Enchanted | Affected$ Creature | AddPower$ X | AddToughness$ X | Description$ Enchanted creature gets +1/+1 for each growth counter on CARDNAME.",
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | OptionalDecider$ You | Execute$ TrigPutCounter | TriggerDescription$ At the beginning of your upkeep, you may put a growth counter on CARDNAME.",
+"SVar:TrigPutCounter:DB$ PutCounter | Defined$ Self | CounterType$ GROWTH | CounterNum$ 1",
+"SVar:X:Count$CardCounters.GROWTH"
+],
+"Multani's Decree": [
+"A:SP$ DestroyAll | ValidCards$ Enchantment | RememberDestroyed$ True | SubAbility$ DBGainLife | SpellDescription$ Destroy all enchantments. You gain 2 life for each enchantment destroyed this way.",
+"SVar:DBGainLife:DB$ GainLife | LifeAmount$ X",
+"SVar:X:Remembered$Amount/Twice"
+],
+"Pattern of Rebirth": [
+"K:Enchant:Creature",
+"SVar:AttachAILogic:Pump",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.AttachedBy | Execute$ TrigSearch | TriggerDescription$ When enchanted creature dies, that creature's controller may search their library for a creature card, put that card onto the battlefield, then shuffle.",
+"SVar:TrigSearch:DB$ ChangeZone | Optional$ True | DefinedPlayer$ TriggeredCardController | ChangeType$ Creature | ChangeNum$ 1 | Hidden$ True | Origin$ Library | Destination$ Battlefield | ShuffleNonMandatory$ True",
+"S:Mode$ Continuous | AffectedDefined$ AttachedBy Self | Affected$ Creature | AddSVar$ Sac",
+"SVar:Sac:SVar:SacMe:5"
+],
+"Plated Spider": [
+"K:Reach"
+],
+"Plow Under": [
+"A:SP$ ChangeZone | TargetMin$ 2 | TargetMax$ 2 | ValidTgts$ Land | TgtPrompt$ Select two target lands | Origin$ Battlefield | Destination$ Library | LibraryPosition$ 0 | SpellDescription$ Put two target lands on top of their owners' libraries."
+],
+"Rofellos, Llanowar Emissary": [
+"A:AB$ Mana | Cost$ T | Produced$ G | Amount$ X | SpellDescription$ Add {G} for each Forest you control.",
+"SVar:X:Count$Valid Forest.YouCtrl"
+],
+"Rofellos's Gift": [
+"A:SP$ Reveal | RevealValid$ Card.Green+YouCtrl | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBChangeZone | SpellDescription$ Reveal any number of green cards in your hand. Return an enchantment card from your graveyard to your hand for each card revealed this way.",
+"SVar:DBChangeZone:DB$ ChangeZone | Hidden$ True | Mandatory$ True | ChangeType$ Card.Enchantment+YouOwn | ChangeNum$ X | Origin$ Graveyard | Destination$ Hand | SubAbility$ DBCleanup",
+"SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:X:Remembered$Amount"
+],
+"Scent of Ivy": [
+"A:SP$ Reveal | Defined$ You | RevealValid$ Card.Green | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBScentOfIvyPump | SpellDescription$ Reveal any number of green cards in your hand. Target creature gets +X/+X until end of turn, where X is the number of cards revealed this way.",
+"SVar:DBScentOfIvyPump:DB$ Pump | ValidTgts$ Creature | NumAtt$ +ScentOfIvyX | NumDef$ +ScentOfIvyX | SubAbility$ DBScentOfIvyCleanup",
+"SVar:ScentOfIvyX:Remembered$Amount",
+"SVar:DBScentOfIvyCleanup:DB$ Cleanup | ClearRemembered$ True"
+],
+"Splinter": [
+"A:SP$ ChangeZone | Origin$ Battlefield | Destination$ Exile | ValidTgts$ Artifact | SubAbility$ ExileYard | SpellDescription$ Exile target artifact. Search its controller's graveyard, hand, and library for all cards with the same name as that artifact and exile them. Then that player shuffles.",
+"SVar:ExileYard:DB$ ChangeZoneAll | Origin$ Graveyard | Destination$ Exile | Defined$ TargetedController | ChangeType$ TargetedCard.sameName | SubAbility$ ExileHand | StackDescription$ None",
+"SVar:ExileHand:DB$ ChangeZone | Origin$ Hand | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInHand | Chooser$ You | SubAbility$ ExileLib | StackDescription$ None",
+"SVar:ExileLib:DB$ ChangeZone | Origin$ Library | Destination$ Exile | DefinedPlayer$ TargetedController | ChangeType$ TargetedCard.sameName | ChangeNum$ NumInLib | Chooser$ You | Shuffle$ True | StackDescription$ None",
+"SVar:NumInHand:TargetedController$CardsInHand",
+"SVar:NumInLib:TargetedController$CardsInLibrary"
+],
+"Taunting Elf": [
+"K:All creatures able to block CARDNAME do so."
+],
+"Thorn Elemental": [
+"S:Mode$ AssignCombatDamageAsUnblocked | ValidCard$ Card.Self | Optional$ True | Description$ You may have CARDNAME assign its combat damage as though it weren't blocked."
+],
+"Yavimaya Elder": [
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigFetch | OptionalDecider$ TriggeredCardController | TriggerDescription$ When CARDNAME dies, you may search your library for up to two basic land cards, reveal them, put them into your hand, then shuffle.",
+"SVar:TrigFetch:DB$ ChangeZone | Origin$ Library | Destination$ Hand | ChangeType$ Land.Basic | ChangeTypeDesc$ basic land | ChangeNum$ 2 | ShuffleNonMandatory$ True",
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Yavimaya Enchantress": [
+"S:Mode$ Continuous | AffectedDefined$ Self | AddPower$ X | AddToughness$ X | Description$ CARDNAME gets +1/+1 for each enchantment on the battlefield.",
+"SVar:X:Count$Valid Enchantment",
+"SVar:BuffedBy:Enchantment"
+],
+"Braidwood Cup": [
+"A:AB$ GainLife | Cost$ T | LifeAmount$ 1 | SpellDescription$ You gain 1 life."
+],
+"Braidwood Sextant": [
+"A:AB$ ChangeZone | Cost$ 2 T Sac<1/CARDNAME> | Origin$ Library | Destination$ Hand | ChangeType$ Land.Basic | ChangeTypeDesc$ basic land | SpellDescription$ Search your library for a basic land card, reveal that card, put it into your hand, then shuffle."
+],
+"Brass Secretary": [
+"A:AB$ Draw | Cost$ 2 Sac<1/CARDNAME> | NumCards$ 1 | SpellDescription$ Draw a card."
+],
+"Caltrops": [
+"T:Mode$ Attacks | ValidCard$ Creature | TriggerZones$ Battlefield | Execute$ TrigDamage | TriggerDescription$ Whenever a creature attacks, CARDNAME deals 1 damage to it.",
+"SVar:TrigDamage:DB$ DealDamage | Defined$ TriggeredAttackerLKICopy | NumDmg$ 1"
+],
+"Extruder": [
+"K:Echo:4",
+"A:AB$ PutCounter | Cost$ Sac<1/Artifact> | ValidTgts$ Creature | CounterType$ P1P1 | CounterNum$ 1 | SpellDescription$ Put a +1/+1 counter on target creature."
+],
+"Fodder Cannon": [
+"A:AB$ DealDamage | Cost$ 4 T Sac<1/Creature> | ValidTgts$ Creature | NumDmg$ 4 | SpellDescription$ CARDNAME deals 4 damage to target creature.",
+"SVar:AIPreference:SacCost$Creature.token+powerLE3+toughnessLE3,Creature.!token+cmcLE2+powerLE1+toughnessLE2"
+],
+"Junk Diver": [
+"K:Flying",
+"T:Mode$ ChangesZone | Origin$ Battlefield | Destination$ Graveyard | ValidCard$ Card.Self | Execute$ TrigChange | TriggerDescription$ When CARDNAME dies, return another target artifact card from your graveyard to your hand.",
+"SVar:TrigChange:DB$ ChangeZone | Origin$ Graveyard | Destination$ Hand | ValidTgts$ Artifact.Other | TargetsWithDefinedController$ TriggeredCardController",
+"SVar:SacMe:1"
+],
+"Mantis Engine": [
+"A:AB$ Pump | Cost$ 2 | Defined$ Self | KW$ Flying | SpellDescription$ CARDNAME gains flying until end of turn. (It can't be blocked except by creatures with flying or reach.)",
+"A:AB$ Pump | Cost$ 2 | Defined$ Self | KW$ First Strike | SpellDescription$ CARDNAME gains first strike until end of turn. (It deals combat damage before creatures without first strike.)"
+],
+"Masticore": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | Execute$ TrigUpkeep | TriggerDescription$ At the beginning of your upkeep, sacrifice CARDNAME unless you discard a card.",
+"SVar:TrigUpkeep:DB$ Sacrifice | UnlessPayer$ You | UnlessCost$ Discard<1/Card>",
+"A:AB$ Regenerate | Cost$ 2 | SpellDescription$ Regenerate CARDNAME.",
+"A:AB$ DealDamage | Cost$ 2 | ValidTgts$ Creature | NumDmg$ 1 | SpellDescription$ CARDNAME deals 1 damage to target creature."
+],
+"Metalworker": [
+"A:AB$ Reveal | Cost$ T | RevealValid$ Card.Artifact+YouCtrl | AnyNumber$ True | RememberRevealed$ True | SubAbility$ DBMetalWorkerMana | SpellDescription$ Reveal any number of artifact cards in your hand. Add {C}{C} for each card revealed this way.",
+"SVar:DBMetalWorkerMana:DB$ Mana | Produced$ C | Amount$ MetalWorkerX | SubAbility$ DBMetalWorkerCleanup",
+"SVar:DBMetalWorkerCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:MetalWorkerX:Remembered$Amount/Twice"
+],
+"Powder Keg": [
+"T:Mode$ Phase | Phase$ Upkeep | ValidPlayer$ You | TriggerZones$ Battlefield | OptionalDecider$ You | Execute$ TrigPutCounter | TriggerDescription$ At the beginning of your upkeep, you may put a fuse counter on CARDNAME.",
+"SVar:TrigPutCounter:DB$ PutCounter | Defined$ Self | CounterType$ FUSE | CounterNum$ 1",
+"A:AB$ DestroyAll | Cost$ T Sac<1/CARDNAME> | ValidCards$ Artifact.cmcEQX,Creature.cmcEQX | SpellDescription$ Destroy each artifact and creature with mana value equal to the number of fuse counters on CARDNAME.",
+"SVar:X:Count$CardCounters.FUSE"
+],
+"Scrying Glass": [
+"A:AB$ ChooseNumber | Cost$ 3 T | Min$ 1 | SubAbility$ DBScryingGlassChooseColor | SpellDescription$ Choose a number greater than 0 and a color. Target opponent reveals their hand. If that opponent reveals exactly the chosen number of cards of the chosen color, you draw a card.",
+"SVar:DBScryingGlassChooseColor:DB$ ChooseColor | SubAbility$ DBScryingGlassRevealHand",
+"SVar:DBScryingGlassRevealHand:DB$ RevealHand | RememberRevealed$ True | ValidTgts$ Opponent | SubAbility$ DBScryingGlassDraw",
+"SVar:DBScryingGlassDraw:DB$ Draw | ConditionCheckSVar$ ScryingGlassX | ConditionSVarCompare$ EQScryingGlassY | SubAbility$ DBScryingGlassCleanup",
+"SVar:DBScryingGlassCleanup:DB$ Cleanup | ClearRemembered$ True",
+"SVar:ScryingGlassX:Remembered$Valid Card.ChosenColor",
+"SVar:ScryingGlassY:Count$ChosenNumber"
+],
+"Storage Matrix": [
+"S:Mode$ Continuous | Affected$ Player | AddKeyword$ OnlyUntapChosen:Artifact,Creature,Land | IsPresent$ Card.Self+untapped | Description$ As long as CARDNAME is untapped, each player chooses artifact, creature, or land during their untap step. That player can untap only permanents of the chosen type this step."
+],
+"Thran Dynamo": [
+"A:AB$ Mana | Cost$ T | Produced$ C | Amount$ 3 | SpellDescription$ Add {C}{C}{C}."
+],
+"Thran Foundry": [
+"A:AB$ ChangeZoneAll | Cost$ 1 T Exile<1/CARDNAME> | Origin$ Graveyard | Destination$ Library | ValidTgts$ Player | ChangeType$ Card | Shuffle$ True | SpellDescription$ Target player shuffles their graveyard into their library."
+],
+"Thran Golem": [
+"S:Mode$ Continuous | AffectedDefined$ Self | Affected$ Card.enchanted | AddPower$ 2 | AddToughness$ 2 | AddKeyword$ Flying & First Strike & Trample | Description$ As long as CARDNAME is enchanted, it gets +2/+2 and has flying, first strike, and trample.",
+"SVar:EnchantMe:Once"
+],
+"Urza's Incubator": [
+"K:ETBReplacement:Other:ChooseCT",
+"SVar:ChooseCT:DB$ ChooseType | Defined$ You | Type$ Creature | AILogic$ MostProminentInComputerDeckNonToken | SpellDescription$ As CARDNAME enters, choose a creature type.",
+"S:Mode$ ReduceCost | ValidCard$ Creature.ChosenType | Type$ Spell | Amount$ 2 | Description$ Creature spells of the chosen type cost {2} less to cast."
+],
+"Yavimaya Hollow": [
+"A:AB$ Mana | Cost$ T | Produced$ C | SpellDescription$ Add {C}.",
+"A:AB$ Regenerate | Cost$ G T | ValidTgts$ Creature | SpellDescription$ Regenerate target creature."
+]
+}

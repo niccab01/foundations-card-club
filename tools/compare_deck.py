@@ -1,7 +1,10 @@
-"""Compare a deck list (stdin, lines 'N Name') with the Forge copy in data/mirage/forge_decks.json."""
+"""Compare a deck list (stdin, lines 'N Name') with our copy: a Mirage-block deck name in data/mirage/forge_decks.json,
+or any deck key in data/carddata.json (e.g. timedrain)."""
 import json, re, sys
 deck = sys.argv[1]
-forge = json.load(open('/home/claude/mtg/data/mirage/forge_decks.json'))[deck]['cards']
+fd = json.load(open('/home/claude/mtg/data/mirage/forge_decks.json'))
+if deck in fd: forge = fd[deck]['cards']
+else: forge = {n: c for c, n in json.load(open('/home/claude/mtg/data/carddata.json'))['decks'][deck]}
 web = {}
 for line in sys.stdin:
     m = re.match(r'\s*(\d+)\s+(.+?)\s*$', line)

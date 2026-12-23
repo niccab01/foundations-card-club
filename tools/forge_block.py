@@ -16,7 +16,10 @@ FORGE = os.environ.get('FORGE', '/home/claude/forge') + '/forge-gui/res'
 BLOCKS = {
     # code: (edition file, set name in the game)
     'mirage': {'mir': ('Mirage', 'MIRAGE'), 'vis': ('Visions', 'VISIONS'), 'wth': ('Weatherlight', 'WEATHERLIGHT')},
+    'urza': {'ulg': ("Urza's Legacy", "URZA'S LEGACY"), 'uds': ("Urza's Destiny", "URZA'S DESTINY")},
 }
+# deck -> set where Forge's precon file has the wrong Set= line (checked against mtg.wtf's set pages)
+SET_FIX = {'battlesurge': 'UDS', 'fiendishnature': 'UDS'}
 SIMPLE_KW = {'flying', 'trample', 'haste', 'first strike', 'double strike', 'defender', 'vigilance', 'reach', 'shroud', 'fear',
              'shadow', 'flanking', 'banding', 'deathtouch', 'lifelink', 'hexproof', 'indestructible', 'menace'}
 
@@ -78,6 +81,7 @@ def decks(codes):
             if mm: n = mm.group(2).strip(); cards[n] = cards.get(n, 0) + int(mm.group(1))
         desc = re.search(r'^Description=(.+)$', t, re.M)
         key = re.sub(r'[^a-z0-9]', '', name.lower())
+        if key in SET_FIX: m = re.match(r'(.*)', SET_FIX[key])
         out[key] = {'name': name, 'set': m.group(1).lower(), 'desc': desc.group(1).strip() if desc else '',
                     'cards': [[c, n] for n, c in cards.items()]}
     return out

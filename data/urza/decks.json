@@ -1,0 +1,42 @@
+{
+ "assassin": {
+  "name": "Assassin",
+  "set": "uds",
+  "desc": "Send in a swarm of small, black creatures backed up with creature destruction and discard effects. You'll put a hit on your opponent's offense and keep it on the run. \"Assassin\" will take your opponent down."
+ },
+ "battlesurge": {
+  "name": "Battle Surge",
+  "set": "uds",
+  "desc": "Use blue stalling tactics to hold off the opposition. Then lay down a host of red creatures without summoning sickness to mount a decisive attack. \"Battle Surge\" will turn the tide of war in your favor."
+ },
+ "crusher": {
+  "name": "Crusher",
+  "set": "ulg",
+  "desc": "Before Urza can complete the Legacy and build the famed ship Weatherlight, the planeswalker must overcome some large obstacles: hulking worms and treefolk. They're big, they're bad, and they're worth the wait. Once you bring them out, \"Crusher\" is bound to leave your opponents hurting."
+ },
+ "enchanter": {
+  "name": "Enchanter",
+  "set": "uds",
+  "desc": "The Enchanter deck weaves powerful auras onto creatures. Transform humble beings into unstoppable forces."
+ },
+ "fiendishnature": {
+  "name": "Fiendish Nature",
+  "set": "uds",
+  "desc": "Use fast mana sources to power up a horde of big, green uglies with attitude. A touch of black regrowth keeps the hits coming. \"Fiendish Nature\" will give your game a mean streak."
+ },
+ "phyrexianassault": {
+  "name": "Phyrexian Assault",
+  "set": "ulg",
+  "desc": "While Urza builds his Legacy and the famed ship Weatherlight, he must defend against an onslaught of foul beasts. \"Phyrexian Assault\" gives you an unending barrage of creatures and creature removal cards that can quickly break down even the most formidable defense."
+ },
+ "radiantsrevenge": {
+  "name": "Radiant's Revenge",
+  "set": "ulg",
+  "desc": "Before Urza can complete the famed ship Weatherlight, he must face the new ruler of Serra's realm, an archangel hell-bent on revenge. \"Radiant's Revenge\" is a time bomb that explodes with card-drawing and control cards."
+ },
+ "timedrain": {
+  "name": "Time Drain",
+  "set": "ulg",
+  "desc": "As Urza builds his Legacy by completing the famed ship Weatherlight, an unlikely band of faeries aids him. Use legions of free creatures and cycling cards in \"Time Drain\" to crush your opponents before they have a chance to prepare for battle. Make sure time is on your side."
+ }
+}

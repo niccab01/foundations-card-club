@@ -541,7 +541,7 @@ const IMPL = {
   },
   'Blanchwood Armor': {
     static: (G, self, c) => { if (self.attachedTo !== c) return null; const n = G.lands(self.controller).filter(l => G.hasSub(l, 'Forest')).length; return { p: n, t: n }; },
-    ai: { kind: 'auraGood' },
+    ai: { kind: 'auraGood', forests: true },
   },
   'Primal Might': {
     targets: [S.myCreature('Which of your creatures gets +X/+X?'), { ...S.oppCreature('Then fight which creature? (B=none)'), optional: true }],
@@ -613,5 +613,6 @@ if (typeof module !== 'undefined') { require('./cards_tsp.js').addTSP(IMPL, { S,
   global.addUSG2 = require('./cards_usg2.js').addUSG2; require('./cards_usg.js').addUSG(IMPL, { S, etb, attacks });
   require('./cards_mir.js').addMIR(IMPL, { S, etb, attacks });
   require('./cards_vis.js').addVIS(IMPL, { S, etb, attacks });
+  require('./cards_ulg.js').addULG(IMPL, { S, etb });
   require('./auto.js').autoImpl(IMPL, JSON.parse(require('fs').readFileSync(__dirname + '/../data/carddata.json')));
   module.exports = { IMPL }; }

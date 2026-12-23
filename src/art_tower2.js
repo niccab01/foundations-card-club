@@ -229,7 +229,7 @@ function drawUsgHallBg() {
   sideEdges(x, USGPAL.edge, [{ side: 'left', row: 6 }, { side: 'right', row: 6 }]);
   sideDoor(x, 'left', 6, ['#7a3028', '#a85040']); sideDoor(x, 'right', 6, ['#284a8a', '#4870c0']);
   drawMini(x, 'DUELS', 6, 82, '#f0e8c8'); drawMini(x, 'LIBRARY', 286, 82, '#f0e8c8');
-  propBarricade(x, 128, 48, 64);
+  carpet(x, 144, 40, 32, 24, ['#284a8a', '#18305a', '#d0a848', '#4870c0']); outlineRect(x, 200, 34, 42, 11, '#4870c0'); drawMini(x, '2F ULG', 206, 37, INK);
   propClockwork(x, 32, 80); propClockwork(x, 272, 80);
   propAngelStatue(x, 32, 144); propVat(x, 272, 144);
   propTimeBubble(x, 152, 104);

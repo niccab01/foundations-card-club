@@ -54,6 +54,17 @@ L/R page through long lists; in a duel's main menu L opens FIELD and R opens the
 
 **Keys in the exe:** F11 or Alt+Enter = fullscreen (remembered), F5 = reload, F12 = developer tools.
 
+**Urza's tower 2F and 3F (2026-12-23):** the tower is complete. 2F URZA'S LEGACY (GRUNT, VEX, LUMEN, TEMPO: Crusher,
+Phyrexian Assault, Radiant's Revenge, Time Drain) and 3F URZA'S DESTINY (SHADE, KITE, ALINA, THORNE: Assassin, Battle Surge,
+Enchanter, Fiendish Nature). Lists from Forge's precons, checked against mtg.wtf: Forge files Battle Surge and Fiendish
+Nature under Legacy (fixed in `tools/forge_block.py`, SET_FIX) and its Crusher has 2 Cradle Guard / 1 Disenchant where the
+official list has 1 / 2 (corrected in carddata). 106 new cards in src/cards_ulg.js. New rules: lands that become
+creatures until end of turn (Treetop Village...), "assign damage as though unblocked" (Lone Wolf), damage redirected to
+the controller (Treacherous Link), skip the next draw (Fatigue), "doesn't untap next untap step" (Exhaustion), creature-
+type cost reduction (Urza's Incubator). Simplified: Goblin Medics triggers when it attacks; Rayne only draws for permanents.
+AI fixes on the way: helpful auras were only cast with two Forests in play (now only Blanchwood Armor cares), sorcery
+drains (Soul Feast) were never cast, Arc Lightning crashed the AI when splitting damage onto a player.
+
 **Economy:** a win pays 2 boosters of the duelist's set. A loss pays 2 club tokens and a draw 3; any vending machine
 trades 5 tokens for a booster of its set (`PACK_TOKENS`, `LOSS_TOKENS`, `DRAW_TOKENS` in src/ui.js).
 **New game:** press START on the title for CONTINUE / NEW GAME / OPTIONS. NEW GAME erases the save (options kept).
@@ -113,6 +124,8 @@ python test/mirage_upper.py   # Mirage tower 2F/3F stairs, rooms, duelists, boos
 python test/duel_layout.py    # duel layout screenshot: tabs, held cards, log, exile view
 python test/economy.py        # tokens, vending purchase, new game, dock test button
 python test/coinflip.py       # opening coin flip animation and the play/draw choice
+node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
+python test/urza_upper.py     # Urza's tower 2F/3F stairs, rooms, duelists, boosters
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/
 ```
