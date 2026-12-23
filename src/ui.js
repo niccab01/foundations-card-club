@@ -669,6 +669,35 @@ function fixYou(s) {
   return s.replace(/\bYOU (goes|loses|casts|plays|discards|attacks|sacrifices|mulligans|draws|pays|surveils|activates|finds|mills|gains|keeps)\b/g, (m, v) => 'YOU ' + (v === 'goes' ? 'go' : v === 'sacrifices' ? 'sacrifice' : v.replace(/s$/, '')));
 }
 
+// Black Lotus coin face: a 34x34 pixel sprite built from rotated ellipses, alpha thresholded to hard pixels
+function lotusSprite() {
+  if (lotusSprite.c) return lotusSprite.c;
+  const S = 34, c = mkCanvas(S, S), g = c.getContext('2d'), cx = 17, cy = 19;
+  const petal = (ang, len, wid, fill, line) => {
+    g.save(); g.translate(cx, cy); g.rotate(ang);
+    g.beginPath(); g.ellipse(0, -len / 2, wid, len / 2, 0, 0, Math.PI * 2);
+    g.fillStyle = line; g.fill(); g.restore();
+    g.save(); g.translate(cx, cy); g.rotate(ang);
+    g.beginPath(); g.ellipse(0, -len / 2, wid - 1.2, len / 2 - 1.2, 0, 0, Math.PI * 2); g.fillStyle = fill; g.fill();
+    g.fillStyle = '#6a4a8a'; g.fillRect(-0.5, -len + 3, 1, len - 6); g.restore(); // centre vein
+  };
+  const D = Math.PI / 180;
+  for (const a of [-100, 100, -60, 60]) petal(a * D, 15, 4.6, '#241830', '#0c0810');   // back petals, spread wide
+  for (const a of [-32, 32]) petal(a * D, 16, 4.8, '#302040', '#0c0810');              // middle petals
+  petal(0, 17, 5, '#3a2850', '#0c0810');                                                 // front petal
+  // golden heart and the little stem/leaves underneath
+  g.fillStyle = '#0c0810'; g.beginPath(); g.ellipse(cx, cy + 1, 5, 3, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#e8b830'; g.beginPath(); g.ellipse(cx, cy + 1, 3.6, 2, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#f8e890'; g.fillRect(cx - 2, cy, 1, 1); g.fillRect(cx + 1, cy, 1, 1); g.fillRect(cx, cy - 1, 1, 1);
+  g.fillStyle = '#0c0810'; g.beginPath(); g.ellipse(cx - 6, cy + 6, 6, 2, -0.25, 0, Math.PI * 2); g.ellipse(cx + 6, cy + 6, 6, 2, 0.25, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#2a4a30'; g.beginPath(); g.ellipse(cx - 6, cy + 6, 4.6, 0.9, -0.25, 0, Math.PI * 2); g.ellipse(cx + 6, cy + 6, 4.6, 0.9, 0.25, 0, Math.PI * 2); g.fill();
+  // hard pixels: no anti-aliased edges
+  const im = g.getImageData(0, 0, S, S), d = im.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+  g.putImageData(im, 0, 0);
+  return (lotusSprite.c = c);
+}
+
 class Duel {
   constructor(npc) {
     this.npc = npc; this.views = []; this.msgs = []; this.pendingSay = null; this.req = null; this.result = null;
@@ -1190,8 +1219,8 @@ class Duel {
     if (st && (st.card || st.source)) return st.card || st.source;
     return this.lastCard || null;
   }
-  // opening coin flip: the coin is tossed, spins (slowing down) and lands on the winner's face.
-  // Your face is gold with your portrait, the opponent's is purple with theirs.
+  // opening coin flip: you call HEADS; the coin is tossed, spins (slowing down) and lands on the winner's face.
+  // Heads (gold) shows a Black Lotus, tails (purple) shows the opponent's portrait.
   drawCoin(a) {
     const T = 84, t = Math.min(a.t, T), cx = BF.cx, cy0 = BF.mid - 4, R = 22;
     const up = t < T ? Math.sin(t / T * Math.PI) * 52 : 0, cy = Math.round(cy0 - up);
@@ -1203,10 +1232,11 @@ class Duel {
     pxEll(ctx, cx, cy, w + 1, R + 1, INK); pxEll(ctx, cx, cy, w, R, rim); if (w > 2) pxEll(ctx, cx, cy, w - 2, R - 2, face);
     if (w >= R - 4) { // face-on enough to show the portrait
       ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, w - 4, R - 4, 0, 0, Math.PI * 2); ctx.clip();
-      drawPortraitIcon(ctx, mine ? 'player' : this.npc.name, 'normal', cx - 17, cy - 17); ctx.restore();
+      if (mine) ctx.drawImage(lotusSprite(), cx - 17, cy - 18); else drawPortraitIcon(ctx, this.npc.name, 'normal', cx - 17, cy - 17);
+      ctx.restore();
       ctx.strokeStyle = hi; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, w - 3.5, R - 3.5, 0, 0, Math.PI * 2); ctx.stroke();
     } else if (w > 3) { ctx.fillStyle = hi; ctx.fillRect(cx - Math.floor(w / 3), cy - R + 4, 2, 2 * R - 8); }
-    const label = a.t < T ? 'COIN FLIP...' : (a.winner === 0 ? 'YOU WIN THE FLIP!' : `${this.G.P(1).name.toUpperCase()} WINS THE FLIP!`);
+    const label = a.t < T ? 'YOU CALL HEADS...' : (a.winner === 0 ? 'HEADS! YOU WIN THE FLIP!' : `TAILS! ${this.G.P(1).name.toUpperCase()} WINS THE FLIP!`);
     const lw = richWidth(label) + 16, ly = cy0 + R + 12;
     box(ctx, cx - lw / 2, ly, lw, 18); drawText(ctx, label, cx - richWidth(label) / 2, ly + 5, a.t < T ? PAL.ink : a.winner === 0 ? PAL.green : PAL.red);
   }
