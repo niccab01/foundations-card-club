@@ -57,7 +57,7 @@ L/R page through long lists; in a duel's main menu L opens FIELD and R opens the
 **Economy:** a win pays 2 boosters of the duelist's set. A loss pays 2 club tokens and a draw 3; any vending machine
 trades 5 tokens for a booster of its set (`PACK_TOKENS`, `LOSS_TOKENS`, `DRAW_TOKENS` in src/ui.js).
 **New game:** press START on the title for CONTINUE / NEW GAME / OPTIONS. NEW GAME erases the save (options kept).
-**Coin flip:** each duel opens with a coin toss (you call heads: a Black Lotus; tails: the five colors of mana on a pentagon); the winner chooses PLAY FIRST or DRAW FIRST (the AI always plays),
+**Coin flip:** each duel opens with a coin toss (you call heads: a Black Lotus; tails: the card back's five dots on copper); the winner chooses PLAY FIRST or DRAW FIRST (the AI always plays),
 before opening hands and mulligans.
 **Test button:** the red button right of the skyship dock door in the Foundations Spire opens the dock without beating
 the five duelists (press it again to turn test mode off).
@@ -239,8 +239,8 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
 **Coin flip faces (later)**
 - Heads: swap the drawn lotus for the real Black Lotus illustration, loaded at runtime from the local art store like the
   other card art (never committed). Today it's a pixel lotus (`lotusSprite` in src/ui.js).
-- Tails: the official card back carries the Magic logo, so Claude won't add it; tails stays the five-color mana
-  pentagon (`pentagonSprite`) unless we pick another original design.
+- Tails: done. The five glossy dots of the card back's pentagon on a copper face, drawn in code (`pentagonSprite`)
+  with colors and layout measured from a card back; no card back image is stored.
 
 **Sets without enough precons (open question)**
 - Antiquities and other early sets have no precons at all.

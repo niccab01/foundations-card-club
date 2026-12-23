@@ -698,18 +698,19 @@ function lotusSprite() {
   return (lotusSprite.c = c);
 }
 
-// coin tails: the five colors of mana on the corners of a pentagon (W at the top, then U, B, R, G clockwise)
+// coin tails: the five glossy dots of the card back's pentagon (W top, then U, B, R, G clockwise), drawn in code
+// with colors and layout measured from a card back (no image of it is stored)
 function pentagonSprite() {
   if (pentagonSprite.c) return pentagonSprite.c;
-  const S = 34, c = mkCanvas(S, S), g = c.getContext('2d'), cx = 17, cy = 17.5, r = 11;
-  const pts = [0, 1, 2, 3, 4].map(i => { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; });
-  const line = (a, b, col) => { // 1px pixel line (Bresenham), no anti-aliasing
-    let [x0, y0] = a.map(Math.round), [x1, y1] = b.map(Math.round); const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
-    g.fillStyle = col; for (;;) { g.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
-  };
-  for (let i = 0; i < 5; i++) line(pts[i], pts[(i + 2) % 5], '#a080d0');                  // faint star inside (enemy pairs)
-  for (let i = 0; i < 5; i++) line(pts[i], pts[(i + 1) % 5], '#f0e8ff');                  // the pentagon (allied pairs)
-  ['W', 'U', 'B', 'R', 'G'].forEach((col, i) => drawManaSym(g, col, Math.round(pts[i][0]) - 3, Math.round(pts[i][1]) - 4));
+  const S = 34, c = mkCanvas(S, S), g = c.getContext('2d'), cx = 17, cy = 17.5, r = 10.5;
+  const DOTS = [['#f0dca0', '#fbf2d0', '#c8a860'], ['#30b0c8', '#a0e8f0', '#1a7088'], ['#5a4c34', '#a09070', '#2c2418'], ['#e05a20', '#f8a070', '#982c10'], ['#8aa818', '#d0e060', '#4a6808']];
+  DOTS.forEach(([base, hi, sh], i) => {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / 5, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r);
+    pxEll(g, x, y, 4.2, 4.2, '#1c140c');                 // dark outline
+    pxEll(g, x, y, 3.3, 3.3, sh);                        // shaded ball
+    pxEll(g, x - 0.6, y - 0.6, 2.6, 2.6, base);          // lit face
+    g.fillStyle = hi; g.fillRect(x - 2, y - 2, 2, 1); g.fillRect(x - 2, y - 1, 1, 1); // glint
+  });
   return (pentagonSprite.c = c);
 }
 
@@ -1235,7 +1236,7 @@ class Duel {
     return this.lastCard || null;
   }
   // opening coin flip: you call HEADS; the coin is tossed, spins (slowing down) and lands on the winner's face.
-  // Heads (gold) shows a Black Lotus, tails (purple) the five colors of mana on a pentagon.
+  // Heads (gold) shows a Black Lotus, tails (copper) the five dots of the card back's pentagon.
   drawCoin(a) {
     const T = 84, t = Math.min(a.t, T), cx = BF.cx, cy0 = BF.mid - 4, R = 22;
     const up = t < T ? Math.sin(t / T * Math.PI) * 52 : 0, cy = Math.round(cy0 - up);
@@ -1243,7 +1244,7 @@ class Duel {
     const turns = 9 + (a.winner === 0 ? 0 : 0.5), ang = turns * Math.PI * 2 * (1 - Math.pow(1 - t / T, 2.2));
     const cs = Math.cos(ang), w = Math.max(1, Math.round(R * Math.abs(cs))), mine = cs >= 0;
     ctx.fillStyle = 'rgba(16,16,32,0.35)'; ctx.fillRect(cx - Math.round(R * (1 - up / 80)), cy0 + R + 4, Math.round(2 * R * (1 - up / 80)), 3);
-    const rim = mine ? '#8a6010' : '#382060', face = mine ? '#f0c040' : '#8858c0', hi = mine ? '#f8e890' : '#c0a0f0';
+    const rim = mine ? '#8a6010' : '#5a2c14', face = mine ? '#f0c040' : '#b8703c', hi = mine ? '#f8e890' : '#e0a070';
     pxEll(ctx, cx, cy, w + 1, R + 1, INK); pxEll(ctx, cx, cy, w, R, rim); if (w > 2) pxEll(ctx, cx, cy, w - 2, R - 2, face);
     if (w >= R - 4) { // face-on enough to show the portrait
       ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, w - 4, R - 4, 0, 0, Math.PI * 2); ctx.clip();
