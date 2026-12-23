@@ -3,6 +3,7 @@
 //   <game>/Foundations Card Club.exe
 //   <game>/resources/app/      <- this file, index.html, portraits/
 //   <game>/art/src/            <- downloaded card art (JPEG, from Scryfall)
+//   <game>/art/flavor.json     <- downloaded flavor text (from Scryfall)
 //   <game>/art/baked/<style>/  <- pre-rendered pixel art (PNG), made by the game
 // Saves and window settings live in %APPDATA%\Foundations Card Club\.
 'use strict';
@@ -10,6 +11,7 @@ const { app, BrowserWindow, ipcMain, protocol, net, Menu, screen } = require('el
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const { fetchFlavor } = require('./flavor.js');
 
 app.setName('Foundations Card Club');
 const APP_DIR = __dirname;
@@ -56,11 +58,12 @@ ipcMain.handle('art:write', (e, rel, bytes) => { writeAtomic(inside(ART_DIR, rel
 
 // Scryfall lookup + download, saved to art/src/<key>.jpg. Spaced out to respect Scryfall's rate limits.
 let lastHit = 0;
-async function politeFetch(url, accept) {
+async function politeFetch(url, accept, body) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const wait = lastHit + 120 - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait));
-    lastHit = Date.now();
-    const r = await net.fetch(url, { headers: { 'User-Agent': UA, 'Accept': accept } });
+    const at = Math.max(Date.now(), lastHit + 120); lastHit = at; // reserve a slot, so parallel downloads stay spaced out
+    if (at > Date.now()) await new Promise(r => setTimeout(r, at - Date.now()));
+    const headers = { 'User-Agent': UA, 'Accept': accept };
+    const r = await net.fetch(url, body ? { method: 'POST', headers: Object.assign(headers, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) } : { headers });
     if (r.ok) return r;
     if (r.status !== 429 && r.status < 500) throw new Error(`HTTP ${r.status}: ${url}`);
     await new Promise(res => setTimeout(res, r.status === 429 ? 3000 : 1000 * (attempt + 1)));
@@ -92,6 +95,15 @@ ipcMain.handle('art:fetch', async (e, { name, set, num, key }) => {
   if (!(buf[0] === 0xff && buf[1] === 0xd8) && !(buf[0] === 0x89 && buf[1] === 0x50)) throw new Error('download was not an image');
   writeAtomic(inside(ART_DIR, `src/${key}.jpg`), buf);
   return true;
+});
+
+// ---- flavor text ----
+const FLAVOR_FILE = path.join(ART_DIR, 'flavor.json');
+ipcMain.on('flavor:load', (e) => { try { e.returnValue = fs.readFileSync(FLAVOR_FILE, 'utf8'); } catch (err) { e.returnValue = null; } });
+ipcMain.handle('flavor:fetch', async (e, cards) => {
+  const all = readJSON(FLAVOR_FILE, {});
+  const post = async (url, body) => (await politeFetch(url, 'application/json', body)).json();
+  return fetchFlavor(cards, post, (got) => { Object.assign(all, got); writeAtomic(FLAVOR_FILE, JSON.stringify(all)); });
 });
 
 // ---- window ----

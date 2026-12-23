@@ -65,8 +65,22 @@ type cost reduction (Urza's Incubator). Simplified: Goblin Medics triggers when 
 AI fixes on the way: helpful auras were only cast with two Forests in play (now only Blanchwood Armor cares), sorcery
 drains (Soul Feast) were never cast, Arc Lightning crashed the AI when splitting damage onto a player.
 
-**Economy:** a win pays 2 boosters of the duelist's set. A loss pays 2 club tokens and a draw 3; any vending machine
-trades 5 tokens for a booster of its set (`PACK_TOKENS`, `LOSS_TOKENS`, `DRAW_TOKENS` in src/ui.js).
+**Economy** (numbers at the top of `src/club_logic.js`): the first win against a duelist pays 2 boosters of their set, a
+rematch win 1. A loss pays 2 club tokens and a draw 3, only after 5 turns of your own, and at most 5 tokens between two
+wins. Beating every duelist on a floor pays 10 tokens once (floors cleared before this rule are paid on the next load);
+beating a duelist with a deck you built pays 2, once each. Any vending machine sells a booster of its set for 5 tokens.
+The FREE PACK options only show while the skyship TEST button is on.
+**Card traders:** every library and the Foundations Spire have two machines on the right wall. BLUE: 3 spares for 1 card
+(79% common, 19% uncommon, 2% rare). RED: 10 spares (6 / 69 / 25), switched on when that floor is cleared. Spares are
+copies beyond the 4th, from any set; the prize is from the set of that floor. What goes in doesn't change the odds. If you
+already own the card rolled, it may roll again within the same rarity (25 / 50 / 62.5 / 75% with 1 / 2 / 3 / 4+ copies).
+The game saves before the reveal. Modelled on the chip traders in the Battle Network disassemblies (Silenthal/bn1 and
+dism-exe/bn6f).
+**Binders:** START > BINDERS. One per set plus TIME SPIRAL and STARTER DECKS (cards that only come with borrowed decks), 3x3
+pages, book style: page 1 alone, then pairs, the last page alone if one is left over. Only cards the game can use are
+listed. CARD LIST is the old filterable collection screen.
+**Flavor text:** downloaded by the exe from Scryfall in the background (about 16 requests) into `art/flavor.json`, next to the
+card art. Never committed. Shown under the rules text in the card reader, card windows and binders.
 **New game:** press START on the title for CONTINUE / NEW GAME / OPTIONS. NEW GAME erases the save (options kept).
 **Coin flip:** each duel opens with a coin toss (you call heads: a Black Lotus; tails: the card back's five dots on copper); the winner chooses PLAY FIRST or DRAW FIRST (the AI always plays),
 before opening hands and mulligans.
@@ -125,6 +139,8 @@ python test/duel_layout.py    # duel layout screenshot: tabs, held cards, log, e
 python test/economy.py        # tokens, vending purchase, new game, dock test button
 python test/coinflip.py       # opening coin flip animation and the play/draw choice
 node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
+node test/unit_club.js     # rewards, trader odds, binders, flavor downloader
+python test/club.py           # binders, traders and rewards on screen
 python test/urza_upper.py     # Urza's tower 2F/3F stairs, rooms, duelists, boosters
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/

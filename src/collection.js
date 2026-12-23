@@ -20,11 +20,13 @@ function owned(n) { return isBasic(n) ? Infinity : (SAVE.coll[n] || 0); }
 function rng() { return Math.random(); }
 function pickW(items, weight) { let t = 0; for (const it of items) t += weight(it); let r = rng() * t; for (const it of items) { r -= weight(it); if (r <= 0) return it; } return items[items.length - 1]; }
 
+// rarity and collector number of a card in one set: a card reprinted in several of our sets keeps the others in sets[s].prints
+function printIn(n, set) { const p = DATA.sets[set] && DATA.sets[set].prints && DATA.sets[set].prints[n], c = DATA.cards[n]; return p ? { num: p[0], rarity: p[1] } : { num: c.num, rarity: c.rarity || 'C' }; }
 // Foundations Play Booster, after Forge's edition file:
 // 6 Common, 1 Common (guest slot -> common), 3 Uncommon, 1 Rare/Mythic, 1 Land, 1 Wildcard, 1 Wildcard (foil)
 function boosterPool(set) {
   const names = (DATA.sets[set] || { cards: [] }).cards, by = { C: [], U: [], R: [], M: [], L: [], B: [] };
-  for (const n of names) { const r = DATA.cards[n].rarity; if (isBasic(n)) by.B.push(n); else if (!cardIsReady(n)) continue; else if (by[r]) by[r].push(n); }
+  for (const n of names) { const r = printIn(n, set).rarity; if (isBasic(n)) by.B.push(n); else if (!cardIsReady(n)) continue; else if (by[r]) by[r].push(n); }
   return by;
 }
 function openBooster(set) {

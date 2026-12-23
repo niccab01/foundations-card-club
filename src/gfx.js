@@ -615,6 +615,24 @@ const ArtStore = {
   // bakes everything that's missing (first launch); onTick is called after each card
   prepareAll() { for (const n of this.missing()) this.enqueue(n, false); },
 };
+
+// ---------------- flavor text: downloaded once by the exe into art/flavor.json (never part of the repo) ----------------
+const FLAVOR_COL = '#6a5480';
+const Flavor = {
+  text: {}, // art key -> text ('' = the card has none)
+  init() { // reads what's on disk, then asks for whatever is missing in the background
+    this.text = Platform.loadFlavor();
+    const C = ArtStore.data.cards;
+    const need = ArtStore.names().filter(n => !isBasic(n) && this.text[artKey(n, C[n])] === undefined).map(n => ({ key: artKey(n, C[n]), name: n, set: C[n].set || 'fdn', num: C[n].num }));
+    if (need.length) Platform.fetchFlavor(need).then(got => Object.assign(this.text, got)).catch(e => console.warn('flavor text not downloaded; trying again next time', e));
+  },
+  of(card) {
+    const c = ArtStore.data.cards[card.name]; if (!c || card.isToken || card.faceDown) return '';
+    return (this.text[artKey(card.name, c)] || '').normalize('NFKD').replace(/[\u0300-\u036f*]/g, '').replace(/\u2014/g, '-');
+  },
+  // wrapped lines, with a blank line first so they stand apart from the rules text
+  lines(card, w) { const t = this.of(card); return t ? [''].concat(...t.split('\n').map(p => wrapRich(p, w))) : []; },
+};
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 function loadImage(src, cors) { return new Promise((res, rej) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = src; }); }
 

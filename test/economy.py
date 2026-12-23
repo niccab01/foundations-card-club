@@ -10,11 +10,11 @@ async def main():
         async def key(k,n=1):
             for _ in range(n): await pg.keyboard.down(k); await pg.wait_for_timeout(50); await pg.keyboard.up(k); await pg.wait_for_timeout(120)
         # a lost duel pays tokens, not packs
-        await pg.evaluate("localStorage.clear();SAVE.reset();SAVE.deck='white';grantPrecon('white');setScene(new Duel(NPCS[0]));scene.intro=null;scene.result='lose';scene.resultT=50;0")
+        await pg.evaluate("localStorage.clear();SAVE.reset();SAVE.deck='white';grantPrecon('white');setScene(new Duel(NPCS[0]));scene.intro=null;scene.G.P(0).turnsTaken=6;scene.finish(1);scene.resultT=50;0")
         await key('KeyZ'); await pg.wait_for_timeout(300)
         print('after loss: tokens', await pg.evaluate("SAVE.tokens"), 'packs', await pg.evaluate("Object.values(SAVE.packs).reduce((a,b)=>a+b,0)"))
         print('return msg', await pg.evaluate("Room.dialog?Room.dialog.pages.map(p=>p.join(' ')).join(' | '):JSON.stringify(Room.returnMsg)"))
-        await pg.evaluate("setScene(new Duel(NPCS[0]));scene.intro=null;scene.result='win';scene.resultT=50;0"); await key('KeyZ'); await pg.wait_for_timeout(300)
+        await pg.evaluate("setScene(new Duel(NPCS[0]));scene.intro=null;scene.finish(0);scene.resultT=50;0"); await key('KeyZ'); await pg.wait_for_timeout(300)
         print('after win: packs fdn', await pg.evaluate("SAVE.packs.fdn"))
         # buy with tokens at a Mirage machine (also exercises the new pack wrapper)
         await pg.evaluate("SAVE.tokens=7;Room.goto('mir_library',10,9,'down');0"); await pg.wait_for_timeout(500)

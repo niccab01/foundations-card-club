@@ -43,8 +43,10 @@ class VendingMenu {
     if (have > 1) { items.push(`OPEN ALL ${have}`); acts.push(() => this.open(have, true)); }
     const tk = SAVE.tokens || 0;
     if (tk >= PACK_TOKENS) { items.push(`BUY A PACK (${PACK_TOKENS} OF YOUR ${tk} TOKENS)`); acts.push(() => { SAVE.tokens -= PACK_TOKENS; SAVE.save(); Sound.sfx('coin'); this.sub = new PackOpening(this.set, 1); }); }
-    items.push('FREE PACK  (TEST MODE)'); acts.push(() => this.open(1, false));
-    items.push('5 FREE PACKS (TEST MODE)'); acts.push(() => this.open(5, false));
+    if (SAVE.testDock) { // the red TEST button in the Foundations Spire
+      items.push('FREE PACK  (TEST MODE)'); acts.push(() => this.open(1, false));
+      items.push('5 FREE PACKS (TEST MODE)'); acts.push(() => this.open(5, false));
+    }
     items.push('CLOSE'); acts.push(() => { this.done = true; });
     this.menu = new MiniMenu(`${info.name} BOOSTERS`, [`Packs: ${have}    Tokens: ${tk} (${PACK_TOKENS} = 1 pack)    Cards owned: ${collectionSize()}`, `Set: ${setOwnedCount(this.set)}/${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n))).size} different (${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n) && cardIsReady(n))).size} in packs)`], items, (i) => acts[i](), { w: 184 });
   }

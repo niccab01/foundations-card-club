@@ -14,5 +14,7 @@ const Platform = {
   artBase: window.fcc ? window.fcc.artBase : null,
   listArt(rel) { return this.native ? window.fcc.listArt(rel) : []; },
   writeArt(rel, bytes) { return this.native ? window.fcc.writeArt(rel, bytes) : Promise.resolve(false); },
+  loadFlavor() { try { return JSON.parse((this.native && window.fcc.loadFlavor && window.fcc.loadFlavor()) || '{}'); } catch (e) { return {}; } },
+  fetchFlavor(cards) { return this.native && window.fcc.fetchFlavor ? window.fcc.fetchFlavor(cards) : Promise.resolve({}); },
   fetchArt(card) { return this.native ? window.fcc.fetchArt(card) : Promise.reject(new Error('no downloads in the test build')); },
 };

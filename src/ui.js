@@ -82,15 +82,14 @@ const NPCS2 = [
 ];
 const SAVE = {
   portrait: null, portraits: [],
-  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, testDock: false, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
   load() { try { const d = JSON.parse(Platform.loadSave() || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
-    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.testDock = !!d.testDock; this.opened = d.opened || 0; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
+    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.testDock = !!d.testDock; this.opened = d.opened || 0; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
   // start over: everything except the options goes back to a brand-new save
-  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, testDock: false, opened: 0, loc: null }); this.opts = opts; this.save(); },
-  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, testDock: this.testDock, opened: this.opened, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
+  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, loc: null }); this.opts = opts; this.save(); },
+  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, testDock: this.testDock, opened: this.opened, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
 };
 const MSG_FRAMES = [70, 40, 18];
-const PACK_TOKENS = 5, LOSS_TOKENS = 2, DRAW_TOKENS = 3; // club tokens: price of a booster, paid for a loss / a draw
 
 // ---------------- common helpers ----------------
 function textLines(lines, x, y, color, lh = 8) { lines.forEach((l, i) => drawRich(ctx, l, x, y + i * lh, color)); }
@@ -285,7 +284,8 @@ const Room = {
     Sound.music(this.cfg.music);
     this.dialog = null; this.menu = null;
     this.saveLoc();
-    if (this.returnMsg) { const m = this.returnMsg; this.returnMsg = null; this.dialog = new Dialog(m); }
+    const paid = payFloors(); // floor-clear tokens (once per floor; also for floors cleared before the rule existed)
+    if (this.returnMsg || paid.length) { const m = (this.returnMsg || []).concat(paid); this.returnMsg = null; this.dialog = new Dialog(m); }
     else {
       if (this.cfg.name && this.showBanner) this.banner = { text: this.cfg.name, t: 0 };
       this.showBanner = false;
@@ -443,7 +443,7 @@ class PortraitPicker {
   }
 }
 class PauseMenu {
-  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'COLLECTION', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
+  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'BINDERS', 'CARD LIST', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
   update() {
     if (this.sub) { this.sub.update(); if (this.sub.done) this.sub = null; return; }
     this.sel = navUD(this.sel, this.items.length);
@@ -451,7 +451,8 @@ class PauseMenu {
     if (pA()) {
       const it = this.items[this.sel];
       if (it === 'DECKS') this.sub = new DeckMenu();
-      else if (it === 'COLLECTION') this.sub = new CollectionView();
+      else if (it === 'BINDERS') this.sub = new BinderShelf();
+      else if (it === 'CARD LIST') this.sub = new CollectionView();
       else if (it === 'OPTIONS') this.sub = new OptionsView();
       else if (it === 'PORTRAIT') this.sub = new PortraitPicker();
       else this.done = true;
@@ -527,6 +528,7 @@ class CardDetail {
     let text = d.oracle || '';
     if (!text && d.types.includes('Creature')) text = '(No abilities.)';
     this.lines = wrapRich(text, 304);
+    this.rules = this.lines.length; this.lines = this.lines.concat(Flavor.lines(card, 304)); // flavor text after the rules
   }
   update() {
     if (this.art) { this.art.update(); if (this.art.done) this.art = null; return; }
@@ -585,7 +587,7 @@ class CardDetail {
     drawMini(ctx, 'SELECT:ART', rx, 123, dark);
     // text box (7 lines)
     ctx.fillStyle = PAL.paper; ctx.fillRect(3, 133, 314, 64);
-    this.lines.slice(this.scroll, this.scroll + 7).forEach((l, i) => drawRich(ctx, l, 6, 136 + i * 8));
+    this.lines.slice(this.scroll, this.scroll + 7).forEach((l, i) => drawRich(ctx, l, 6, 136 + i * 8, this.scroll + i >= this.rules ? FLAVOR_COL : PAL.ink));
     if (this.lines.length > 7) { if (this.scroll > 0) drawText(ctx, '▲', 310, 136); if (this.scroll + 7 < this.lines.length) drawText(ctx, '▼', 310, 186); }
     if (this.menu) {
       const items = this.actions.map(a => a.label).concat(['BACK']);
@@ -616,8 +618,9 @@ function cardWinLayout(a, card) {
   const isCre = d.types.includes('Creature');
   const tl = wrapRich(typeLine, iw - (isCre ? 30 : 0));
   const text = wrapRich(d.oracle || (isCre ? '(No abilities.)' : ''), iw);
+  const rules = text.length; text.push(...Flavor.lines(card, iw));
   const h = 26 + ART_H + 4 + tl.length * 8 + 5 + text.length * 8 + 6;
-  return a.layout = { card, tl, text, h, banner: (TYPE_BANNER.find(t => d.types.includes(t)) || d.types[0] || 'CARD').toUpperCase() };
+  return a.layout = { card, tl, text, rules, h, banner: (TYPE_BANNER.find(t => d.types.includes(t)) || d.types[0] || 'CARD').toUpperCase() };
 }
 function drawCardWindow(a, card, caption) {
   const lay = cardWinLayout(a, card), d = card.def, [light, dark] = CARD_COL[cardKeyColor(d)];
@@ -642,7 +645,7 @@ function drawCardWindow(a, card, caption) {
   y += lay.tl.length * 8 + 1;
   ctx.fillStyle = dark; ctx.fillRect(X + 6, y, Wd - 12, 1);
   y += 4;
-  lay.text.forEach((l, i) => drawRich(ctx, l, X + 7, y + i * 8));
+  lay.text.forEach((l, i) => drawRich(ctx, l, X + 7, y + i * 8, i >= lay.rules ? FLAVOR_COL : PAL.ink));
   ctx.restore();
   // caption tab
   const cwid = richWidth(caption) + 14;
@@ -758,6 +761,7 @@ class Duel {
   }
   finish(w, err) {
     this.result = err ? 'error' : (w === 0 ? 'win' : w === 1 ? 'lose' : 'draw');
+    this.firstWin = !SAVE.beaten[this.npc.deck];
     if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; this.unlocked = unlockPortrait(this.npc.deck, false); SAVE.save(); }
     Sound.stopMusic(); Sound.sfx(this.result === 'win' ? 'win' : 'lose');
     this.views = [];
@@ -850,17 +854,10 @@ class Duel {
       this.resultT = (this.resultT || 0) + 1;
       if (this.resultT > 40 && (Input.p('a') || Input.p('start'))) {
         const npc = this.npc;
-        // a win pays 2 booster packs of the duelist's set; a loss or a draw pays club tokens (5 tokens buy a pack at any vending machine)
-        const pset = setOfDeck(npc.deck), win = this.result === 'win', tok = this.result === 'lose' ? LOSS_TOKENS : DRAW_TOKENS;
-        let rmsg = '';
-        if (this.result !== 'error') {
-          if (win) { SAVE.packs[pset] = (SAVE.packs[pset] || 0) + 2; rmsg = `You received 2 ${SET_INFO[pset].name} booster packs! Open them at the vending machine in that tower's library.`; }
-          else { SAVE.tokens = (SAVE.tokens || 0) + tok; rmsg = `You received ${tok} club tokens (you have ${SAVE.tokens}). Trade ${PACK_TOKENS} tokens for a booster at any vending machine.`; }
-          SAVE.save();
-        }
+        const rmsg = this.result === 'error' ? [] : duelReward(npc, this.result, this.G.P(0).turnsTaken || 0, this.firstWin); // see club_logic.js
         Room.returnMsg = (this.result === 'win' ? [`${npc.name}: Wow, you beat my ${DECK_INFO[npc.deck].name} deck! Nice dueling!`]
           : this.result === 'lose' ? [`${npc.name}: Ha! Better luck next time. Come challenge me again!`]
-            : this.result === 'error' ? ['Something went wrong in the duel engine. (See the browser console.)'] : [`${npc.name}: A draw! Let's play again sometime.`]).concat(this.result === 'error' ? [] : [rmsg]);
+            : this.result === 'error' ? ['Something went wrong in the duel engine. (See the browser console.)'] : [`${npc.name}: A draw! Let's play again sometime.`]).concat(rmsg);
         setScene(Room);
       }
       return;
@@ -1898,7 +1895,7 @@ function boot() {
   if (SAVE.deck && !DATA.decks[SAVE.deck]) SAVE.deck = null;
   if (SAVE.deck && grantPrecon(SAVE.deck)) SAVE.save();
   Sound.sfxOn = SAVE.opts.sfx; Sound.musicOn = SAVE.opts.music;
-  ArtStore.init(DATA);
+  ArtStore.init(DATA); Flavor.init();
   PortraitPNG.init();
   Input.init();
   const fitScreen = window.fitScreen = () => {

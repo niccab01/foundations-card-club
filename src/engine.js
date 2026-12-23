@@ -1429,7 +1429,7 @@ class Game {
     const ap = this.active, P = this.P(ap);
     for (const p of this.players) { p.lostLifeThisTurn = 0; p.attackedThisTurn = false; p.drawnThisTurn = 0; p.gainedThisTurn = 0; p.lifeGainEvents = 0; p.isCastThisTurn = 0; p.muldrotha = {}; }
     this.diedThisTurn = 0; this.endTurn = false;
-    P.landsPlayed = 0;
+    P.landsPlayed = 0; P.turnsTaken = (P.turnsTaken || 0) + 1;
     this.spellsThisTurn = 0;
     if (this.anim.turn) await this.anim.turn(ap);
     await this.setStep('untap');

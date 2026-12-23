@@ -21,7 +21,7 @@ def write(path, text):
         f.write(text)
 
 FILES = ['platform', 'engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg', 'cards_mir', 'cards_vis', 'cards_ulg',
-         'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'ui', 'world', 'world2', 'world_mir', 'world_urza', 'ui_decks']
+         'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'club_logic', 'ui', 'world', 'world2', 'world_mir', 'world_urza', 'ui_decks', 'club']
 
 def page():
     parts = ['<script>window.CARD_DATA=' + read('data/carddata.json') + ';</script>']
@@ -42,7 +42,7 @@ def page():
 def build_app(app_dir):
     html = page()
     write(os.path.join(app_dir, 'index.html'), html)
-    for f in ['main.js', 'preload.js', 'package.json']:
+    for f in ['main.js', 'preload.js', 'flavor.js', 'package.json']:
         shutil.copyfile(os.path.join(ROOT, 'electron', f), os.path.join(app_dir, f))
     src = os.path.join(ROOT, 'assets', 'portraits')
     dst = os.path.join(app_dir, 'portraits')
