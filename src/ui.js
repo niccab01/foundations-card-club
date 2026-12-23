@@ -149,6 +149,7 @@ class OptionsView {
       { label: "STOP ON OPP. TURN", vals: ['OFF', 'ON'], get: () => SAVE.opts.oppStops ? 1 : 0, set: (v) => SAVE.opts.oppStops = !!v, help: 'OFF: only stop to respond to spells' },
       { label: 'OPP. CARD POP-UPS', vals: ['OFF', 'TIMED', 'HOLD'], get: () => SAVE.opts.popMode, set: (v) => { SAVE.opts.popMode = v; SAVE.opts.popups = v > 0; }, help: 'HOLD: each card the opponent plays waits until you press A' },
       { label: '"YOU DREW" WINDOW', vals: ['OFF', 'ON'], get: () => SAVE.opts.drawPopups ? 1 : 0, set: (v) => SAVE.opts.drawPopups = !!v, help: 'Shows each card you draw after the opening hand' },
+      { label: 'SCREEN SCALE', vals: ['SHARP', 'FILL'], get: () => SAVE.opts.scale || 0, set: (v) => { SAVE.opts.scale = v; if (window.fitScreen) fitScreen(); }, help: 'SHARP: crisp pixels. FILL: uses the whole window, pixels may be uneven' },
       { label: 'MUSIC', vals: ['OFF', 'ON'], get: () => SAVE.opts.music ? 1 : 0, set: (v) => { SAVE.opts.music = !!v; Sound.setMusic(!!v); } },
       { label: 'SOUND EFFECTS', vals: ['OFF', 'ON'], get: () => SAVE.opts.sfx ? 1 : 0, set: (v) => { SAVE.opts.sfx = !!v; Sound.sfxOn = !!v; } },
     ];
@@ -1753,8 +1754,16 @@ function boot() {
   const fitScreen = window.fitScreen = () => {
     const touch = window.matchMedia('(pointer:coarse)').matches;
     const m = Platform.native ? 0 : 16; // the exe's window is all game; the browser test page keeps a frame
-    const s = Math.max(1, Math.floor(Math.min((innerWidth - m) / SW, (innerHeight - (touch ? 180 : m)) / SH)));
-    canvas.style.width = SW * s + 'px'; canvas.style.height = SH * s + 'px';
+    const W = innerWidth - m, H = innerHeight - (touch ? 180 : m);
+    if ((SAVE.opts.scale || 0) === 1) { // FILL: as big as the window, pixels may be uneven
+      const s = Math.max(0.5, Math.min(W / SW, H / SH));
+      canvas.style.width = Math.floor(SW * s) + 'px'; canvas.style.height = Math.floor(SH * s) + 'px';
+    } else { // SHARP: a whole number of real screen pixels per game pixel, counted in device pixels so Windows
+      // display scaling (125%, 150%) doesn't round the game down to a much smaller size
+      const dpr = window.devicePixelRatio || 1;
+      const s = Math.max(1, Math.floor(Math.min(W * dpr / SW, H * dpr / SH)));
+      canvas.style.width = SW * s / dpr + 'px'; canvas.style.height = SH * s / dpr + 'px';
+    }
   };
   addEventListener('resize', fitScreen); fitScreen();
   setScene(Platform.native && ArtStore.missing().length ? ArtPrep : Title);

@@ -53,6 +53,10 @@ That rewrites `game/resources/app/`. Press **F5** in the game to reload. No need
 L/R page through long lists; in a duel's main menu L opens FIELD and R opens the LOG; in FIELD they jump between your side and your opponent's.
 
 **Keys in the exe:** F11 or Alt+Enter = fullscreen (remembered), F5 = reload, F12 = developer tools.
+
+**Screen size:** the window opens at the biggest whole multiple of 480x300 that fits the screen. OPTIONS > SCREEN SCALE:
+SHARP (default) keeps every game pixel the same size, counted in real screen pixels so Windows display scaling (125%, 150%)
+doesn't shrink the game; FILL stretches to the whole window, with slightly uneven pixels.
 The window opens at 1440x900: duels are 480x300 at 3x, rooms 320x200 at 4x.
 Saves: `%APPDATA%\Foundations Card Club\save.json` (previous version kept as `save.json.bak`).
 

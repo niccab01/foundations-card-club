@@ -6,7 +6,7 @@
 //   <game>/art/baked/<style>/  <- pre-rendered pixel art (PNG), made by the game
 // Saves and window settings live in %APPDATA%\Foundations Card Club\.
 'use strict';
-const { app, BrowserWindow, ipcMain, protocol, net, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, protocol, net, Menu, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -96,8 +96,12 @@ ipcMain.handle('art:fetch', async (e, { name, set, num, key }) => {
 
 // ---- window ----
 function createWindow() {
+  // Open as big as the screen allows: the largest whole multiple of the duel's 480x300 in real (device) pixels that fits
+  // in ~92% of the work area. Window sizes are in DIPs, so divide by the display's scale factor (125%, 150%...).
+  const d = screen.getPrimaryDisplay(), sf = d.scaleFactor || 1, wa = d.workAreaSize;
+  const k = Math.max(1, Math.floor(Math.min(wa.width * sf * 0.92 / 480, wa.height * sf * 0.92 / 300)));
   const win = new BrowserWindow({
-    width: 1440, height: 900, useContentSize: true, minWidth: 480, minHeight: 300, // duel 480x300 at 3x, rooms 320x200 at 4x
+    width: Math.round(480 * k / sf), height: Math.round(300 * k / sf), useContentSize: true, minWidth: 480, minHeight: 300,
     backgroundColor: '#1c1c28', title: 'Foundations Card Club', show: false,
     fullscreen: !!settings.fullscreen,
     webPreferences: { preload: path.join(APP_DIR, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
