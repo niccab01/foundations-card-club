@@ -236,6 +236,12 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
 - Bolts or fire flying from burn spells to the player or creature they hit, a growth effect for pump spells
   like Giant Growth, a fizzle for counterspells, and so on.
 
+**Coin flip faces (later)**
+- Heads: swap the drawn lotus for the real Black Lotus illustration, loaded at runtime from the local art store like the
+  other card art (never committed). Today it's a pixel lotus (`lotusSprite` in src/ui.js).
+- Tails: the official card back carries the Magic logo, so Claude won't add it; tails stays the five-color mana
+  pentagon (`pentagonSprite`) unless we pick another original design.
+
 **Sets without enough precons (open question)**
 - Antiquities and other early sets have no precons at all.
 - From War of the Spark on, sets have only two small planeswalker decks (WAR: Gideon, the Oathsworn and
