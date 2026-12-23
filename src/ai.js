@@ -681,6 +681,7 @@ class AI {
   }
   choice(G, pid, req) {
     const o = req.options;
+    if (req.kind === 'playDraw') return 'PLAY FIRST'; // tempo matters more than the extra card for these decks
     if (req.kind === 'curatorPile') { const sum = (l) => l.reduce((s2, c) => s2 + value(G, c) + (G.isLand(c) ? 0.5 : 0), 0); const [down, up] = req.piles; const giveDown = sum(down) <= sum(up); return o[giveDown ? 0 : 1]; }
     if (req.kind === 'perforate') { const me = G.P(pid); if (me.life > 10 && o.includes('LOSE 3 LIFE')) return 'LOSE 3 LIFE'; if (o.includes('DISCARD A CARD')) return 'DISCARD A CARD'; return o[0]; }
     if (req.kind === 'kykar' || req.kind === 'stomper' || req.kind === 'wardens' || req.kind === 'scavenge') { if (req.kind === 'scavenge' && /RACCOON$/.test(o[1])) return o[1]; if (req.kind === 'wardens') return G.P(pid).life >= 10 ? o[1] : o[0]; return o[0]; }

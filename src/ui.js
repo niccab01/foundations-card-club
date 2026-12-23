@@ -686,6 +686,7 @@ class Duel {
             if (pid === 0 && this.G.turn > 0 && SAVE.opts.drawPopups && !(this.G.over && this.conceded)) return this.playAnim({ kind: 'drew', pid, cards: cards.slice(), idx: 0, dur: 150, scroll: 0, hold: true, keepHold: true });
           }),
           shuffle: (pid) => this.playAnim({ kind: 'shuffle', pid, dur: 34 }),
+          coin: (winner) => this.playAnim({ kind: 'coin', winner, dur: 170 }),
           cast: (pid, card, item) => (item && item.v && item.v.morph && pid === 1) ? (Sound.sfx('cast'), Promise.resolve()) : this.castAnim(pid, card, item),
           strike: (cards) => { for (const c of cards) this.fxs.push({ kind: 'lunge', card: c, t: 0, dur: 18 }); Sound.sfx('attack'); return this.playAnim({ kind: 'strike', dur: 18 }); },
           step: (st) => {
@@ -720,6 +721,7 @@ class Duel {
   playAnim(a) {
     if (this.G.over && this.conceded) return Promise.resolve();
     if (a.kind === 'shuffle') Sound.sfx('shuffle');
+    if (a.kind === 'coin') Sound.sfx('coin');
     return new Promise(res => { a.t = 0; a.res = res; this.anim = a; });
   }
   castAnim(pid, card, item) {
@@ -1188,6 +1190,26 @@ class Duel {
     if (st && (st.card || st.source)) return st.card || st.source;
     return this.lastCard || null;
   }
+  // opening coin flip: the coin is tossed, spins (slowing down) and lands on the winner's face.
+  // Your face is gold with your portrait, the opponent's is purple with theirs.
+  drawCoin(a) {
+    const T = 84, t = Math.min(a.t, T), cx = BF.cx, cy0 = BF.mid - 4, R = 22;
+    const up = t < T ? Math.sin(t / T * Math.PI) * 52 : 0, cy = Math.round(cy0 - up);
+    // the spin angle eases out so the final face is the winner's (an even number of half turns for you)
+    const turns = 9 + (a.winner === 0 ? 0 : 0.5), ang = turns * Math.PI * 2 * (1 - Math.pow(1 - t / T, 2.2));
+    const cs = Math.cos(ang), w = Math.max(1, Math.round(R * Math.abs(cs))), mine = cs >= 0;
+    ctx.fillStyle = 'rgba(16,16,32,0.35)'; ctx.fillRect(cx - Math.round(R * (1 - up / 80)), cy0 + R + 4, Math.round(2 * R * (1 - up / 80)), 3);
+    const rim = mine ? '#8a6010' : '#382060', face = mine ? '#f0c040' : '#8858c0', hi = mine ? '#f8e890' : '#c0a0f0';
+    pxEll(ctx, cx, cy, w + 1, R + 1, INK); pxEll(ctx, cx, cy, w, R, rim); if (w > 2) pxEll(ctx, cx, cy, w - 2, R - 2, face);
+    if (w >= R - 4) { // face-on enough to show the portrait
+      ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, w - 4, R - 4, 0, 0, Math.PI * 2); ctx.clip();
+      drawPortraitIcon(ctx, mine ? 'player' : this.npc.name, 'normal', cx - 17, cy - 17); ctx.restore();
+      ctx.strokeStyle = hi; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, w - 3.5, R - 3.5, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (w > 3) { ctx.fillStyle = hi; ctx.fillRect(cx - Math.floor(w / 3), cy - R + 4, 2, 2 * R - 8); }
+    const label = a.t < T ? 'COIN FLIP...' : (a.winner === 0 ? 'YOU WIN THE FLIP!' : `${this.G.P(1).name.toUpperCase()} WINS THE FLIP!`);
+    const lw = richWidth(label) + 16, ly = cy0 + R + 12;
+    box(ctx, cx - lw / 2, ly, lw, 18); drawText(ctx, label, cx - richWidth(label) / 2, ly + 5, a.t < T ? PAL.ink : a.winner === 0 ? PAL.green : PAL.red);
+  }
   drawAnim() {
     const a = this.anim; if (!a) return;
     if (a.kind === 'draw') {
@@ -1198,6 +1220,7 @@ class Duel {
         ctx.drawImage(BACK_SMALL(), Math.round(x), Math.round(y));
       }
     }
+    if (a.kind === 'coin') this.drawCoin(a);
     if (a.kind === 'shuffle') {
       const name = a.pid === 0 ? 'YOU' : this.G.P(1).name;
       const s = `${name} ${a.pid === 0 ? 'shuffle' : 'shuffles'} the deck...`;

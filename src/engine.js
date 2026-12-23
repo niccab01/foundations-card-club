@@ -1378,13 +1378,19 @@ class Game {
 
   // ---------------- turn structure ----------------
   async start() {
-    this.active = this.rng() < 0.5 ? 0 : 1;
+    // a coin flip decides who chooses: the winner picks to play first or draw first (before opening hands)
+    const winner = this.rng() < 0.5 ? 0 : 1;
+    if (this.anim.coin) await this.anim.coin(winner);
+    await this.msg(`${this.P(winner).name} ${winner === 0 ? 'win' : 'wins'} the coin flip.`);
+    const pick = await this.ask(winner, { type: 'choice', prompt: winner === 0 ? 'You won the coin flip! Do you want to play first or draw first?' : 'Play first or draw first?', options: ['PLAY FIRST', 'DRAW FIRST'], kind: 'playDraw' });
+    this.active = pick === 'DRAW FIRST' ? 1 - winner : winner;
+    if (winner !== 0) await this.msg(`${this.P(winner).name} chooses to ${pick === 'DRAW FIRST' ? 'draw' : 'play'} first.`);
     for (const pid of [0, 1]) {
       if (this.anim.shuffle) await this.anim.shuffle(pid);
       await this.draw(pid, 7);
       await this.mulligan(pid);
     }
-    await this.msg(`${this.P(this.active).name} goes first.`);
+    await this.msg(`${this.P(this.active).name} ${this.active === 0 ? 'go' : 'goes'} first.`);
     for (const pid of [0, 1]) for (const c of this.P(pid).hand.slice()) if (c.im.openingHand && await this.ask(pid, { type: 'yesno', prompt: `Begin the game with ${c.name} on the battlefield?`, kind: 'openinghand', card: c })) { await this.move(c, 'battlefield', { controller: pid }); await this.msg(`${this.P(pid).name} begins with ${c.name} on the battlefield.`); }
     let first = true;
     while (!this.over) {

@@ -57,6 +57,8 @@ L/R page through long lists; in a duel's main menu L opens FIELD and R opens the
 **Economy:** a win pays 2 boosters of the duelist's set. A loss pays 2 club tokens and a draw 3; any vending machine
 trades 5 tokens for a booster of its set (`PACK_TOKENS`, `LOSS_TOKENS`, `DRAW_TOKENS` in src/ui.js).
 **New game:** press START on the title for CONTINUE / NEW GAME / OPTIONS. NEW GAME erases the save (options kept).
+**Coin flip:** each duel opens with a coin toss; the winner chooses PLAY FIRST or DRAW FIRST (the AI always plays),
+before opening hands and mulligans.
 **Test button:** the red button right of the skyship dock door in the Foundations Spire opens the dock without beating
 the five duelists (press it again to turn test mode off).
 **Duel layout:** 48px portraits, a GAME LOG column on the right, bigger tiles (52x40, lands 28x38). Each side has a
@@ -110,6 +112,7 @@ node test/sim_new.js legionofglory,savagestompdown,unnaturalforces,wildeyedfrenz
 python test/mirage_upper.py   # Mirage tower 2F/3F stairs, rooms, duelists, boosters
 python test/duel_layout.py    # duel layout screenshot: tabs, held cards, log, exile view
 python test/economy.py        # tokens, vending purchase, new game, dock test button
+python test/coinflip.py       # opening coin flip animation and the play/draw choice
 python test/skyship.py     # dock door, skyship travel, Dominaria map, mini-map (after build.py --test)
 python build.py --test     # test page for the screenshot scripts: dist/
 ```
