@@ -568,6 +568,7 @@ function drawRoom1Bg() {
   propTrophyCase(x, 256, 16);
   for (const t of ROOM1.tables) propDuelTable(x, t.x * 16, t.row * 16, ['#1f6030', '#38904a', '#68c070'], ['#8a5028', '#b87038', '#5a3018']);
   propSofa(x, 0, 160);
+  if (typeof propDeckDesk === 'function') propDeckDesk(x, 48, 160);
   propVending(x, 304, 144);
   return c;
 }

@@ -239,11 +239,12 @@ const Title = {
 // ---------------- ROOMS (20x12 cells of 16px; an 8px status bar below) ----------------
 const ROOM1 = {
   id: 'room1', name: 'FOUNDATIONS SPIRE', music: 'room',
-  map: ['####################', 'PBB....SSSSS....CC.P', '....................', '...NN....NN....NN...', '...TT....TT....TT...', '....................', '....................', '......NN....NN......', '......TT....TT......', '...................V', 'OO.................V', '.........EE.........'],
+  map: ['####################', 'PBB....SSSSS....CC.P', '....................', '...NN....NN....NN...', '...TT....TT....TT...', '....................', '....................', '......NN....NN......', '......TT....TT......', '...................V', 'OO.QQ..............V', '.........EE.........'],
   tables: [{ npc: 0, row: 4, x: 3 }, { npc: 1, row: 4, x: 9 }, { npc: 2, row: 4, x: 15 }, { npc: 3, row: 8, x: 6 }, { npc: 4, row: 8, x: 12 }],
   npcs: () => NPCS, decks: DECK_ORDER, shelfX: 7, set: 'fdn', trophy: true,
   doors: [{ cell: [9, 11], to: 'world', node: 'fdn' }, { cell: [10, 11], to: 'world', node: 'fdn' }],
   drawBg: () => drawRoom1Bg(),
+  interact: { Q: () => new DeckMenu() },
   welcome: () => ['Welcome to the FOUNDATIONS SPIRE, heart of the Foundations Citadel!', SAVE.deck ? `You are carrying the ${DECK_INFO[SAVE.deck].name} deck. Talk to a duelist at a table to play, or buy booster packs at the vending machine. The exit at the bottom leads out to Citadel Isle; the door in the back wall leads to the skyship dock once you beat all five duelists here. Press START for DECKS to build your own.` : 'Grab a starter deck from the shelf at the back of the room, then challenge a duelist at one of the tables. Press START for the menu.'],
   look: { P: 'A healthy potted plant. It looks well watered.', B: 'A shelf full of strategy books. "The Fundamentals of Combat", "So You Drew Seven Lands"...', O: 'A comfy sofa. Not now, there are duels to play!' },
 };
@@ -1361,7 +1362,7 @@ class MenuView {
     panel(L.panel);
     let prompt;
     const top = G.stack[G.stack.length - 1];
-    if (top && top.controller !== 0) prompt = `${G.P(1).name} casts ${top.name}. Respond?`;
+    if (top && top.controller !== 0) prompt = top.kind === 'spell' ? `${G.P(1).name} casts ${top.name}. Respond?` : top.trigger ? `${top.name}'s ability triggers. Respond?` : `${G.P(1).name} activates ${top.name}. Respond?`;
     else if (G.active === 0) prompt = `Your ${PHASE_NAME[G.step]}. What will you do?`;
     else prompt = `${G.P(1).name}'s ${PHASE_NAME[G.step]}. Act?`;
     drawText(ctx, fit(prompt, PTW), 7, L.panel + 5, PAL.frame);

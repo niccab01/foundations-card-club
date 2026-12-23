@@ -875,7 +875,7 @@ class Game {
       const list = this.pending; this.pending = [];
       list.sort((a, b) => order.indexOf(a.controller) - order.indexOf(b.controller));
       for (const t of list) {
-        const item = { kind: 'ability', id: this.nextId++, source: t.source, controller: t.controller, name: t.source.name, text: t.text, slots: t.targets || [], resolve: t.resolve, data: t.data || {}, aiName: t.aiName };
+        const item = { kind: 'ability', trigger: true, id: this.nextId++, source: t.source, controller: t.controller, name: t.source.name, text: t.text, slots: t.targets || [], resolve: t.resolve, data: t.data || {}, aiName: t.aiName };
         if (item.slots.length) { const tg = await this.chooseTargets(item.slots, t.controller, item); if (!tg) continue; item.targets = tg; this.emitTargeted(item); }
         if (t.immediate) { await t.resolve(this, item, t.source); continue; }
         this.stack.push(item);
