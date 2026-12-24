@@ -646,11 +646,12 @@ function boardPattern(g, which) {
 
 // ---------- wide duel screen: battlefield geometry, mana wallpaper, phase icons, half-size art ----------
 const TW = 52, TH = 40, TAPW = 30; // permanent tile size on the wide battlefield (tapped: TAPW wide, TH tall)
-// duel layout (480x300 screen): side panel | phase column | battlefield | game log; message panel below.
+// duel layout (576x300 screen: 3x fits a 1080p screen, windowed or not): side panel | phase column | battlefield | game log (full height);
+// message panel below the battlefield.
 // Each side has two rows: creatures (nearest the middle) and a support row with lands from the left and the other
 // permanents (artifacts, enchantments, planeswalkers) from the right.
-const BF = { x: 94, w: 296, cx: 242, mid: 111, h: 224, 1: { land: 2, cre: 52 }, 0: { cre: 130, land: 180 } };
-const LOG = { x: 390, w: 90 };
+const BF = { x: 94, w: 386, cx: 287, mid: 111, h: 224, 1: { land: 2, cre: 52 }, 0: { cre: 130, land: 180 } };
+const LOG = { x: 480, w: 96, h: 300 };
 const LTW = 28, LTH = 38, LSLOT = 30; // land tiles: one per land, tapped ones turned sideways
 function wrapMini(s, w) { // word-wrap for the 3x5 mini font
   const out = []; let line = '';

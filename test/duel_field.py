@@ -1,4 +1,4 @@
-# Screenshots of the 480x300 duel: lands as tiles, manual mana tapping, floating-mana prompt, held opponent card.
+# Screenshots of the 576x300 duel: lands as tiles, manual mana tapping, floating-mana prompt, held opponent card.
 import asyncio, base64, os
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/Foundations Card Club.html').replace(' ','%20')

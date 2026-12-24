@@ -108,12 +108,12 @@ ipcMain.handle('flavor:fetch', async (e, cards) => {
 
 // ---- window ----
 function createWindow() {
-  // Open as big as the screen allows: the largest whole multiple of the duel's 480x300 in real (device) pixels that fits
+  // Open as big as the screen allows: the largest whole multiple of the duel's 576x300 in real (device) pixels that fits
   // in ~92% of the work area. Window sizes are in DIPs, so divide by the display's scale factor (125%, 150%...).
   const d = screen.getPrimaryDisplay(), sf = d.scaleFactor || 1, wa = d.workAreaSize;
-  const k = Math.max(1, Math.floor(Math.min(wa.width * sf * 0.92 / 480, wa.height * sf * 0.92 / 300)));
+  const k = Math.max(1, Math.floor(Math.min(wa.width * sf * 0.92 / 576, wa.height * sf * 0.92 / 300)));
   const win = new BrowserWindow({
-    width: Math.round(480 * k / sf), height: Math.round(300 * k / sf), useContentSize: true, minWidth: 480, minHeight: 300,
+    width: Math.round(576 * k / sf), height: Math.round(300 * k / sf), useContentSize: true, minWidth: 576, minHeight: 300,
     backgroundColor: '#1c1c28', title: 'Foundations Card Club', show: false,
     fullscreen: !!settings.fullscreen,
     webPreferences: { preload: path.join(APP_DIR, 'preload.js'), contextIsolation: true, sandbox: true, backgroundThrottling: false },

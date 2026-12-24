@@ -1,4 +1,4 @@
-# Duel layout check (480x300): big portraits, game log column, bigger tiles, attachment tabs, held (O-Ring) cards.
+# Duel layout check (576x300): big portraits, game log column, bigger tiles, attachment tabs, held (O-Ring) cards.
 import asyncio, base64, os
 from playwright.async_api import async_playwright
 URL='file://'+os.path.abspath('dist/Foundations Card Club.html').replace(' ','%20')

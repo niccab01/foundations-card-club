@@ -25,7 +25,7 @@ async def main():
         await pg.screenshot(path='test/shots/E_mirpack.png')
         print('tokens after buy', await pg.evaluate("SAVE.tokens"), 'sub', await pg.evaluate("Room.menu&&Room.menu.sub&&Room.menu.sub.constructor.name"))
         for s in ['vis','wth']:
-            await pg.evaluate(f"Room.menu=new VendingMenu('{s}');Room.menu.open(1,false);0"); await pg.wait_for_timeout(600)
+            await pg.evaluate(f"Room.menu=new PackOpening('{s}',1);0"); await pg.wait_for_timeout(600)
         # dock test button
         await pg.evaluate("Room.menu=null;Room.goto('room1',14,1,'up');0"); await pg.wait_for_timeout(500); await pg.evaluate("Room.dialog=null;Room.fade=0;Room.dir='up';0")
         print('dock before', await pg.evaluate("dockUnlocked()"))

@@ -30,9 +30,9 @@ async def main():
         await shot("const d=newCustomDeck(deckCardsOf('white'),'ANGEL RUSH');d.cards['Skyship Buccaneer']=1;Room.menu=new DeckEditor(d);Room.menu.sel=Math.max(0,Room.menu.list.indexOf('Skyship Buccaneer'))","10editor")
         await shot("Room.menu=new DeckMenu()","11deckmenu")
         await shot("Room.menu=new VendingMenu('fdn')","12vending")
-        await shot("Room.menu.open(1,false)","13pack")
-        await shot("const P=Room.menu.sub;P.cards[13]={name:'Sire of Seven Deaths',rarity:'M',isNew:true,foil:false};P.phase='reveal';P.idx=13;P.t=20","14reveal")
-        await shot("Room.menu.sub.phase='summary'","15summary")
+        await shot("Room.menu=new PackOpening('fdn',1)","13pack")
+        await shot("const P=Room.menu;P.cards[13]={name:'Sire of Seven Deaths',rarity:'M',isNew:true,foil:false};P.phase='reveal';P.idx=13;P.t=20","14reveal")
+        await shot("Room.menu.phase='summary'","15summary")
         await shot("Room.menu=null;Room.talk(NPCS[0])","16talk")
         await shot("Room.dialog=null;SAVE.deck='white';setScene(new Duel(NPCS[2]))","17faceoff",900)
         for _ in range(3):

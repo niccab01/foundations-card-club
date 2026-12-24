@@ -68,7 +68,10 @@ drains (Soul Feast) were never cast, Arc Lightning crashed the AI when splitting
 **Economy** (numbers at the top of `src/club_logic.js`): the first win against a duelist pays 2 boosters of their set, a
 rematch win 1. A loss pays 2 club tokens and a draw 3, only after 5 turns of your own, and at most 5 tokens between two
 wins. Beating every duelist on a floor pays 10 tokens once (floors cleared before this rule are paid on the next load);
-beating a duelist with a deck you built pays 2, once each. Any vending machine sells a booster of its set for 5 tokens.
+beating a duelist with a deck you built pays 2, once each. Any vending machine sells boosters of its set for 5 tokens.
+Boosters open as soon as you get them, won or bought; machines only sell. Unopened ones are counted in `SAVE.packs` until each
+is opened, so closing the game halfway loses nothing (the rest open in the next room). Time Spiral boosters use the Time
+Spiral cards in the game (10 C, 3 U, 1 R and a timeshifted card).
 The FREE PACK options only show while the skyship TEST button is on.
 **Card traders:** every library and the Foundations Spire have two machines on the right wall. BLUE: 3 spares for 1 card
 (79% common, 19% uncommon, 2% rare). RED: 10 spares (6 / 69 / 25), switched on when that floor is cleared. Spares are
@@ -86,15 +89,16 @@ card art. Never committed. Shown under the rules text in the card reader, card w
 before opening hands and mulligans.
 **Test button:** the red button right of the skyship dock door in the Foundations Spire opens the dock without beating
 the five duelists (press it again to turn test mode off).
-**Duel layout:** 48px portraits, a GAME LOG column on the right, bigger tiles (52x40, lands 28x38). Each side has a
+**Duel layout:** 576x300. 48px portraits, a full-height GAME LOG column right of the battlefield, bigger tiles (52x40, lands 28x38). Each side has a
 creature row and a support row (lands from the left, artifacts/enchantments from the right). Auras and equipment hang
 behind their host as tabs; a card exiled by Banishing Light-style cards peeks out under it (and the exile view says
 which permanent holds it). The "YOU DREW" window stays until you press A.
+**Hand order:** SELECT in the hand cycles order drawn, card type, mana cost. It's remembered; only the display changes.
 
-**Screen size:** the window opens at the biggest whole multiple of 480x300 that fits the screen. OPTIONS > SCREEN SCALE:
+**Screen size:** the window opens at the biggest whole multiple of 576x300 that fits the screen. OPTIONS > SCREEN SCALE:
 SHARP (default) keeps every game pixel the same size, counted in real screen pixels so Windows display scaling (125%, 150%)
 doesn't shrink the game; FILL stretches to the whole window, with slightly uneven pixels.
-The window opens at 1440x900: duels are 480x300 at 3x, rooms 320x200 at 4x.
+On a 1080p screen: duels are 576x300 at 3x, rooms 320x200 at 5x fullscreen.
 Saves: `%APPDATA%\Foundations Card Club\save.json` (previous version kept as `save.json.bak`).
 
 **Portraits:** put square crops in `tools/portraits/sources/<id>.png` (face centre in `tools/portraits/faces.json`), then:
@@ -205,6 +209,13 @@ Not done: "bands with other" (Legends), which no card in the game has yet. Tests
 Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate and so on now get cast too).
 
 ## Design ideas (not built yet)
+
+**Next changes (asked for 2026-12-23)**
+- Tower checkpoint: a hard stop at the entrance of each tower where your usual decks are disabled. The first time you enter,
+  the receptionist walks up to you and offers a list of precons to challenge the tower with (see also the deck rules below).
+- Choosing objects on the board or the stack: the arrow keys should move across the cards themselves and highlight them, by
+  where they physically are, instead of scrolling a list. Today pressing left or right while picking a target doesn't go to
+  the card on that side.
 
 **Set range and early-era towers (2026-12-22)**
 - Current range: from the **Ice Age block** to the **Scars of Mirrodin block**. Ice Age's block is Ice Age, Alliances

@@ -3,7 +3,7 @@
 const BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
 const SET_INFO = {
   fdn: { name: 'FOUNDATIONS', short: 'FDN', ready: true, kind: 'play', size: 14 },
-  tsp: { name: 'TIME SPIRAL', short: 'TSP', ready: false, kind: 'classic', size: 15 },
+  tsp: { name: 'TIME SPIRAL', short: 'TSP', ready: true, kind: 'classic', size: 15, counts: { C: 10, U: 3, R: 1, S: 1 } }, // S: the timeshifted card in every pack
   plc: { name: 'PLANAR CHAOS', short: 'PLC', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
   usg: { name: "URZA'S SAGA", short: 'USG', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
   mir: { name: 'MIRAGE', short: 'MIR', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
@@ -25,7 +25,9 @@ function printIn(n, set) { const p = DATA.sets[set] && DATA.sets[set].prints && 
 // Foundations Play Booster, after Forge's edition file:
 // 6 Common, 1 Common (guest slot -> common), 3 Uncommon, 1 Rare/Mythic, 1 Land, 1 Wildcard, 1 Wildcard (foil)
 function boosterPool(set) {
-  const names = (DATA.sets[set] || { cards: [] }).cards, by = { C: [], U: [], R: [], M: [], L: [], B: [] };
+  // Time Spiral has no set list in the card data: its boosters use every Time Spiral and timeshifted card in the game
+  const names = set === 'tsp' ? Object.keys(DATA.cards).filter(n => DATA.cards[n].set === 'tsp' || DATA.cards[n].set === 'tsb') : (DATA.sets[set] || { cards: [] }).cards;
+  const by = { C: [], U: [], R: [], M: [], L: [], B: [], S: [] };
   for (const n of names) { const r = printIn(n, set).rarity; if (isBasic(n)) by.B.push(n); else if (!cardIsReady(n)) continue; else if (by[r]) by[r].push(n); }
   return by;
 }
@@ -42,16 +44,16 @@ function openBooster(set) {
   const w1 = wild(); out.push({ name: w1[1], slot: w1[0] });
   const w2 = wild(); out.push({ name: w2[1], slot: w2[0], foil: true });
   out.push({ name: rareMythic(), slot: 'RM' });
-  return out.map(c => Object.assign(c, { rarity: DATA.cards[c.name].rarity || 'C' }));
+  return out.map(c => Object.assign(c, { rarity: printIn(c.name, set).rarity }));
 }
 // pre-2008 booster: commons, uncommons and one rare (empty rarities borrow from the next one down)
 function openClassicBooster(set, info) {
   const p = boosterPool(set), out = [], taken = new Set();
-  const fallback = { R: ['R', 'U', 'C'], U: ['U', 'C', 'R'], C: ['C', 'U', 'R'] };
+  const fallback = { S: ['S', 'R', 'U', 'C'], R: ['R', 'U', 'C'], U: ['U', 'C', 'R'], C: ['C', 'U', 'R'] };
   const draw = (r) => { for (const rr of fallback[r]) { const arr = p[rr]; if (!arr.length) continue; const free = arr.filter(n => !taken.has(n)); const src = free.length ? free : arr; const n = src[Math.floor(rng() * src.length)]; taken.add(n); return [n, rr]; } return [null, r]; };
   const counts = info.counts || { C: 11, U: 3, R: 1 };
-  for (const r of ['C', 'U', 'R']) for (let i = 0; i < counts[r]; i++) { const [n, rr] = draw(r); if (n) out.push({ name: n, slot: rr }); }
-  return out.map(c => Object.assign(c, { rarity: DATA.cards[c.name].rarity || 'C' }));
+  for (const r of ['C', 'U', 'S', 'R']) for (let i = 0; i < (counts[r] || 0); i++) { const [n, rr] = draw(r); if (n) out.push({ name: n, slot: rr }); }
+  return out.map(c => Object.assign(c, { rarity: printIn(c.name, set).rarity }));
 }
 function addToCollection(names) {
   const fresh = [];

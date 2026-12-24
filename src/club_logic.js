@@ -73,6 +73,15 @@ function doTrade(color, set, names) {
   return { name: prize, isNew };
 }
 
+// ---------- boosters owed ----------
+// Packs open as soon as you get them. They're counted in SAVE.packs until the moment each one is opened, so closing the
+// game halfway through never loses any: the rest open the next time you're in a room.
+function owedPacks() { for (const s in SAVE.packs) if (SAVE.packs[s] > 0 && SET_INFO[s] && SET_INFO[s].ready) return { set: s, n: SAVE.packs[s] }; return null; }
+function buyPacks(set, n) {
+  if (SAVE.tokens < n * PACK_TOKENS) return false;
+  SAVE.tokens -= n * PACK_TOKENS; SAVE.packs[set] = (SAVE.packs[set] || 0) + n; SAVE.save(); return true;
+}
+
 // ---------- duel rewards ----------
 // result: 'win' | 'lose' | 'draw'. first = first win against this duelist. Returns the lines to show.
 function duelReward(npc, result, ownTurns, first) {
@@ -80,7 +89,7 @@ function duelReward(npc, result, ownTurns, first) {
   if (result === 'win') {
     const n = first ? WIN_PACKS : REMATCH_PACKS;
     SAVE.packs[set] = (SAVE.packs[set] || 0) + n; SAVE.lossTokens = 0;
-    out.push(`You received ${n} ${SET_INFO[set].name} booster pack${n > 1 ? 's' : ''}! ` + (SET_INFO[set].ready ? 'Open them at that set\'s vending machine.' : 'They\'ll open once that machine is stocked.'));
+    out.push(`You received ${n} ${SET_INFO[set].name} booster pack${n > 1 ? 's' : ''}! Let's see what's inside...`);
     if (SAVE.custom.some(d => d.id === SAVE.deck) && !SAVE.ownWins[npc.deck]) {
       SAVE.ownWins[npc.deck] = true; SAVE.tokens += OWN_DECK_TOKENS;
       out.push(`You beat ${npc.name} with a deck of your own! Bonus: ${OWN_DECK_TOKENS} club tokens.`);
@@ -104,4 +113,4 @@ function payFloors() {
   const n = due.length * FLOOR_TOKENS; SAVE.tokens += n; SAVE.save();
   return [`Floor cleared: ${due.map(f => f.name).join(', ')}! You receive ${n} club tokens.`, `The RED card trader ${due.length > 1 ? 'on those floors is' : 'there is'} now switched on.`];
 }
-if (typeof module !== 'undefined') module.exports = { poolOf, binderSpreads, spareCount, spareNames, autoPick, rollPrize, doTrade, duelReward, payFloors, floorCleared, FLOORS, TRADERS, BINDERS, collected, resetPools: () => { _pools = {}; } };
+if (typeof module !== 'undefined') module.exports = { poolOf, binderSpreads, spareCount, spareNames, autoPick, rollPrize, doTrade, duelReward, payFloors, floorCleared, owedPacks, buyPacks, FLOORS, TRADERS, BINDERS, collected, resetPools: () => { _pools = {}; } };

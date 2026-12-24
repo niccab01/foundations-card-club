@@ -1,7 +1,7 @@
 // ===================== Scenes (320x200, full screen): title, club rooms, duel =====================
 'use strict';
 const canvas = document.getElementById('lcd');
-let SW = 320, SH = 200; // logical screen size: 320x200 everywhere except the duel (480x300, see Duel.res)
+let SW = 320, SH = 200; // logical screen size: 320x200 in the rooms, 576x300 in duels (Duel.res), 480x300 in the binders
 function setRes(w, h) {
   if (SW === w && SH === h) return;
   SW = w; SH = h; canvas.width = w; canvas.height = h; ctx.imageSmoothingEnabled = false;
@@ -261,7 +261,7 @@ const ROOM1 = {
   doors: [{ cell: [9, 11], to: 'world', node: 'fdn' }, { cell: [10, 11], to: 'world', node: 'fdn' }],
   drawBg: () => drawRoom1Bg(),
   interact: { Q: () => new DeckMenu() },
-  welcome: () => ['Welcome to the FOUNDATIONS SPIRE, heart of the Foundations Citadel!', SAVE.deck ? `You are carrying the ${DECK_INFO[SAVE.deck].name} deck. Talk to a duelist at a table to play, or buy booster packs at the vending machine. The exit at the bottom leads out to Citadel Isle; the door in the back wall leads to the skyship dock once you beat all five duelists here. Press START for DECKS to build your own.` : 'Grab a starter deck from the shelf at the back of the room, then challenge a duelist at one of the tables. Press START for the menu.'],
+  welcome: () => ['Welcome to the FOUNDATIONS SPIRE, heart of the Foundations Citadel!', SAVE.deck ? `You are carrying the ${DECK_INFO[SAVE.deck].name} deck. Talk to a duelist at a table to play, or buy boosters with club tokens at the vending machine. The exit at the bottom leads out to Citadel Isle; the door in the back wall leads to the skyship dock once you beat all five duelists here. Press START for DECKS to build your own.` : 'Grab a starter deck from the shelf at the back of the room, then challenge a duelist at one of the tables. Press START for the menu.'],
   look: { P: 'A healthy potted plant. It looks well watered.', B: 'A shelf full of strategy books. "The Fundamentals of Combat", "So You Drew Seven Lands"...', O: 'A comfy sofa. Not now, there are duels to play!' },
 };
 const ROOMS = { room1: ROOM1 };
@@ -307,6 +307,7 @@ const Room = {
     if (this.fade > 0) { this.fade--; return; }
     if (this.menu) { this.menu.update(); if (this.menu.done) this.menu = null; return; }
     if (this.dialog) { this.dialog.update(); if (this.dialog.done) this.dialog = this.dialog.next || null; return; }
+    { const o = owedPacks(); if (o) { Sound.sfx('coin'); this.menu = new PackOpening(o.set, o.n, true); return; } } // boosters open as soon as you get them
     if (this.moving) {
       this.moving--;
       if (this.moving === 0) {
@@ -379,9 +380,9 @@ const Room = {
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
     // status bar under the room
     ctx.fillStyle = '#202030'; ctx.fillRect(0, 192, 320, 8);
-    const hint = (SAVE.deck ? `DECK: ${DECK_INFO[SAVE.deck].name}` : 'NO DECK'), packs = Object.values(SAVE.packs).reduce((a, b) => a + (b || 0), 0), tk = SAVE.tokens || 0;
+    const hint = (SAVE.deck ? `DECK: ${DECK_INFO[SAVE.deck].name}` : 'NO DECK'), tk = SAVE.tokens || 0;
     drawMini(ctx, hint, 3, 193, '#f8f0d8');
-    const right = (packs ? `PACKS: ${packs}   ` : '') + (tk ? `TOKENS: ${tk}   ` : '') + 'START: MENU';
+    const right = (tk ? `TOKENS: ${tk}   ` : '') + 'START: MENU';
     drawMini(ctx, right, 317 - miniWidth(right), 193, '#f8f0d8');
     if (this.banner && !this.dialog) {
       const t = this.banner.t, k = t < 12 ? t / 12 : t > 130 ? (150 - t) / 20 : 1, w = richWidth(this.banner.text) + 24, bx = Math.round(160 - w / 2), by = Math.round(-22 + 26 * k);
@@ -753,7 +754,7 @@ class Duel {
       });
     this.intro = { t: 0 };
     this.wide = true;
-    this.res = [480, 300];
+    this.res = [576, 300];
   }
   enter() {
     Sound.music('duel');
@@ -820,7 +821,7 @@ class Duel {
       case 'priority': this.views.push(new MenuView(this)); break;
       case 'target': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: this.optLabel(o), right: this.optRight(o), obj: o })), {
         optional: req.optional, cancelable: this.isOwnAction(req), onPick: (o) => this.answer(o.obj), onCancel: () => this.answer(null) })); break;
-      case 'card': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: o.name, right: o.zone === 'battlefield' && G.isCreature(o) ? `${G.power(o)}/${G.toughness(o)}` : '', obj: o, cost: (o.zone === 'hand' || o.zone === 'library') && o.def.cost ? costString(o.def.cost) : '' })), {
+      case 'card': this.views.push(new ListView(this, req.prompt, (req.options.length && req.options.every(o => o.zone === 'hand' && o.owner === 0) ? sortHand(req.options) : req.options).map(o => ({ label: o.name, right: o.zone === 'battlefield' && G.isCreature(o) ? `${G.power(o)}/${G.toughness(o)}` : '', obj: o, cost: (o.zone === 'hand' || o.zone === 'library') && o.def.cost ? costString(o.def.cost) : '' })), {
         optional: req.optional, cancelable: !!req.optional, onPick: (o) => this.answer(o.obj), onCancel: () => this.answer(null) })); break;
       case 'yesno': this.views.push(req.kind === 'mulligan' ? new MulliganView(this, req) : new YesNoView(this, req)); break;
       case 'choice': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: o, obj: o })), { onPick: (o) => this.answer(o.obj) })); break;
@@ -1222,7 +1223,7 @@ class Duel {
     };
     for (const c of T.cards) { const p = this.posOf(c); if (!p) continue; const b = p.land || p.strip ? p : this.tileBox(c, p.x, p.y); reticle(b.x, b.y, b.w, b.h); }
     for (const pid of T.players) { const h = this.sideY(pid).head; reticle(3, h + 3, 74, 54); }
-    if (T.spells.size) { const s = 'TARGETS A SPELL', w = miniWidth(s) + 6; ctx.fillStyle = INK; ctx.fillRect(SW - w - 2, BF.mid + 6, w, 9); ctx.fillStyle = col; ctx.fillRect(SW - w - 1, BF.mid + 7, w - 2, 7); drawMini(ctx, s, SW - w + 2, BF.mid + 8, INK); }
+    if (T.spells.size) { const s = 'TARGETS A SPELL', w = miniWidth(s) + 6; ctx.fillStyle = INK; ctx.fillRect(LOG.x - w - 2, BF.mid + 6, w, 9); ctx.fillStyle = col; ctx.fillRect(LOG.x - w - 1, BF.mid + 7, w - 2, 7); drawMini(ctx, s, LOG.x - w + 2, BF.mid + 8, INK); }
     if (!mine && !this.anim) { const n = T.cards.size + T.players.size + T.spells.size; if (n) { const s = n === 1 ? 'TARGET' : `${n} TARGETS`; drawMini(ctx, s, BF.x + 4, BF.mid + 3, PAL.red); } }
   }
   previewCard(top, hl) {
@@ -1321,7 +1322,7 @@ class Duel {
   }
   // game log down the right edge: the newest lines at the bottom, older ones fading
   drawLog() {
-    const x = LOG.x, w = LOG.w, h = BF.h;
+    const x = LOG.x, w = LOG.w, h = LOG.h;
     box(ctx, x, 0, w, h);
     drawMini(ctx, 'GAME LOG', x + 6, 5, PAL.frame);
     ctx.fillStyle = '#d0c0a8'; ctx.fillRect(x + 4, 12, w - 8, 1);
@@ -1518,14 +1519,27 @@ class MenuView {
     drawMini(ctx, 'START: ' + this.items()[5] + '   SELECT: HAND   L: FIELD   R: LOG' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
   }
 }
+// ---- hand order: SELECT in the hand cycles drawn -> card type -> mana cost (remembered between duels) ----
+const HAND_SORTS = ['drawn', 'type', 'cost'], HAND_SORT_NAME = { drawn: 'ORDER DRAWN', type: 'CARD TYPE', cost: 'MANA COST' };
+const HAND_TYPES = ['Creature', 'Planeswalker', 'Instant', 'Sorcery', 'Artifact', 'Enchantment', 'Land'];
+function sortHand(cards) { // the hand itself stays in the order the cards arrived; this only changes how it's shown
+  const mode = SAVE.opts.handSort || 'drawn'; if (mode === 'drawn') return cards.slice();
+  const ty = (c) => c.def.types.includes('Land') ? 6 : HAND_TYPES.findIndex(t => c.def.types.includes(t)), cost = (c) => ['g', 'W', 'U', 'B', 'R', 'G'].reduce((a, k) => a + ((c.def.cost || {})[k] || 0), 0); // X counts as 0
+  const land = (c) => c.def.types.includes('Land') ? 1 : 0, name = (a, b) => a.name.localeCompare(b.name);
+  return cards.slice().sort(mode === 'type' ? (a, b) => ty(a) - ty(b) || cost(a) - cost(b) || name(a, b) : (a, b) => land(a) - land(b) || cost(a) - cost(b) || ty(a) - ty(b) || name(a, b));
+}
 class HandView {
   bigPreview() { const h = this.list(); return h[this.sel] || null; }
   constructor(d) { this.d = d; this.sel = 0; this.scroll = 0; }
-  list() { const G = this.d.G, p = G.P(0), l = p.hand.slice(); if (G.controls(0, c => c.im.castFromTop) && p.library.length) l.push(p.library[0]); return l; }
+  list() { const G = this.d.G, p = G.P(0), l = sortHand(p.hand); if (G.controls(0, c => c.im.castFromTop) && p.library.length) l.push(p.library[0]); return l; }
   preview() { return this.list()[this.sel]; }
   update() {
     const d = this.d, hand = this.list();
     if (!hand.length) { if (pB() || pA()) d.views.pop(); return; }
+    if (Input.p('select')) { // next order; the cursor stays on the same card
+      const cur = hand[Math.min(this.sel, hand.length - 1)]; SAVE.opts.handSort = HAND_SORTS[(HAND_SORTS.indexOf(SAVE.opts.handSort || 'drawn') + 1) % 3]; SAVE.save(); Sound.sfx('move');
+      this.sel = Math.max(0, this.list().indexOf(cur)); this.scroll = Math.max(0, Math.min(this.scroll, this.sel)); if (this.sel >= this.scroll + 6) this.scroll = this.sel - 5; return;
+    }
     this.sel = navUD(this.sel, hand.length);
     if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + 6) this.scroll = this.sel - 5;
     if (pA()) { const c = hand[this.sel]; d.views.push(new CardDetailView(d, c, d.actionsFor(c))); }
@@ -1535,7 +1549,10 @@ class HandView {
     const d = this.d, G = d.G, hand = this.list(), y0 = L.tall;
     panel(y0);
     drawText(ctx, `YOUR HAND (${G.P(0).hand.length})`, 7, y0 + 4, PAL.frame);
-    if (hand.length) { const pos = `${this.sel + 1}/${hand.length}`; drawMini(ctx, pos, PTR - miniWidth(pos), y0 + 5, PAL.mid); }
+    if (hand.length) {
+      const pos = `${this.sel + 1}/${hand.length}`; drawMini(ctx, pos, PTR - miniWidth(pos), y0 + 5, PAL.mid);
+      const s = `SELECT: SORT  (${HAND_SORT_NAME[SAVE.opts.handSort || 'drawn']})`; drawMini(ctx, s, PTR - 34 - miniWidth(s), y0 + 5, PAL.mid);
+    }
     if (!hand.length) { drawText(ctx, 'No cards.', 15, y0 + 14); return; }
     hand.slice(this.scroll, this.scroll + 6).forEach((c, i) => {
       const y = y0 + 13 + i * 8, idx = this.scroll + i;

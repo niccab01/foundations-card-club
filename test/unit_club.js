@@ -4,7 +4,7 @@ const {IMPL}=require('../src/cards.js');const {cardReady}=require('../src/auto.j
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m);}};
 const g={DATA,IMPL,cardReady,Math,console,DECK_INFO:{}};vm.createContext(g);let saves=0;g.onsave=()=>saves++;
 vm.runInContext(`var SAVE={}; function fresh(){Object.assign(SAVE,{coll:{},packs:{},tokens:0,lossTokens:0,floorPaid:{},ownWins:{},beaten:{},custom:[],deck:null,trades:0,save(){onsave();}});} fresh();
-var DECK_ORDER5=['burningsky'];`+S('collection.js')+S('club_logic.js')+`;this.X={printIn,fresh,SAVE,poolOf,binderSpreads,spareCount,spareNames,autoPick,rollPrize,doTrade,duelReward,payFloors,floorCleared,FLOORS,TRADERS,BINDERS,tradeTier,collected};`,g);
+var DECK_ORDER5=['burningsky'];`+S('collection.js')+S('club_logic.js')+`;this.X={printIn,fresh,SAVE,poolOf,binderSpreads,spareCount,spareNames,autoPick,rollPrize,doTrade,duelReward,payFloors,floorCleared,owedPacks,buyPacks,openBooster,SET_INFO,FLOORS,TRADERS,BINDERS,tradeTier,collected};`,g);
 const X=g.X,SV=X.SAVE;
 // pools and binders
 const all=X.BINDERS.map(X.poolOf);ok(all.every(l=>l.length>0),'every binder has cards');
@@ -28,6 +28,9 @@ for(const b of X.BINDERS.filter(b=>b!=='start'))ok(!!X.rollPrize('red',b),'prize
 // rewards
 const npc={deck:'burningsky',name:'ZAHIR'};X.fresh();
 X.duelReward(npc,'win',9,true);ok(SV.packs.mir===2,'first win 2 packs');X.duelReward(npc,'win',9,false);ok(SV.packs.mir===3,'rematch 1 pack');
+{const o=X.owedPacks();ok(o&&o.set==='mir'&&o.n===3,'owed packs found');SV.packs.mir=0;ok(X.owedPacks()===null,'nothing owed');SV.tokens=4;ok(!X.buyPacks('vis',1)&&SV.tokens===4&&!SV.packs.vis,'4 tokens buy nothing');SV.tokens=11;ok(X.buyPacks('vis',2)&&SV.tokens===1&&SV.packs.vis===2,'11 tokens buy 2');SV.tokens=0;SV.packs.vis=0;}
+for(const s in X.SET_INFO){const p=X.openBooster(s);ok(X.SET_INFO[s].ready&&p.length===X.SET_INFO[s].size&&p.every(c=>DATA.cards[c.name]&&c.rarity),s+' booster complete');}
+for(let i=0;i<200;i++){const p=X.openBooster('tsp'),n=r=>p.filter(c=>c.rarity===r).length;if(!(n('C')===10&&n('U')===3&&n('R')===1&&n('S')===1&&new Set(p.map(c=>c.name)).size===15&&p.every(c=>X.poolOf('tsp').includes(c.name)))){ok(false,'tsp booster '+J(p));break;}}
 X.duelReward(npc,'lose',4,false);ok(SV.tokens===0,'short loss pays nothing');X.duelReward(npc,'lose',5,false);ok(SV.tokens===2,'5 turns pays 2');X.duelReward(npc,'draw',8,false);ok(SV.tokens===5,'draw pays 3');
 X.duelReward(npc,'lose',8,false);ok(SV.tokens===5,'capped at 5');X.duelReward(npc,'win',8,false);X.duelReward(npc,'lose',8,false);ok(SV.tokens===7,'a win resets the cap');
 {X.fresh();X.duelReward(npc,'lose',8);X.duelReward(npc,'lose',8);X.duelReward(npc,'lose',8);ok(SV.tokens===5,'2+2+1');}

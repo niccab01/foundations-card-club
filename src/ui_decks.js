@@ -1,6 +1,6 @@
 // ---------------- deck editing, collection browser, booster vending ----------------
-const RAR_COL = { C: '#404050', U: '#7888a8', R: '#c89820', M: '#e05818', L: '#806040' };
-const RAR_NAME = { C: 'COMMON', U: 'UNCOMMON', R: 'RARE', M: 'MYTHIC RARE', L: 'LAND' };
+const RAR_COL = { S: '#9858c8', C: '#404050', U: '#7888a8', R: '#c89820', M: '#e05818', L: '#806040' };
+const RAR_NAME = { S: 'TIMESHIFTED', C: 'COMMON', U: 'UNCOMMON', R: 'RARE', M: 'MYTHIC RARE', L: 'LAND' };
 const CAT_ORDER = ['W', 'U', 'B', 'R', 'G', 'M', 'C', 'L'];
 function catOf(n) {
   const d = DATA.cards[n]; if (d.types.includes('Land')) return 'L';
@@ -33,27 +33,15 @@ class MiniMenu {
 class VendingMenu {
   constructor(set) { this.set = set; this.done = false; this.sub = null; this.build(); }
   build() {
-    const info = SET_INFO[this.set], have = SAVE.packs[this.set] || 0;
-    if (!info.ready) {
-      this.menu = new MiniMenu(`${info.name} PACKS`, ['OUT OF STOCK - coming soon!', `You have ${have} saved pack${have === 1 ? '' : 's'}.`], ['OK'], () => { this.done = true; });
-      return;
-    }
-    const items = [], acts = [];
-    if (have) { items.push(`OPEN A PACK (${have} LEFT)`); acts.push(() => this.open(1, true)); }
-    if (have > 1) { items.push(`OPEN ALL ${have}`); acts.push(() => this.open(have, true)); }
-    const tk = SAVE.tokens || 0;
-    if (tk >= PACK_TOKENS) { items.push(`BUY A PACK (${PACK_TOKENS} OF YOUR ${tk} TOKENS)`); acts.push(() => { SAVE.tokens -= PACK_TOKENS; SAVE.save(); Sound.sfx('coin'); this.sub = new PackOpening(this.set, 1); }); }
-    if (SAVE.testDock) { // the red TEST button in the Foundations Spire
-      items.push('FREE PACK  (TEST MODE)'); acts.push(() => this.open(1, false));
-      items.push('5 FREE PACKS (TEST MODE)'); acts.push(() => this.open(5, false));
+    const info = SET_INFO[this.set], tk = SAVE.tokens || 0, max = Math.floor(tk / PACK_TOKENS), items = [], acts = [];
+    const buy = (n) => () => { if (buyPacks(this.set, n)) { Sound.sfx('coin'); this.sub = new PackOpening(this.set, n, true); } };
+    if (max >= 1) { items.push(`BUY 1 BOOSTER (${PACK_TOKENS} TOKENS)`); acts.push(buy(1)); }
+    if (max >= 2) { items.push(`BUY ${max} BOOSTERS (${max * PACK_TOKENS} TOKENS)`); acts.push(buy(max)); }
+    if (SAVE.testDock) for (const n of [1, 5]) { // the red TEST button in the Foundations Spire
+      items.push(`${n} FREE PACK${n > 1 ? 'S' : ''} (TEST MODE)`); acts.push(() => { Sound.sfx('coin'); this.sub = new PackOpening(this.set, n); });
     }
     items.push('CLOSE'); acts.push(() => { this.done = true; });
-    this.menu = new MiniMenu(`${info.name} BOOSTERS`, [`Packs: ${have}    Tokens: ${tk} (${PACK_TOKENS} = 1 pack)    Cards owned: ${collectionSize()}`, `Set: ${setOwnedCount(this.set)}/${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n))).size} different (${new Set(DATA.sets[this.set].cards.filter(n => !isBasic(n) && cardIsReady(n))).size} in packs)`], items, (i) => acts[i](), { w: 184 });
-  }
-  open(n, fromSaved) {
-    if (fromSaved) { SAVE.packs[this.set] -= n; SAVE.save(); }
-    Sound.sfx('coin');
-    this.sub = new PackOpening(this.set, n);
+    this.menu = new MiniMenu(`${info.name} BOOSTERS`, [max ? `You have ${tk} club tokens.` : `A booster costs ${PACK_TOKENS} tokens. You have ${tk}.`, `Set collected: ${collected(this.set)}/${poolOf(this.set).length} cards`], items, (i) => acts[i](), { w: 216 });
   }
   update() {
     if (this.sub) { this.sub.update(); if (this.sub.done) { this.sub = null; this.build(); } return; }
@@ -66,7 +54,7 @@ function setOwnedCount(set) { return new Set(DATA.sets[set].cards.filter(n => !i
 // booster wrapper, drawn procedurally (crimped foil ends, set colors, art window)
 const PACK_STYLE = {
   fdn: { body: ['#e86828', '#f8a040', '#a03810'], trim: '#f8e070', label: 'FOUNDATIONS', key: ['Sire of Seven Deaths', 'Chandra, Flameshaper', 'Niv-Mizzet, Visionary', 'Ajani, Caller of the Pride', 'Vivien Reid', 'Kiora, the Rising Tide'] },
-  tsp: { body: ['#6848b8', '#9878e0', '#302060'], trim: '#e8c860', label: 'TIME SPIRAL', key: [] },
+  tsp: { body: ['#6848b8', '#9878e0', '#302060'], trim: '#e8c860', label: 'TIME SPIRAL', key: ['Deep-Sea Kraken', 'Pardic Dragon', 'Pentarch Paladin', 'Thelon of Havenwood', 'Avalanche Riders', 'Twisted Abomination'] },
   plc: { body: ['#2a8078', '#48b0a0', '#7a2858'], trim: '#f0a8d8', label: 'PLANAR CHAOS', key: ['Teneb, the Harvester', 'Aeon Chronicler', 'Dust Elemental', 'Jodah\'s Avenger', 'Phantasmagorian'] },
   usg: { body: ['#3a5a9a', '#5a7ac0', '#1c2c50'], trim: '#d0a848', label: "URZA'S SAGA", key: ['Opal Titan', 'Argothian Wurm', 'Pestilence', 'Abyssal Horror', 'Somnophore'] },
   mir: { body: ['#c87828', '#e8a040', '#6a3010'], trim: '#f8e070', label: 'MIRAGE', key: ['Mist Dragon', 'Shauku, Endbringer', 'Femeref Enchantress', 'Telim\'Tor', 'Lion\'s Eye Diamond'] },
@@ -100,12 +88,21 @@ function drawPack(x0, y0, set, keyCard, tear = 0) {
 }
 
 class PackOpening {
-  constructor(set, count) {
-    this.set = set; this.left = count; this.total = count; this.done = false; this.detail = null; this.all = [];
+  // owed: these packs are counted in SAVE.packs, and each one is taken off as it opens
+  constructor(set, count, owed = false) {
+    this.set = set; this.owed = owed; this.left = count; this.total = count; this.done = false; this.detail = null; this.all = [];
     this.nextPack();
   }
   nextPack() {
-    this.left--; this.cards = openBooster(this.set);
+    this.addPack();
+    const keys = PACK_STYLE[this.set].key.filter(n => DATA.cards[n]);
+    this.key = keys.length ? keys[Math.floor(Math.random() * keys.length)] : null;
+    this.phase = 'pack'; this.t = 0; this.idx = 0; this.sel = 0; this.scroll = 0;
+  }
+  // B on the list: opens every pack that's left and shows all their cards together
+  openRest() { let all = []; while (this.left > 0) { this.addPack(); all = all.concat(this.cards); } this.cards = all; this.rest = true; this.phase = 'summary'; this.t = 0; this.sel = 0; this.scroll = 0; }
+  addPack() {
+    this.left--; this.cards = openBooster(this.set); if (this.owed) SAVE.packs[this.set]--;
     const before = new Set(Object.keys(SAVE.coll).filter(n => SAVE.coll[n] > 0));
     const fresh = new Set(addToCollection(this.cards.map(c => c.name)));
     for (const c of this.cards) c.isNew = fresh.has(c.name) && !before.has(c.name);
@@ -113,9 +110,6 @@ class PackOpening {
     const seen = new Set(); for (const c of this.cards) { if (c.isNew && seen.has(c.name)) c.isNew = false; seen.add(c.name); }
     SAVE.opened = (SAVE.opened || 0) + 1; SAVE.save();
     this.all = this.all.concat(this.cards);
-    const keys = PACK_STYLE[this.set].key.filter(n => DATA.cards[n]);
-    this.key = keys.length ? keys[Math.floor(Math.random() * keys.length)] : null;
-    this.phase = 'pack'; this.t = 0; this.idx = 0; this.sel = 0; this.scroll = 0;
   }
   update() {
     if (this.detail) { this.detail.update(); if (this.detail.done) this.detail = null; return; }
@@ -137,10 +131,10 @@ class PackOpening {
       if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + 18) this.scroll = this.sel - 17;
       if (Input.p('select')) { Sound.sfx('select'); this.detail = new CardDetail(fakeCard(this.cards[this.sel].name), []); return; }
       if (pA() || Input.p('start')) { if (this.left > 0) this.nextPack(); else this.done = true; }
-      else if (pB()) { this.left = 0; this.done = true; }
+      else if (pB()) { if (this.left > 0) this.openRest(); else this.done = true; }
     }
   }
-  revealSfx() { const c = this.cards[this.idx]; Sound.sfx(c.rarity === 'M' || c.rarity === 'R' ? 'rare' : 'draw'); }
+  revealSfx() { const c = this.cards[this.idx]; Sound.sfx(c.rarity === 'M' || c.rarity === 'R' || c.rarity === 'S' ? 'rare' : 'draw'); }
   draw() {
     if (this.detail) return this.detail.draw();
     const st = PACK_STYLE[this.set];
@@ -162,7 +156,7 @@ class PackOpening {
     if (this.phase === 'reveal') return this.drawReveal(this.cards[this.idx], packNo);
     // summary list
     box(ctx, 0, 0, 320, 200);
-    drawText(ctx, this.total > 1 ? `PACK ${packNo}/${this.total}` : 'YOUR PACK', 8, 6, PAL.frame);
+    drawText(ctx, this.rest ? 'OTHER PACKS' : this.total > 1 ? `PACK ${packNo}/${this.total}` : 'YOUR PACK', 8, 6, PAL.frame);
     const nNew = this.cards.filter(c => c.isNew).length;
     drawMini(ctx, `${nNew} NEW`, 150 - miniWidth(`${nNew} NEW`), 8, PAL.green);
     this.cards.slice(this.scroll, this.scroll + 18).forEach((c, i) => {
@@ -180,12 +174,12 @@ class PackOpening {
     textLines(wrapRich(cd.types.join(' ') + (cd.types.includes('Creature') ? `  ${cd.p}/${cd.t}` : ''), 160).slice(0, 2), 156, 139, PAL.mid);
     drawMini(ctx, RAR_NAME[this.cards[this.sel].rarity] + (this.cards[this.sel].foil ? '  FOIL' : ''), 156, 158, RAR_COL[this.cards[this.sel].rarity]);
     drawMini(ctx, `OWNED: ${own2(cur)}`, 156, 167, PAL.mid);
-    drawMini(ctx, this.left > 0 ? 'A: NEXT PACK  SELECT: READ CARD  B: STOP' : 'A: DONE   SELECT: READ CARD', 8, 190, PAL.mid);
+    drawMini(ctx, this.left > 0 ? 'A: NEXT PACK  SELECT: READ CARD  B: OPEN THE REST' : 'A: DONE   SELECT: READ CARD', 8, 190, PAL.mid);
   }
   drawReveal(c, packNo) {
     const d = DATA.cards[c.name], [light, dark] = CARD_COL[cardKeyColor(d)];
     const slide = Math.max(0, 12 - this.t * 2), W2 = ART_W + 16, X = Math.round(160 - W2 / 2), Y = 4 + slide;
-    if ((c.rarity === 'R' || c.rarity === 'M') && this.t < 14) { // rare burst
+    if ((c.rarity === 'R' || c.rarity === 'M' || c.rarity === 'S') && this.t < 14) { // rare burst
       ctx.fillStyle = c.rarity === 'M' ? '#f8a040' : '#f8e070';
       for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + this.t / 10, r1 = 36 + this.t * 7; ctx.fillRect(Math.round(160 + Math.cos(a) * r1) - 2, Math.round(100 + Math.sin(a) * r1 * 0.7) - 2, 4, 4); }
     }
