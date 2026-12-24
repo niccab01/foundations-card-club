@@ -1,8 +1,6 @@
 // ===================== Visions and Weatherlight: cards of their eight MTGO theme decks =====================
 // Visions: Legion of Glory (W), Savage Stompdown (R/G), Unnatural Forces (U/B), Wild-Eyed Frenzy (R goblins).
 // Weatherlight: Air Forces, Dead and Alive, Fiery Fury, Gatecrasher.
-// Simplified: Circling Vultures can't be discarded at instant speed; Vision Charm's land-type mode only offers
-// "one basic land type becomes another".
 'use strict';
 function addVIS(IMPL, H) {
   const { S, etb, attacks } = H;
@@ -49,7 +47,7 @@ function addVIS(IMPL, H) {
   const charm = (modes, ai) => ({ modes, ai });
   add({
     // ======================= Visions: white =======================
-    'Blinding Light': { resolve: async (G) => { const ts = G.creatures().filter(c => !G.isColor(c, 'W')); for (const c of ts) c.tapped = true; G.onUpdate(); await say(G, `${ts.length} nonwhite creature(s) are tapped.`); }, ai: { kind: 'blinding' } },
+    'Blinding Light': { resolve: async (G) => { const ts = G.creatures().filter(c => !G.isColor(c, 'W')); for (const c of ts) G.tap(c); G.onUpdate(); await say(G, `${ts.length} nonwhite creature(s) are tapped.`); }, ai: { kind: 'blinding' } },
     'Femeref Healer': { abilities: [{ label: 'Prevent the next 1 damage', tap: true, targets: [S.anyTarget('Prevent the next 1 damage to what?')], effect: async (G, item) => { const t = G.tv(item, 0); if (t) { t.prevent = (t.prevent || 0) + 1; await say(G, `The next 1 damage to ${t.name} is prevented.`); } }, ai: 'healer' }] },
     'Infantry Veteran': { abilities: [{ label: 'Attacking creature +1/+1', tap: true, targets: [{ prompt: 'Which attacking creature?', kind: 'creature', filter: (G, c) => G.isAttacking(c) }], effect: async (G, item) => { const t = G.tv(item, 0); if (t) G.pump(t, 1, 1); }, ai: 'attackpump' }] },
     'Jamuraan Lion': { abilities: [{ label: 'Target creature can\'t block', cost: { g: 0, W: 1 }, tap: true, targets: [hostileCr('Which creature can\'t block this turn?')], effect: async (G, item) => { const t = G.tv(item, 0); if (t) { G.pump(t, 0, 0, ['cantblock']); await say(G, `${t.name} can't block this turn.`); } }, ai: 'noblock' }] },
@@ -128,14 +126,16 @@ function addVIS(IMPL, H) {
       const t = G.tv(item, 0); if (!t) return;
       await G.gainControl(t, item.controller, true); t.tapped = false; t.sick = false; G.pump(t, 0, 0, ['haste']); t.flags.turn_tapOnReturn = true;
       await say(G, `${G.P(item.controller).name} takes ${t.name} until end of turn.`);
-      atNextEnd(G, item.controller, t, `${t.name} is tapped as it returns.`, async () => { t.tapped = true; });
+      atNextEnd(G, item.controller, t, `${t.name} is tapped as it returns.`, async () => { G.tap(t); });
     }, ai: { kind: 'threaten' } },
     'Vision Charm': charm([
       { label: 'Target player mills four cards', targets: [S.player('Which player mills four?')], resolve: async (G, item) => { const t = G.tv(item, 0); if (t) await G.mill(t.id, 4); } },
-      { label: 'One basic land type becomes another', resolve: async (G, item) => {
-        const types = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'];
-        const from = await G.ask(item.controller, { type: 'choice', prompt: 'Lands of which type change?', options: types }), to = await G.ask(item.controller, { type: 'choice', prompt: 'They become which basic land type?', options: types });
-        for (const l of G.battlefield.filter(c => G.isLand(c) && G.hasSub(c, from || 'Island'))) l.flags.turn_landType = to || 'Swamp';
+      { label: 'One land type becomes a basic type', resolve: async (G, item) => {
+        const types = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'], pid = item.controller;
+        // any land type may be chosen: the basics, plus the nonbasic ones that are on the battlefield (the rest would do nothing)
+        const others = G.landTypes.filter(t => !types.includes(t) && G.battlefield.some(c => G.isLand(c) && G.hasSub(c, t)));
+        const from = await G.ask(pid, { type: 'choice', prompt: 'Lands of which type change?', options: types.concat(others) }) || 'Island', to = await G.ask(pid, { type: 'choice', prompt: 'They become which basic land type?', options: types }) || 'Swamp';
+        for (const l of G.battlefield.filter(c => G.isLand(c) && G.hasSub(c, from))) l.flags.turn_landType = to;
         G.onUpdate(); await say(G, `Every ${from} becomes a ${to} until end of turn.`);
       } },
       { label: 'Target artifact phases out', targets: [{ prompt: 'Which artifact phases out?', kind: 'perm', hostile: true, filter: (G, c) => G.isType(c, 'Artifact') }], resolve: async (G, item) => { const t = G.tv(item, 0); if (t) await G.phaseOut(t); } },
@@ -281,7 +281,7 @@ function addVIS(IMPL, H) {
     'Bloodrock Cyclops': { mustAttack: true },
     'Bogardan Firefiend': { triggers: [dies('It deals 2 damage to target creature.', async (G, item, self) => { const t = G.tv(item, 0); if (t) { await G.damage(self, t, 2); await say(G, `Bogardan Firefiend deals 2 damage to ${t.name}.`); } }, { targets: [hostileCr('2 damage to which creature?', { dmg: 2 })] })] },
     'Buried Alive': { resolve: async (G, item) => { const pid = item.controller, cs = G.P(pid).library.filter(c => G.isCreature(c)); const picks = cs.length ? await G.chooseN(pid, cs, Math.min(3, cs.length), 'Put up to three creature cards into your graveyard', 'buried') : []; for (const c of picks) G.rawMove(c, 'graveyard'); await G.shuffleLib(pid); await say(G, `${G.P(pid).name} buries ${picks.length} creature(s).`); }, ai: { kind: 'buried' } },
-    'Circling Vultures': { triggers: [upkeep('Exile the top creature card of your graveyard or sacrifice Circling Vultures.', async (G, self) => { const c = await exileTopCreature(G, self.controller); if (c) await say(G, `${c.name} is exiled to feed Circling Vultures.`); else { await G.sacrifice(self); await say(G, 'Circling Vultures is sacrificed.'); } })] },
+    'Circling Vultures': { discardAnytime: true, triggers: [upkeep('Exile the top creature card of your graveyard or sacrifice Circling Vultures.', async (G, self) => { const c = await exileTopCreature(G, self.controller); if (c) await say(G, `${c.name} is exiled to feed Circling Vultures.`); else { await G.sacrifice(self); await say(G, 'Circling Vultures is sacrificed.'); } })] },
     'Cloud Djinn': { cantBlockIf: (G, self, attacker) => !G.hasKW(attacker, 'flying') },
     'Cone of Flame': { targets: [{ prompt: '1 damage to what?', kind: 'any', hostile: true, dmg: 1 }, { prompt: '2 damage to another target', kind: 'any', hostile: true, dmg: 2 }, { prompt: '3 damage to a third target', kind: 'any', hostile: true, dmg: 3 }],
       resolve: async (G, item, card) => { for (const [i, n] of [[0, 1], [1, 2], [2, 3]]) { const t = G.tv(item, i); if (t) await G.damage(card, t, n); } await say(G, 'Cone of Flame sweeps the field.'); }, ai: { kind: 'damage', amount: 6 } },

@@ -189,7 +189,7 @@ const IMPL = {
   },
   'Starlight Snare': {
     lockUntap: true,
-    triggers: [etb('Tap enchanted creature.', async (G, item, self) => { if (self.attachedTo) { self.attachedTo.tapped = true; G.onUpdate(); } })],
+    triggers: [etb('Tap enchanted creature.', async (G, item, self) => { if (self.attachedTo) { G.tap(self.attachedTo); G.onUpdate(); } })],
     ai: { kind: 'auraBad' },
   },
   Refute: {

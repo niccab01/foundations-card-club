@@ -1461,6 +1461,7 @@ class Duel {
         else label = 'CAST ' + costString(G.spellCost(0, card, v));
         out.push({ label, short: richWidth(label) > 100 ? 'CAST' : label, fn: () => this.withPool(() => this.answer(a)) });
       }
+      if (a.kind === 'discard') out.push({ label: 'DISCARD IT', short: 'DISCARD', fn: () => this.answer(a) });
       if (a.kind === 'ability') out.push({ label: a.ab.label, short: 'USE', fn: () => (a.ab.cost ? this.withPool.bind(this) : (f) => f())(() => { this.activating = true; this.answer(a); }) });
     }
     return out;

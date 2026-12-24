@@ -173,6 +173,7 @@ class AI {
     const oppEnd = !myTurn && step === 'end' && !G.stack.length;
     const myCombat = G.combat && (step === 'blockers' || step === 'attackers');
     if (a.kind === 'land') return main ? 1000 : 0;
+    if (a.kind === 'discard') return 0;
     if (G.stack.length && !topOpp) return 0; // let my own stuff resolve
     const c = a.card, name = c.name, ai = (c.im.ai || {});
     if (a.kind === 'cast' && a.v.suspend) {
@@ -706,6 +707,7 @@ class AI {
       case 'fight': { const a = req.a, b = req.b; return kills(G, a, G.power(a), b) && (!kills(G, b, G.power(b), a) || value(G, b) >= value(G, a)); }
       case 'paylife': return me.life > 7;
       case 'paymana': return true;
+      case 'maydraw': return me.library.length > 5;
       case 'pulmonic': return true;
       case 'echo': { const c = req.card; return value(G, c) >= 3 || !G.isCreature(c); }
       case 'madness': return true;

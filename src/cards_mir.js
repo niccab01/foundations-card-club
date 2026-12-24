@@ -1,6 +1,6 @@
 // ===================== Mirage: cards of the four Mirage theme decks (MTGO, 2005) =====================
 // Burning Sky (U/R), Jungle Jam (W/G/r), Night Terrors (B), Ride Like the Wind (R/W).
-// Simplified: Kaervek's Torch doesn't tax spells that target it. (Banding lives in the engine: CR 702.22.)
+// (Banding lives in the engine: CR 702.22.)
 'use strict';
 function addMIR(IMPL, H) {
   const { S, etb, attacks } = H;
@@ -29,7 +29,7 @@ function addMIR(IMPL, H) {
     'Femeref Knight': { abilities: [gainKwSelf({ g: 0, W: 1 }, 'vigilance')] },
     'Ivory Charm': { modes: [
       { label: 'All creatures get -2/-0', resolve: async (G) => { for (const c of G.creatures()) G.pump(c, -2, 0); await say(G, 'All creatures get -2/-0.'); } },
-      { label: 'Tap target creature', targets: [hostileCr('Tap which creature?')], resolve: async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; G.onUpdate(); await say(G, `${t.name} is tapped.`); } } },
+      { label: 'Tap target creature', targets: [hostileCr('Tap which creature?')], resolve: async (G, item) => { const t = G.tv(item, 0); if (t) { G.tap(t); G.onUpdate(); await say(G, `${t.name} is tapped.`); } } },
       { label: 'Prevent the next 1 damage', targets: [S.anyTarget('Prevent the next 1 damage to what?')], resolve: async (G, item) => { const t = G.tv(item, 0); if (t) { t.prevent = (t.prevent || 0) + 1; await say(G, `The next 1 damage to ${t.name} is prevented.`); } } },
     ], ai: { kind: 'tapdown' } },
     'Mtenda Griffin': { abilities: [{ label: 'Return it and a Griffin from your graveyard', cost: { g: 0, W: 1 }, tap: true, cond: (G, c) => G.step === 'upkeep' && G.active === c.controller,
@@ -38,7 +38,7 @@ function addMIR(IMPL, H) {
     'Ritual of Steel': { ...aura({ t: 2 }), triggers: [etb('Draw a card at the beginning of the next upkeep.', async (G, item, self) => { drawNextUpkeep(G, self.controller, self); })], ai: { kind: 'auraGood' } },
     'Shadowbane': { targets: [{ prompt: 'Prevent the next damage from which source?', kind: 'perm', filter: (G, c, pid) => c.controller !== pid }],
       resolve: async (G, item) => { const t = G.tv(item, 0); if (t) { t.flags.turn_shadowbane = item.controller; await say(G, `The next damage ${t.name} would deal to ${G.P(item.controller).name} or their creatures is prevented.`); } }, ai: { kind: 'save' } },
-    'Sidar Jabari': { triggers: [attacks('Tap target creature defending player controls.', async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; G.onUpdate(); await say(G, `${t.name} is tapped.`); } }, { targets: [{ prompt: 'Tap which creature?', kind: 'creature', hostile: true, filter: (G, c, pid) => c.controller !== pid }] })] },
+    'Sidar Jabari': { triggers: [attacks('Tap target creature defending player controls.', async (G, item) => { const t = G.tv(item, 0); if (t) { G.tap(t); G.onUpdate(); await say(G, `${t.name} is tapped.`); } }, { targets: [{ prompt: 'Tap which creature?', kind: 'creature', hostile: true, filter: (G, c, pid) => c.controller !== pid }] })] },
     'Teremko Griffin': {},
     'Unyaro Griffin': { abilities: [{ label: 'Counter a red instant or sorcery (sac)', sac: true, targets: [{ prompt: 'Counter which red spell?', kind: 'spell', filter: (G, s) => G.isColor(s.card, 'R') && (G.isType(s.card, 'Instant') || G.isType(s.card, 'Sorcery')) && !s.uncounterable }],
       effect: async (G, item) => { const t = item.targets[0] && item.targets[0].o; if (t && G.stack.includes(t)) await G.counter(t); }, ai: 'counter' }] },
@@ -137,7 +137,7 @@ function addMIR(IMPL, H) {
       const pid = self.controller, opts = G2.creatures(pid).filter(x => x !== self && !G2.isType(x, 'Artifact'));
       const pick = opts.length ? await G2.ask(pid, { type: 'card', prompt: 'Sacrifice a nonartifact creature to feed Ravenous Vampire? (or skip to tap it)', options: opts, optional: true, kind: 'optSac' }) : null;
       if (pick && opts.includes(pick)) { await G2.sacrifice(pick); await G2.addCounters(self, 1); await say(G2, `Ravenous Vampire feeds on ${pick.name}.`); }
-      else { self.tapped = true; G2.onUpdate(); await say(G2, 'Ravenous Vampire goes hungry and is tapped.'); }
+      else { G.tap(self); G2.onUpdate(); await say(G2, 'Ravenous Vampire goes hungry and is tapped.'); }
     } } : null] },
     'Restless Dead': { abilities: [regenSelf({ g: 0, B: 1 })] },
     'Shallow Grave': { resolve: async (G, item) => {
@@ -189,7 +189,7 @@ function addMIR(IMPL, H) {
       effect: async (G, item, self) => { const t = G.tv(item, 0), n = (item.data && item.data.pw) || 3; if (t) { await G.damage(self, t, n); await say(G, `Flame Elemental deals ${n} damage to ${t.name}.`); } }, ai: 'flameel' }] },
     'Goblin Scouts': { resolve: async (G, item) => { await G.createTokens(item.controller, { name: 'Goblin Scout', p: 1, t: 1, colors: ['R'], sub: ['Goblin', 'Scout'], kw: ['mountainwalk'] }, 3); await say(G, 'Three Goblin Scouts appear.'); }, ai: { kind: 'token' } },
     'Incinerate': { targets: [{ prompt: '3 damage to what?', kind: 'any', hostile: true, dmg: 3 }], resolve: async (G, item, card) => { const t = G.tv(item, 0); if (t) { if (t.def) t.flags.noRegenTurn = true; await G.damage(card, t, 3); await say(G, `Incinerate deals 3 damage to ${t.name}.`); } }, ai: { kind: 'burn', amount: 3 } },
-    'Kaervek\'s Torch': { targets: [{ prompt: 'X damage to what?', kind: 'any', hostile: true }], resolve: async (G, item, card) => { const t = G.tv(item, 0), x = item.x || 0; if (t && x) { await G.damage(card, t, x); await say(G, `Kaervek's Torch deals ${x} damage to ${t.name}.`); } }, ai: { kind: 'xdamage' } },
+    'Kaervek\'s Torch': { targetTax: 2, targets: [{ prompt: 'X damage to what?', kind: 'any', hostile: true }], resolve: async (G, item, card) => { const t = G.tv(item, 0), x = item.x || 0; if (t && x) { await G.damage(card, t, x); await say(G, `Kaervek's Torch deals ${x} damage to ${t.name}.`); } }, ai: { kind: 'xdamage' } },
     'Pyric Salamander': { abilities: [pumpSelf({ g: 0, R: 1 }, 1, 0, { effect: async (G, item, self) => { G.pump(self, 1, 0); if (!self.flags.turn_pyric) { self.flags.turn_pyric = true; atNextEnd(G, self.controller, self, 'Sacrifice Pyric Salamander.', async (G2) => { if (self.zone === 'battlefield') { await G2.sacrifice(self); await say(G2, 'Pyric Salamander burns out.'); } }); } } })] },
     'Sawback Manticore': { abilities: [
       gainKwSelf({ g: 4 }, 'flying'),

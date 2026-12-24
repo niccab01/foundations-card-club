@@ -110,7 +110,7 @@ function addTSP(IMPL, H) {
       resolve: async (G, item) => { const t = G.tv(item, 0); if (t) { const n = G.creatures(t.id).length; await G.gainLife(item.controller, 2 * n); await G.msg(`${G.P(item.controller).name} gains ${2 * n} life.`); } },
       ai: { kind: 'congregation' },
     },
-    'Errant Doomsayers': { abilities: [{ label: 'Tap creature with toughness 2 or less (T)', tap: true, targets: [{ prompt: 'Tap which creature?', kind: 'creature', filter: (G, c) => G.toughness(c) <= 2 && !c.tapped }], effect: async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; await G.msg(`${t.name} is tapped.`); } }, ai: 'tapdown' }] },
+    'Errant Doomsayers': { abilities: [{ label: 'Tap creature with toughness 2 or less (T)', tap: true, targets: [{ prompt: 'Tap which creature?', kind: 'creature', filter: (G, c) => G.toughness(c) <= 2 && !c.tapped }], effect: async (G, item) => { const t = G.tv(item, 0); if (t) { G.tap(t); await G.msg(`${t.name} is tapped.`); } }, ai: 'tapdown' }] },
     'Foriysian Interceptor': { flash: true, kw: ['defender'], extraBlock: 1 },
     'Fortify': {
       modes: [
@@ -122,7 +122,7 @@ function addTSP(IMPL, H) {
     'Gustcloak Cavalier': {
       kw: ['flanking'],
       triggers: [
-        attacks('You may tap target creature.', async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; await G.msg(`${t.name} is tapped.`); } }, { targets: [{ ...S.creature('Tap which creature? (B = none)'), optional: true }] }),
+        attacks('You may tap target creature.', async (G, item) => { const t = G.tv(item, 0); if (t) { G.tap(t); await G.msg(`${t.name} is tapped.`); } }, { targets: [{ ...S.creature('Tap which creature? (B = none)'), optional: true }] }),
         (G, self, ev) => (ev.type === 'blocked' && ev.card === self) ? { text: 'You may untap it and remove it from combat.', resolve: async (G2, item) => {
           if (self.zone !== 'battlefield') return;
           if (await G2.ask(item.controller, { type: 'yesno', prompt: 'Untap Gustcloak Cavalier and remove it from combat?', kind: 'gustcloak', card: self, blockers: ev.blockers })) {
@@ -134,7 +134,7 @@ function addTSP(IMPL, H) {
     'Icatian Javelineers': { entersWith: { javelin: 1 }, abilities: [{ label: '1 damage (T, remove javelin)', tap: true, costs: { removeCtr: { type: 'javelin', n: 1 } }, targets: [S.anyTarget('Javelin: 1 damage to?')], effect: async (G, item, self) => { const t = G.tv(item, 0); if (t) { await G.damage(self, t, 1); await G.msg(`Icatian Javelineers deals 1 damage to ${t.name}.`); } }, ai: 'ping' }] },
     'Ivory Giant': {
       suspend: suspendOf(5, { g: 0, W: 1 }),
-      triggers: [etb('Tap all nonwhite creatures.', async (G) => { for (const c of G.creatures()) if (!G.isColor(c, 'W')) c.tapped = true; await G.msg('All nonwhite creatures are tapped.'); })],
+      triggers: [etb('Tap all nonwhite creatures.', async (G) => { for (const c of G.creatures()) if (!G.isColor(c, 'W')) G.tap(c); await G.msg('All nonwhite creatures are tapped.'); })],
     },
     'Knight of the Holy Nimbus': {
       kw: ['flanking'], alwaysRegen: true,

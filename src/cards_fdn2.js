@@ -254,10 +254,10 @@ function addFDN2(IMPL, H0) {
     'Erudite Wizard': { triggers: [drawNth(2, 'Put a +1/+1 counter on Erudite Wizard.', async (G, item, self) => { await G.addCounters(self, 1); })] },
     'Faebloom Trick': {
       targets: [oppCr('Tap which creature? (optional)', { optional: true })],
-      resolve: async (G, item) => { await G.createTokens(item.controller, tok.faerie, 2); const t = G.tv(item, 0); if (t) { t.tapped = true; await G.msg(`${t.name} is tapped.`); } },
+      resolve: async (G, item) => { await G.createTokens(item.controller, tok.faerie, 2); const t = G.tv(item, 0); if (t) { G.tap(t); await G.msg(`${t.name} is tapped.`); } },
       ai: { kind: 'token' },
     },
-    'Grappling Kraken': { triggers: [landfall('Tap target creature an opponent controls and put a stun counter on it.', async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; G.addCtr(t, 'stun', 1); await G.msg(`${t.name} is tapped and stunned.`); } }, [oppCr()])] },
+    'Grappling Kraken': { triggers: [landfall('Tap target creature an opponent controls and put a stun counter on it.', async (G, item) => { const t = G.tv(item, 0); if (t) { G.tap(t); G.addCtr(t, 'stun', 1); await G.msg(`${t.name} is tapped and stunned.`); } }, [oppCr()])] },
     'High Fae Trickster': { flash: true, kw: ['flying'], flashAll: true },
     'Homunculus Horde': { triggers: [drawNth(2, 'Create a token copy of this creature.', async (G, item, self) => { if (self.zone === 'battlefield') await G.createCopies(item.controller, self, 1); })] },
     'Inspiration from Beyond': {

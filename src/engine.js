@@ -4,6 +4,7 @@
 
 const COLORS = ['W', 'U', 'B', 'R', 'G'];
 const COLOR_NAME = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+const LAND_TYPES = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest', 'Cave', 'Desert', 'Gate', 'Lair', 'Locus', 'Mine', 'Power-Plant', 'Sphere', 'Tower', 'Urza\'s'];
 const BASIC_COLOR = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
 
 function costText(k) { if (!k) return ''; let s = ''; if (k.g) s += `{${k.g}}`; for (const x of ['W', 'U', 'B', 'R', 'G', 'C']) for (let i = 0; i < (k[x] || 0); i++) s += `{${x}}`; return s || '{0}'; }
@@ -18,6 +19,7 @@ function mulberry32(a) {
 
 class Game {
   constructor(data, impl, decks, agents, opts = {}) {
+    this.landTypes = LAND_TYPES;
     this.data = data; this.impl = impl; this.agents = agents;
     this.rng = mulberry32(opts.seed ?? (Math.random() * 1e9) | 0);
     this.nextId = 1;
@@ -109,7 +111,7 @@ class Game {
   ask(pid, req) { return this.agents[pid].choose(this, pid, req); }
 
   // auras like Imprisoned in the Moon / Witness Protection rewrite what a permanent is
-  override(c) { if (c.zone !== 'battlefield') return null; if (c.faceDown) return 'facedown'; if (c.flags.turn_blank) return 'blank'; for (const a of this.battlefield) if (a.attachedTo === c && a.im.overrideTo) return a.im.overrideTo; return null; }
+  override(c) { if (c.zone !== 'battlefield') return null; if (c.faceDown) return 'facedown'; if (c.flags.turn_blank) return 'blank'; if (c.flags.turn_landType) return 'landtype'; for (const a of this.battlefield) if (a.attachedTo === c && a.im.overrideTo) return a.im.overrideTo; return null; }
   blanked(c) { return !!this.override(c); }
   isType(c, t) {
     const ov = this.override(c);
@@ -123,7 +125,7 @@ class Game {
   isPW(c) { return this.isType(c, 'Planeswalker'); }
   hasSub(c, s) {
     const ov = this.override(c);
-    if (c.flags && c.flags.turn_landType && c.zone === 'battlefield' && ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'].includes(s)) return s === c.flags.turn_landType;
+    if (c.flags && c.flags.turn_landType && c.zone === 'battlefield' && LAND_TYPES.includes(s)) return s === c.flags.turn_landType; // CR 305.7
     if (ov === 'citizen') return s === 'Citizen';
     if (ov === 'land' || ov === 'facedown') return false;
     if (c.def.sub.includes(s) || (c.flags.animated && c.flags.animated.sub && (c.flags.animated.sub.includes(s) || c.flags.animated.sub.includes('*')))) return true;
@@ -132,6 +134,8 @@ class Game {
     if (c.im.subIf) { const r = c.im.subIf(this, c); if (r && r.includes(s)) return true; }
     return false;
   }
+  // tap a permanent: every "becomes tapped" goes through here (permanents that ENTER tapped don't become tapped)
+  tap(c) { if (!c || c.tapped || c.zone !== 'battlefield') return false; c.tapped = true; this.emit({ type: 'tapped', card: c }); return true; }
   threshold(pid) { return this.P(pid).graveyard.length >= 7; }
   cmc(c) { const k = c.def.cost; if (!k) return 0; let n = k.g; for (const x of COLORS) n += k[x] || 0; return n; }
   colorsOf(c) {
@@ -189,7 +193,7 @@ class Game {
     if (k === 'flying' && c.flags && c.flags.turn_noFly) return false;
     if (k === 'first strike' && c.flags && c.flags.turn_noFS) return false;
     if (k === 'trample' && c.flags && c.flags.turn_noTrample) return false;
-    if (this.blanked(c)) { for (const m of c.mods) if (m.kw && m.kw.includes(k)) return true; return this.staticMods(c).kw.has(k); }
+    if (this.blanked(c)) { if (c.flags.turn_landType && c.flags.animated && (c.flags.animated.kw || []).includes(k)) return true; for (const m of c.mods) if (m.kw && m.kw.includes(k)) return true; return this.staticMods(c).kw.has(k); }
     if ((c.im.kw || []).includes(k)) return true;
     if (c.flags.addKW && c.flags.addKW.includes(k)) return true;
     if (c.im.kwIf && c.zone === 'battlefield') { const r = c.im.kwIf(this, c); if (r && r.includes(k)) return true; }
@@ -297,22 +301,22 @@ class Game {
     if (!this.P(pid).noPool) for (const col in pool) for (let i = 0; i < pool[col]; i++) out.push({ pool: col, col, pri: -1, pid }); // noPool: the player chose not to spend floating mana
     for (const c of this.perms(pid)) {
       if (c.id === excludeId) continue;
+      const ov = this.override(c), lt = ov === 'landtype' ? c.flags.turn_landType : null; // a land turned into a basic type only taps for that
       // storage (Dreadship Reef): remove all storage counters for {U}/{B} (net of the {1} activation)
-      if (c.im.storage && (c.ctr.storage || 0) >= 2) for (let i = 0; i < c.ctr.storage - 1; i++) out.push({ c, col: 'UB', pri: 5, storage: true });
-      if (c.tapped && !c.im.manaNoTap) continue;
+      if (!lt && c.im.storage && (c.ctr.storage || 0) >= 2) for (let i = 0; i < c.ctr.storage - 1; i++) out.push({ c, col: 'UB', pri: 5, storage: true });
+      if (c.tapped && (lt || !c.im.manaNoTap)) continue;
       let col = null, pri = 0;
-      const ov = this.override(c);
       if (ov === 'land') { out.push({ c, col: 'C', pri: 0 }); continue; }
       if (ov === 'citizen' || ov === 'facedown') continue;
-      if (c.im.manaFor) { // restricted or context-dependent mana (Giada, Secluded Courtyard, Heraldic Banner, Elvish Archdruid)
+      if (c.im.manaFor && !lt) { // restricted or context-dependent mana (Giada, Secluded Courtyard, Heraldic Banner, Elvish Archdruid)
         if (!c.im.manaNoTap && this.isCreature(c) && c.sick && !this.hasKW(c, 'haste')) continue;
         const r = c.im.manaFor(this, c, forCard);
         if (r) for (let i = 0; i < (r.n || 1); i++) out.push({ c, col: r.col, pri: r.pri ?? 2, group: r.n > 1 });
         continue;
       }
       if (this.isLand(c)) {
-        col = c.flags.turn_landType ? BASIC_COLOR[c.flags.turn_landType] : c.im.mana; pri = col === 'C' ? 0 : (col && col.length === 2 ? 2 : 1);
-        if (c.im.mining && !(c.ctr.mining > 0)) col = null;
+        col = lt ? BASIC_COLOR[lt] : c.im.mana; pri = col === 'C' ? 0 : (col && col.length === 2 ? 2 : 1);
+        if (!lt && c.im.mining && !(c.ctr.mining > 0)) col = null;
         if (col === 'any') pri = 4;
       } else if (c.im.mana && !(this.isCreature(c) && c.sick && !this.hasKW(c, 'haste'))) {
         col = c.im.mana; pri = c.im.sacOnMana ? 7 : (this.isCreature(c) ? 3 : 2);
@@ -358,10 +362,10 @@ class Game {
       if (s.pool) { const pl = this.P(s.pid).pool; pl[s.pool] = Math.max(0, (pl[s.pool] || 0) - 1); continue; }
       const c = s.c;
       if (s.storage) { if (!storageDone.has(c)) { storageDone.add(c); c.ctr.storage = 0; } continue; }
-      if (c.im.onMana) { await c.im.onMana(this, c); continue; }
-      c.tapped = true;
-      if (c.im.sacOnMana && c.zone === 'battlefield') { await this.sacrifice(c); continue; }
-      if (c.im.mining) { c.ctr.mining = Math.max(0, (c.ctr.mining || 0) - 1); if (!c.ctr.mining) { await this.sacrifice(c); await this.msg(`${c.name} is sacrificed (no mining counters).`); } }
+      if (c.im.onMana && !c.flags.turn_landType) { await c.im.onMana(this, c); continue; }
+      this.tap(c);
+      if (c.im.sacOnMana && !c.flags.turn_landType && c.zone === 'battlefield') { await this.sacrifice(c); continue; }
+      if (c.im.mining && !c.flags.turn_landType) { c.ctr.mining = Math.max(0, (c.ctr.mining || 0) - 1); if (!c.ctr.mining) { await this.sacrifice(c); await this.msg(`${c.name} is sacrificed (no mining counters).`); } }
     }
     for (const p of this.players) p.noPool = false;
     this.onUpdate();
@@ -374,7 +378,10 @@ class Game {
     for (const x of COLORS) { const n = (a[x] || 0) + (b[x] || 0); if (n) r[x] = n; }
     return r;
   }
-  spellCost(pid, card, v) {
+  // extra mana for targeting a spell that taxes it (Kaervek's Torch on the stack)
+  targetTax(targets) { return (targets || []).reduce((n, t) => n + (t && t.o && t.o.kind === 'spell' && this.stack.includes(t.o) && t.o.card.im.targetTax || 0), 0); }
+  spellCost(pid, card, v) { const c = this.spellCost0(pid, card, v), tax = v._targets ? this.targetTax(v._targets) : 0; if (tax) c.g = (c.g || 0) + tax; return c; }
+  spellCost0(pid, card, v) {
     if (v.free) return { g: 0 };
     if (v.suspend) return { ...card.im.suspend.cost };
     if (v.morph) return { g: 3 };
@@ -416,7 +423,11 @@ class Game {
       if (slot.kind === 'permOrSuspended') for (const c of this.battlefield) if (!this.hexproofFrom(c, pid) && ok(c) && !taken(c)) res.push(c);
       for (const p of this.players) for (const c of p.exile) if (c.suspended && ok(c) && !taken(c)) res.push(c);
     }
-    if (slot.kind === 'spell') for (const s of this.stack) if (s.kind === 'spell' && s.card !== (ctx && ctx.self) && s !== ctx && ok(s) && !taken(s)) res.push(s);
+    if (slot.kind === 'spell') for (const s of this.stack) if (s.kind === 'spell' && s.card !== (ctx && ctx.self) && s !== ctx && ok(s) && !taken(s)) {
+      const cd = s.card.im.targetTax && ctx && ctx.v && (ctx.card || ctx.self); // a spell you can't pay the tax for can't be cast at it
+      if (cd && !this.planPayment(pid, this.spellCost(pid, cd, { ...ctx.v, x: ctx.x || ctx.v.x || 0, _targets: [{ o: s }] }), { card: cd })) continue;
+      res.push(s);
+    }
     return res;
   }
   ref(o) { return { o, ver: o.ver, zone: o.zone }; }
@@ -563,7 +574,12 @@ class Game {
     if (goingIn.length) await this.msg(`Phasing in: ${names(goingIn)}.`);
     if (goingOut.length) await this.msg(`Phasing out: ${names(goingOut)}.`);
   }
-  emitTargeted(item) { for (const t of item.targets || []) if (t && t.o && t.o.def && t.o.zone === 'battlefield') this.emit({ type: 'targeted', card: t.o, item }); }
+  emitTargeted(item) {
+    for (const t of item.targets || []) {
+      if (t && t.o && t.o.def && t.o.zone === 'battlefield') this.emit({ type: 'targeted', card: t.o, item });
+      else if (t && t.o && t.o.life !== undefined) this.emit({ type: 'targetedPlayer', pid: t.o.id, item });
+    }
+  }
   // ---- banding (CR 702.22) ----
   bandsOf() { // the attacking bands, as lists of combat entries
     const out = new Map();
@@ -616,7 +632,7 @@ class Game {
   }
   async regenerate(c) {
     if (c.regen > 0) c.regen--;
-    c.tapped = true; c.damage = 0; c.dt = false;
+    this.tap(c); c.damage = 0; c.dt = false;
     if (this.combat) { for (const a of this.combat.attackers) a.blockers = a.blockers.filter(b => b !== c); this.combat.attackers = this.combat.attackers.filter(a => a.c !== c); }
     await this.msg(`${c.name} regenerates.`);
     if (c.flags.turn_debtTo !== undefined && c.controller !== c.flags.turn_debtTo) { await this.gainControl(c, c.flags.turn_debtTo); await this.msg(`${c.name} now serves ${this.P(c.controller).name} (Debt of Loyalty).`); }
@@ -1012,6 +1028,7 @@ class Game {
     }
     if (this.splitSecondActive()) return acts;
     for (const c of p.hand) for (const v of this.castVariants(pid, c, 'hand')) acts.push({ kind: 'cast', card: c, v });
+    for (const c of p.hand) if (c.im.discardAnytime) acts.push({ kind: 'discard', card: c }); // doesn't use the stack
     for (const c of p.graveyard) if (c.im.flashback || c.im.flashbackSac || this.gyPermission(pid, c)) for (const v of this.castVariants(pid, c, 'graveyard')) acts.push({ kind: 'cast', card: c, v });
     for (const p2 of this.players) for (const c of p2.exile) if (!this.isLand(c) && this.exilePermission(pid, c)) for (const v of this.castVariants(pid, c, 'exile')) acts.push({ kind: 'cast', card: c, v });
     for (const c of p.hand) if (c.im.cycling) { const ab = this.cycleAbility(c); if (this.planPayment(pid, ab.cost)) acts.push({ kind: 'ability', card: c, ab, idx: -1 }); }
@@ -1075,6 +1092,7 @@ class Game {
       return;
     }
     if (a.kind === 'cast') return this.cast(pid, a.card, a.v);
+    if (a.kind === 'discard') return this.discardCard(pid, a.card);
     if (a.kind === 'ability') return this.activate(pid, a.card, a.ab);
   }
   async suspendCard(pid, card) {
@@ -1142,7 +1160,7 @@ class Game {
     if (this.addlOf(card, v) && this.addlOf(card, v).tapWhite && !v.morph) {
       const opts = this.creatures(pid).filter(c => !c.tapped && this.isColor(c, 'W'));
       const picks = await this.chooseN(pid, opts, this.addlOf(card, v).tapWhite, 'Tap an untapped white creature', 'tapCost');
-      for (const c of picks) c.tapped = true;
+      for (const c of picks) this.tap(c);
     }
     v._targets = targets;
     const cost = this.spellCost(pid, card, v);
@@ -1202,7 +1220,7 @@ class Game {
       if (copy.slots.length) {
         const t = await this.chooseTargets(copy.slots, pid, copy);
         if (!t) continue;
-        copy.targets = t;
+        copy.targets = t; this.emitTargeted(copy);
       }
       this.stack.push(copy);
     }
@@ -1231,11 +1249,11 @@ class Game {
       const x = Math.max(0, Math.min(max, (await this.ask(pid, { type: 'number', prompt: 'Choose X', min: 0, max, card: c, kind: 'abilityX', ab })) | 0));
       item.data.x = x; const plan = this.planPayment(pid, this.addCost(base, { [ab.xColor]: x }), { exclude: ab.tap ? c.id : null }); if (!plan) return false; await this.payPlan(plan);
     } else if (ab.cost) { const plan = this.planPayment(pid, ab.cost, { exclude: ab.tap ? c.id : null }); if (!plan) return false; await this.payPlan(plan); }
-    if (ab.tap) c.tapped = true;
+    if (ab.tap) this.tap(c);
     if (ab.payLife) await this.loseLife(pid, ab.payLife);
     if (ab.once) c.flags['once' + ab.label] = true;
     if (ab.pw !== undefined) { c.flags.turn_pw = true; if (ab.pw > 0) this.addCtr(c, 'loyalty', ab.pw); else this.removeCtr(c, 'loyalty', -ab.pw); }
-    if (k.tapOthers) { const opts2 = this.creatures(pid).filter(x => x !== c && !x.tapped && (!k.tapOthers.filter || k.tapOthers.filter(this, x))); const picks = opts2.length <= k.tapOthers.n ? opts2 : await this.chooseN(pid, opts2, k.tapOthers.n, k.tapOthers.prompt || 'Tap a creature', 'tapCost'); for (const x of picks) x.tapped = true; item.data.tapped = picks; }
+    if (k.tapOthers) { const opts2 = this.creatures(pid).filter(x => x !== c && !x.tapped && (!k.tapOthers.filter || k.tapOthers.filter(this, x))); const picks = opts2.length <= k.tapOthers.n ? opts2 : await this.chooseN(pid, opts2, k.tapOthers.n, k.tapOthers.prompt || 'Tap a creature', 'tapCost'); for (const x of picks) this.tap(x); item.data.tapped = picks; }
     if (k.removeAnyCounters) { let left = k.removeAnyCounters; for (const x of this.creatures(pid).sort((a, b) => b.counters - a.counters)) { const t = Math.min(left, x.counters); x.counters -= t; left -= t; if (!left) break; } }
     if (k.removeCtr) { item.data.removed = this.removeCtr(c, k.removeCtr.type, k.removeCtr.n); }
     if (k.sac) {
@@ -1323,6 +1341,9 @@ class Game {
     const item = { kind: 'spell', id: this.nextId++, card, controller: pid, name: card.name, slots, v, x: 0, suspendCast: !!opts.suspend, inMain: this.active === pid && (this.step === 'main1' || this.step === 'main2') };
     const t = await this.chooseTargets(slots, pid, item); if (!t) return false;
     item.targets = t;
+    const tax = this.targetTax(t); // "costs {2} more" applies even when the mana cost isn't paid
+    if (tax) { const plan = this.planPayment(pid, { g: tax }, { card }); if (!plan) return false; await this.payPlan(plan); }
+    this.emitTargeted(item);
     this.removeFromZone(card); card.zone = 'stack'; card.ver++; card.suspended = false;
     item.uncounterable = !!card.im.uncounterable;
     this.stack.push(item);
@@ -1521,7 +1542,7 @@ class Game {
     if (chosen.length) for (const c of cands) if (c.im.attacksIfAnyAttacks && !this.blanked(c) && !chosen.includes(c)) chosen.push(c);
     if (!chosen.length) { this.combat = null; return; }
     this.P(ap).attackedThisTurn = true;
-    for (const c of chosen) { if (!this.hasKW(c, 'vigilance')) c.tapped = true; const tg = targetOf.get(c); this.combat.attackers.push({ c, blockers: [], target: tg && pws.includes(tg) ? tg : null }); }
+    for (const c of chosen) { if (!this.hasKW(c, 'vigilance')) this.tap(c); const tg = targetOf.get(c); this.combat.attackers.push({ c, blockers: [], target: tg && pws.includes(tg) ? tg : null }); }
     this.fx('attack', { cards: chosen });
     await this.formBands(ap);
     const atPW = this.combat.attackers.filter(e => e.target).map(e => `${e.c.name} -> ${e.target.name}`);

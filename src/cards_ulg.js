@@ -1,7 +1,7 @@
 // ===================== Urza's Legacy and Urza's Destiny: cards of their eight theme decks =====================
 // Urza's Legacy: Crusher, Phyrexian Assault, Radiant's Revenge, Time Drain.
 // Urza's Destiny: Assassin, Battle Surge, Enchanter, Fiendish Nature.
-// Simplified: Goblin Medics triggers when it attacks (the only way these decks tap it); Nightshade Seer / Scent of
+// Simplified: Nightshade Seer / Scent of
 // Nightshade reveal every black card in hand; Rayne draws only for permanents (not for you as a player).
 'use strict';
 function addULG(IMPL, H) {
@@ -93,7 +93,7 @@ function addULG(IMPL, H) {
     'Spawning Pool': manland({ g: 1, B: 1 }, { p: 1, t: 1, sub: ['Skeleton'], colors: ['B'], more: [{ label: 'Regenerate', cost: { g: 0, B: 1 }, cond: (G, c) => !!c.flags.animated, effect: async (G, item, self) => { self.regen++; }, ai: 'regen' }] }),
     'Faerie Conclave': manland({ g: 1, U: 1 }, { p: 2, t: 1, sub: ['Faerie'], kw: ['flying'], colors: ['U'] }),
     'Ghitu Slinger': { triggers: [etb('It deals 2 damage to any target.', async (G, item, self) => { const t = G.tv(item, 0); if (t) await G.damage(self, t, 2); }, { targets: [{ prompt: '2 damage to what?', kind: 'any', hostile: true, dmg: 2 }] })] },
-    'Goblin Medics': { triggers: [(G, self, ev) => (ev.type === 'attacks' && ev.card === self) ? { text: 'Goblin Medics deals 1 damage to any target.', targets: [{ prompt: 'Goblin Medics: 1 damage to what?', kind: 'any', hostile: true, dmg: 1 }], resolve: async (G2, item) => { const t = G2.tv(item, 0); if (t) await G2.damage(self, t, 1); } } : null] },
+    'Goblin Medics': { triggers: [(G, self, ev) => (ev.type === 'tapped' && ev.card === self) ? { text: 'Goblin Medics deals 1 damage to any target.', targets: [{ prompt: 'Goblin Medics: 1 damage to what?', kind: 'any', hostile: true, dmg: 1 }], resolve: async (G2, item) => { const t = G2.tv(item, 0); if (t) await G2.damage(self, t, 1); } } : null] },
     'Molten Hydra': { abilities: [
       { label: '+1/+1 counter ({1}{R}{R})', cost: { g: 1, R: 2 }, effect: async (G, item, self) => { await G.addCounters(self, 1); }, ai: 'hydragrow' },
       { label: 'Damage = counters (T, remove them)', tap: true, cond: (G, c) => c.counters > 0, capture: (G, c) => ({ n: c.counters }), targets: [{ prompt: 'Damage what?', kind: 'any', hostile: true }],
@@ -183,7 +183,7 @@ function addULG(IMPL, H) {
       G.rawMove(c, 'hand'); for (const x of top.filter(y => y !== c)) { const lib = G.P(pid).library; lib.splice(lib.indexOf(x), 1); lib.push(x); } await say(G, `${G.P(pid).name} takes a card.`);
     })] },
     'Ring of Gix': { abilities: [{ label: 'Tap an artifact, creature or land ({1}, T)', cost: { g: 1 }, tap: true, targets: [{ prompt: 'Tap what?', kind: 'perm', hostile: true, filter: (G, c) => !c.tapped && (G.isCreature(c) || G.isLand(c) || G.isType(c, 'Artifact')) }],
-      effect: async (G, item) => { const t = G.tv(item, 0); if (t) { t.tapped = true; G.onUpdate(); await say(G, `${t.name} is tapped.`); } }, ai: 'tapper' }], ai: { kind: 'artifact', score: 5 } },
+      effect: async (G, item) => { const t = G.tv(item, 0); if (t) { G.tap(t); G.onUpdate(); await say(G, `${t.name} is tapped.`); } }, ai: 'tapper' }], ai: { kind: 'artifact', score: 5 } },
     'Sustainer of the Realm': { triggers: [(G, self, ev) => (ev.type === 'blocks' && ev.card === self) ? { text: '+0/+2.', quiet: true, resolve: async (G2) => { G2.pump(self, 0, 2); } } : null] },
     'Thornwind Faeries': { abilities: [{ label: '1 damage to any target', tap: true, targets: [{ prompt: '1 damage to what?', kind: 'any', hostile: true, dmg: 1 }], effect: async (G, item, self) => { const t = G.tv(item, 0); if (t) await G.damage(self, t, 1); }, ai: 'ping' }] },
     'Urza\'s Blueprints': { abilities: [{ label: 'Draw a card', tap: true, effect: async (G, item) => { await G.draw(item.controller, 1); }, ai: 'drawtap' }], ai: { kind: 'artifact', score: 8 } },
@@ -204,8 +204,10 @@ function addULG(IMPL, H) {
     'Fledgling Osprey': { kwIf: (G, c) => G.battlefield.some(a => a.attachedTo === c && G.hasSub(a, 'Aura')) ? ['flying'] : null },
     'Metathran Elite': { kwIf: (G, c) => G.battlefield.some(a => a.attachedTo === c && G.hasSub(a, 'Aura')) ? ['unblockable'] : null },
     'Thran Golem': enchantedBonus({ p: 2, t: 2, kw: ['flying', 'first strike', 'trample'] }),
-    'Rayne, Academy Chancellor': { triggers: [(G, self, ev) => (ev.type === 'targeted' && ev.card.controller === self.controller && ev.item && ev.item.controller !== self.controller && self.zone === 'battlefield') ? { text: 'You may draw a card.', resolve: async (G2) => {
-      const n = G2.battlefield.some(a => a.attachedTo === self && G2.hasSub(a, 'Aura')) ? 2 : 1; await G2.draw(self.controller, n); await say(G2, `Rayne: ${G2.P(self.controller).name} draws ${n}.`);
+    'Rayne, Academy Chancellor': { triggers: [(G, self, ev) => (((ev.type === 'targeted' && ev.card.controller === self.controller) || (ev.type === 'targetedPlayer' && ev.pid === self.controller)) && ev.item && ev.item.controller !== self.controller && self.zone === 'battlefield') ? { text: 'You may draw a card.', resolve: async (G2) => {
+      const pid = self.controller, may = (prompt) => G2.ask(pid, { type: 'yesno', prompt, kind: 'maydraw', card: self });
+      if (await may('Rayne: draw a card?')) { await G2.draw(pid, 1); await say(G2, `Rayne: ${G2.P(pid).name} draws a card.`); }
+      if (G2.battlefield.some(a => a.attachedTo === self && G2.hasSub(a, 'Aura')) && await may('Rayne is enchanted: draw an additional card?')) { await G2.draw(pid, 1); await say(G2, `Rayne: ${G2.P(pid).name} draws an additional card.`); }
     } } : null] },
     'Archery Training': { ...aura(null), triggers: [upkeep('You may put an arrow counter on Archery Training.', async (G, self) => { G.addCtr(self, 'arrow', 1); }, true)],
       static: (G, self, c) => self.attachedTo === c ? { abilities: [{ label: 'Shoot an attacker or blocker (T)', tap: true, targets: [hostileCr('Shoot which attacking or blocking creature?', { filter: (G2, x) => G2.isAttacking(x) || G2.isBlocking(x) })],
