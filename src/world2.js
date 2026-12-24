@@ -211,7 +211,7 @@ const USG_ENTRANCE = {
 };
 const USG_HALL = {
   id: 'usg_hall', name: 'ACADEMY HALL', music: 'tower',
-  map: ['#1#2#3##^^^^##4#5#6#', '........^^^^........', '........^^^^........', '........XXXX........', '....................', '..g..............g..', 'D...................D', '.........oo.........', '....................', '..A..............V..', '....................', '.........DD.........'],
+  map: ['#1#2#3##^^^^##4#5#6#', '........^^^^........', '........^^^^........', '........XXXX........', '....................', '..g..............g..', 'D..................D', '.........oo.........', '....................', '..A..............V..', '....................', '.........DD.........'],
   doors: [{ cell: [0, 6], to: 'usg_duel', px: 18, py: 6, dir: 'left' }, { cell: [19, 6], to: 'usg_library', px: 1, py: 6, dir: 'right' }, { cell: [9, 11], to: 'usg_entrance', px: 9, py: 1, dir: 'down' }, { cell: [10, 11], to: 'usg_entrance', px: 10, py: 1, dir: 'down' }],
   people: [{ name: 'FOREMAN', sprite: 'FOREMAN', x: 13, y: 3, dir: 'down', talk: () => ['Busy, busy! This is Urza\'s workshop floor, not a museum.', 'The stairs to 2F, URZA\'S LEGACY, and 3F, URZA\'S DESTINY, are closed until we finish.', 'If you want something to do, the duelists to the west play the Urza\'s Saga theme decks.'] }],
   drawBg: () => drawUsgHallBg(),

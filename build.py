@@ -21,7 +21,7 @@ def write(path, text):
         f.write(text)
 
 FILES = ['platform', 'engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg', 'cards_mir', 'cards_vis', 'cards_ulg',
-         'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'club_logic', 'ui', 'world', 'world2', 'world_mir', 'world_urza', 'ui_decks', 'club']
+         'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'club_logic', 'spellfx', 'ui', 'world', 'world2', 'world_mir', 'world_urza', 'world_planes', 'ui_decks', 'towers', 'club']
 
 def page():
     parts = ['<script>window.CARD_DATA=' + read('data/carddata.json') + ';</script>']

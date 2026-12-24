@@ -205,7 +205,9 @@ class PackOpening {
 }
 
 // ---------- deck menu (from the START menu) ----------
-function allDeckKeys() { return DECK_ORDER.concat(DECK_ORDER2).filter(k => SAVE.gotPrecon[k]).concat(SAVE.custom.map(d => d.id)); }
+function allDeckKeys() { return usableDecks(SAVE.tower); }
+// the block a custom deck has to stick to: where it was made, or where you're standing
+function deckTower(k) { const d = SAVE.custom.find(x => x.id === k); return d ? d.tower || SAVE.tower || null : null; }
 function isCustom(k) { return SAVE.custom.some(d => d.id === k); }
 class DeckMenu {
   constructor() { this.done = false; this.sel = 0; this.sub = null; this.scroll = 0; }
@@ -219,7 +221,7 @@ class DeckMenu {
     if (!pA()) return;
     if (this.sel === keys.length) { const d = newCustomDeck(); SAVE.save(); this.sel = this.keys().indexOf(d.id); this.sub = new DeckEditor(d); return; }
     const k = keys[this.sel], cust = isCustom(k), info = DECK_INFO[k];
-    const issues = cust ? deckIssues(deckCardsOf(k)) : [];
+    const issues = cust ? deckIssues(deckCardsOf(k), deckTower(k)) : [];
     const items = [], acts = [];
     if (SAVE.deck !== k) { items.push('USE THIS DECK'); acts.push(() => { if (issues.length) { this.sub = new MiniMenu(info.name, ["This deck can't be used yet:", issues[0]], ['OK'], (i, m) => { m.done = true; }, { w: 200 }); return; } SAVE.deck = k; SAVE.save(); Sound.sfx('heal'); this.sub = null; }); }
     if (cust) { items.push('EDIT'); acts.push(() => { this.sub = new DeckEditor(SAVE.custom.find(d => d.id === k)); }); }
@@ -233,7 +235,7 @@ class DeckMenu {
   draw() {
     if (this.sub && !(this.sub instanceof MiniMenu)) return this.sub.draw();
     box(ctx, 0, 0, 320, 200);
-    drawText(ctx, 'YOUR DECKS', 8, 6, PAL.frame);
+    drawText(ctx, 'YOUR DECKS', 8, 6, PAL.frame); if (SAVE.tower) drawMini(ctx, `${TOWERS[SAVE.tower].block.toUpperCase()} ONLY`, 76, 8, PAL.navy);
     drawMini(ctx, `COLLECTION: ${collectionSize()} CARDS`, 312 - miniWidth(`COLLECTION: ${collectionSize()} CARDS`), 8, PAL.mid);
     const keys = this.keys(), rows = keys.concat(['+NEW']);
     rows.slice(this.scroll, this.scroll + 15).forEach((k, i) => {
@@ -243,13 +245,13 @@ class DeckMenu {
       const info = DECK_INFO[k], cust = isCustom(k), n = deckCount(deckCardsOf(k));
       info.cols.forEach((c, j) => drawManaSym(ctx, c, 14 + j * 8, y));
       drawText(ctx, fit(info.name, 180), 40, y, SAVE.deck === k ? PAL.frame : PAL.ink);
-      const ok = !cust || !deckIssues(deckCardsOf(k)).length;
+      const ok = !cust || !deckIssues(deckCardsOf(k), deckTower(k)).length;
       drawMini(ctx, `${n}`, 240, y + 1, ok ? PAL.mid : PAL.red);
       drawMini(ctx, cust ? (ok ? 'CUSTOM' : 'NOT LEGAL') : 'PRECON', 260, y + 1, ok ? PAL.mid : PAL.red);
       if (SAVE.deck === k) drawText(ctx, '★', 226, y, PAL.gold);
     });
     if (!keys.length) drawRich(ctx, 'Take a starter deck from the shelf first.', 14, 40, PAL.mid);
-    drawMini(ctx, '★ = DECK YOU DUEL WITH    A: OPTIONS   B: BACK', 8, 190, PAL.mid);
+    drawText(ctx, '★', 8, 188, PAL.gold); drawMini(ctx, '= DECK YOU DUEL WITH    A: OPTIONS   B: BACK', 18, 190, PAL.mid);
     if (this.sub) this.sub.draw();
   }
 }
@@ -281,10 +283,11 @@ class NameEntry {
 const FILTERS = ['ALL', 'W', 'U', 'B', 'R', 'G', 'M', 'C', 'L', 'DECK'];
 class DeckEditor {
   // deck = custom deck object, or null to just browse the collection
-  constructor(deck) { this.deck = deck; this.done = false; this.sel = 0; this.scroll = 0; this.filter = 0; this.sub = null; this.flash = 0; this.msg = ''; this.rebuild(); }
+  constructor(deck) { this.deck = deck; this.tower = deck ? deckTower(deck.id) : null; this.done = false; this.sel = 0; this.scroll = 0; this.filter = 0; this.sub = null; this.flash = 0; this.msg = ''; this.rebuild(); }
   rebuild() {
     const f = FILTERS[this.filter], cards = this.deck ? this.deck.cards : {};
     let names = Object.keys(SAVE.coll).filter(n => SAVE.coll[n] > 0 && DATA.cards[n]).concat(BASICS);
+    if (this.tower) names = names.filter(n => inBlock(n, this.tower)); // cards from outside the block only show if they're already in the deck
     names = [...new Set(names.concat(Object.keys(cards)))];
     if (f === 'DECK') names = names.filter(n => cards[n] > 0);
     else if (f !== 'ALL') names = names.filter(n => catOf(n) === f);
@@ -293,7 +296,7 @@ class DeckEditor {
     if (this.sel >= this.list.length) this.sel = Math.max(0, this.list.length - 1);
   }
   inDeck(n) { return this.deck ? (this.deck.cards[n] || 0) : 0; }
-  canAdd(n) { const k = this.inDeck(n); if (k >= owned(n)) return 'You don\'t own more copies.'; if (k >= 4 && !anyNumberOK(n)) return 'Max 4 copies of a card.'; return ''; }
+  canAdd(n) { const k = this.inDeck(n); if (!inBlock(n, this.tower)) return `Only ${TOWERS[this.tower].block} cards here.`; if (k >= owned(n)) return 'You don\'t own more copies.'; if (k >= 4 && !anyNumberOK(n)) return 'Max 4 copies of a card.'; return ''; }
   add(n) { const why = this.canAdd(n); if (why) { this.msg = why; this.flash = 50; Sound.sfx('bump'); return; } this.deck.cards[n] = this.inDeck(n) + 1; Sound.sfx('move'); this.dirty = true; }
   remove(n) { const k = this.inDeck(n); if (!k) { Sound.sfx('bump'); return; } if (k === 1) delete this.deck.cards[n]; else this.deck.cards[n] = k - 1; Sound.sfx('back'); this.dirty = true; if (FILTERS[this.filter] === 'DECK' && !this.deck.cards[n]) this.rebuild(); }
   close() { if (this.deck) { registerCustom(this.deck); SAVE.save(); } this.done = true; }
@@ -309,7 +312,7 @@ class DeckEditor {
     if (pA() && n) this.sub = new CardDetail(fakeCard(n), []);
     if (Input.p('start') && this.deck) {
       Sound.sfx('select');
-      const issues = deckIssues(this.deck.cards);
+      const issues = deckIssues(this.deck.cards, this.tower);
       this.sub = new MiniMenu(this.deck.name, [issues.length ? issues[0] : 'Deck is legal!'], ['DONE (SAVE)', 'ADD 1 OF EACH BASIC', 'SUGGEST LANDS', 'CLEAR DECK', 'RENAME', 'KEEP EDITING'], (i, m) => {
         m.done = true;
         if (i === 0) this.close();
@@ -341,6 +344,7 @@ class DeckEditor {
       const n = deckCount(this.deck.cards);
       drawText(ctx, fit(this.deck.name, 130), 8, 5, PAL.frame);
       drawText(ctx, `${n}/60`, 150, 5, n >= 60 ? PAL.green : PAL.red);
+      if (this.tower) drawMini(ctx, TOWERS[this.tower].block.toUpperCase(), 186, 7, PAL.navy);
     } else {
       drawText(ctx, 'COLLECTION', 8, 5, PAL.frame);
       drawMini(ctx, `FDN ${setOwnedCount('fdn')}/${DATA.sets.fdn.cards.length - 5}   ${collectionSize()} CARDS`, 96, 7, PAL.mid);

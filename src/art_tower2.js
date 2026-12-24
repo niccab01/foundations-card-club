@@ -190,7 +190,7 @@ function drawPlcLibraryBg() {
   sideEdges(x, PLCPAL.edge, [{ side: 'left', row: 6 }]);
   sideDoor(x, 'left', 6, ['#2a6058', '#48a090']); drawMini(x, 'HALL', 2, 82, '#f8e0f0');
   propShelfRow(x, 16, 16, 7, 2); propShelfRow(x, 160, 16, 8, 9);
-  propChalkboard(x, 128, 16);
+  propChalkboard(x, 128, 16, 'ECHO');
   propShelfRow(x, 32, 128, 4, 13); propShelfRow(x, 192, 128, 4, 21);
   propMirror(x, 32, 64); propPrism(x, 256, 64);
   propReadingTable(x, 80, 64); propReadingTable(x, 176, 64);
@@ -262,7 +262,7 @@ function drawUsgLibraryBg() {
   sideEdges(x, ['#20160c', '#d0a848'], [{ side: 'left', row: 6 }]);
   sideDoor(x, 'left', 6, ['#284a8a', '#4870c0']); drawMini(x, 'HALL', 2, 82, '#f0e8c8');
   propShelfRow(x, 16, 16, 7, 4); propShelfRow(x, 160, 16, 8, 7);
-  propChalkboard(x, 128, 16);
+  propChalkboard(x, 128, 16, 'ECHO');
   lightBeam(x, 292, 16, 12, 70);
   propShelfRow(x, 32, 128, 4, 15); propShelfRow(x, 192, 128, 4, 19);
   propPowerstone(x, 32, 64); propCradle(x, 272, 64); propVat(x, 272, 112);

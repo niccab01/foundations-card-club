@@ -1293,6 +1293,7 @@ class Game {
       }
     }
     this.stack.pop();
+    if (this.anim.resolve) await this.anim.resolve(item); // spell effects, drawn before anything happens
     if (item.kind === 'ability') { if (item.resolve) await item.resolve(this, item, item.source); return; }
     const card = item.card;
     if (item.copy) {
@@ -1330,6 +1331,7 @@ class Game {
     if (i < 0 || item.uncounterable) return false;
     this.stack.splice(i, 1);
     if (item.kind === 'spell' && !item.copy) { item.card.zone = null; this.rawMove(item.card, item.v.flashback ? 'exile' : 'graveyard'); }
+    if (this.anim.countered) await this.anim.countered(item);
     await this.msg(`${item.name} is countered.`);
     return true;
   }

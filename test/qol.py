@@ -28,7 +28,7 @@ async def main():
           const o=put('Abyssal Horror',1); const o2=put('Flesh Reaver',1,{tapped:true}); const d=put('Despondency',0); d.attachedTo=o2;
           put('Pestilence',1); put('Coral Trickster',1,{faceDown:true}); window._t=[a,o,o2];G.onUpdate();}"""
         await cap(setup,"board")
-        await cap("scene.views.push(new FieldView(scene));scene.views[scene.views.length-1].row=3;scene.views[scene.views.length-1].col=1","field_attach")
+        await cap("scene.views.push(new FieldView(scene));scene.views[scene.views.length-1].obj=scene.views[scene.views.length-1].rows()[2][0].c","field_attach")
         await cap("scene.views=[];scene.G.destroy(window._t[1])","destroy_flash",120)
         await cap("0","destroy_crumble",350)
         await pg.wait_for_timeout(800)

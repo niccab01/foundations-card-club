@@ -54,3 +54,4 @@ tools/.cache/
 # island layout sketches (our own, for img2img)
 !tools/maps/
 !tools/maps/*.png
+test/tmp_art/

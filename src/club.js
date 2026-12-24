@@ -247,3 +247,4 @@ for (const f of FLOORS) {
     '=': () => floorCleared(f.id) ? new TraderView('red', f.id) : ['The RED card trader takes 10 spare cards and gives back a better one. Its lights are off.', `It switches on when you beat every duelist of ${f.name}: ${f.npcs().filter(n => !SAVE.beaten[n.deck]).map(n => n.name).join(', ')} to go.`],
   });
 }
+setupTowers();

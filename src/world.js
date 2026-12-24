@@ -303,7 +303,7 @@ const World = {
   get map() { return WORLD_MAPS[WORLD_NODES[this.node].map]; },
   get mapId() { return WORLD_NODES[this.node].map; },
   arrive(node) { this.node = WORLD_NODES[node] ? node : 'fdn'; this.moving = null; this.fade = 16; setScene(World); },
-  enter() { Sound.music('map'); SAVE.loc = { world: this.node }; SAVE.save(); this.menu = null; this.msg = null; this.enterT = 0; this.snapCam(); },
+  enter() { syncTower(null); Sound.music('map'); SAVE.loc = { world: this.node }; SAVE.save(); this.menu = null; this.msg = null; this.enterT = 0; this.snapCam(); },
   camTarget() { const p = this.pos(), m = this.map;
     return { x: Math.max(0, Math.min(m.w - VIEW_W, p.x - VIEW_W / 2)), y: Math.max(0, Math.min(m.h - VIEW_H, p.y - VIEW_H / 2 - 8)) }; },
   snapCam() { this.cam = this.camTarget(); },

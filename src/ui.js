@@ -82,12 +82,12 @@ const NPCS2 = [
 ];
 const SAVE = {
   portrait: null, portraits: [],
-  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
   load() { try { const d = JSON.parse(Platform.loadSave() || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
-    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.testDock = !!d.testDock; this.opened = d.opened || 0; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
+    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.testDock = !!d.testDock; this.opened = d.opened || 0; this.tower = d.tower || null; this.homeDeck = d.homeDeck || null; this.towerDeck = d.towerDeck || {}; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
   // start over: everything except the options goes back to a brand-new save
-  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, loc: null }); this.opts = opts; this.save(); },
-  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, testDock: this.testDock, opened: this.opened, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
+  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, loc: null }); this.opts = opts; this.save(); },
+  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, testDock: this.testDock, opened: this.opened, tower: this.tower, homeDeck: this.homeDeck, towerDeck: this.towerDeck, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
 };
 const MSG_FRAMES = [70, 40, 18];
 
@@ -151,6 +151,7 @@ class OptionsView {
       { label: "STOP ON OPP. TURN", vals: ['OFF', 'ON'], get: () => SAVE.opts.oppStops ? 1 : 0, set: (v) => SAVE.opts.oppStops = !!v, help: 'OFF: only stop to respond to spells' },
       { label: 'OPP. CARD POP-UPS', vals: ['OFF', 'TIMED', 'HOLD'], get: () => SAVE.opts.popMode, set: (v) => { SAVE.opts.popMode = v; SAVE.opts.popups = v > 0; }, help: 'HOLD: each card the opponent plays waits until you press A' },
       { label: '"YOU DREW" WINDOW', vals: ['OFF', 'ON'], get: () => SAVE.opts.drawPopups ? 1 : 0, set: (v) => SAVE.opts.drawPopups = !!v, help: 'Shows each card you draw after the opening hand' },
+      { label: 'SPELL EFFECTS', vals: ['OFF', 'ON'], get: () => SAVE.opts.spellFx === false ? 0 : 1, set: (v) => SAVE.opts.spellFx = !!v, help: 'Fire, growth and counterspell animations' },
       { label: 'SCREEN SCALE', vals: ['SHARP', 'FILL'], get: () => SAVE.opts.scale || 0, set: (v) => { SAVE.opts.scale = v; if (window.fitScreen) fitScreen(); }, help: 'SHARP: crisp pixels. FILL: uses the whole window, pixels may be uneven' },
       { label: 'MUSIC', vals: ['OFF', 'ON'], get: () => SAVE.opts.music ? 1 : 0, set: (v) => { SAVE.opts.music = !!v; Sound.setMusic(!!v); } },
       { label: 'SOUND EFFECTS', vals: ['OFF', 'ON'], get: () => SAVE.opts.sfx ? 1 : 0, set: (v) => { SAVE.opts.sfx = !!v; Sound.sfxOn = !!v; } },
@@ -279,6 +280,10 @@ const Room = {
   cfg: ROOM1, bgs: {}, px: 10, py: 10, dir: 'up', moving: 0, mdx: 0, mdy: 0, step: 0, dialog: null, menu: null, visited: {}, fade: 0, banner: null,
   get map() { return this.cfg.map; },
   enter() {
+    Greeter.reset(); this.greeted = false;
+    syncTower(this.cfg.tower);
+    // a save from before the tower rules can wake up deep inside a tower without a block deck: back to its entrance
+    if (this.cfg.tower && SAVE.towerDeck[this.cfg.tower] === undefined && this.cfg.id !== TOWERS[this.cfg.tower].entrance && towerDecks(this.cfg.tower).length) { this.cfg = ROOMS[TOWERS[this.cfg.tower].entrance]; this.px = 9; this.py = 10; this.dir = 'up'; }
     const id = this.cfg.id;
     if (!this.bgs[id]) this.bgs[id] = this.cfg.drawBg();
     Sound.music(this.cfg.music);
@@ -308,6 +313,7 @@ const Room = {
     if (this.menu) { this.menu.update(); if (this.menu.done) this.menu = null; return; }
     if (this.dialog) { this.dialog.update(); if (this.dialog.done) this.dialog = this.dialog.next || null; return; }
     { const o = owedPacks(); if (o) { Sound.sfx('coin'); this.menu = new PackOpening(o.set, o.n, true); return; } } // boosters open as soon as you get them
+    if (Greeter.update()) return;
     if (this.moving) {
       this.moving--;
       if (this.moving === 0) {
@@ -355,7 +361,7 @@ const Room = {
     const info = DECK_INFO[npc.deck], beaten = SAVE.beaten[npc.deck];
     const intro = `${npc.name}: ${beaten ? 'Good to see you again, champ!' : npc.hi}`;
     if (!SAVE.deck) { this.dialog = new Dialog([intro, `${npc.name}: I play the ${info.name} deck. Grab a deck first, then we can duel!`]); return; }
-    const bad = SAVE.custom.some(d => d.id === SAVE.deck) ? deckIssues(deckCardsOf(SAVE.deck)) : [];
+    const bad = SAVE.custom.some(d => d.id === SAVE.deck) ? deckIssues(deckCardsOf(SAVE.deck), SAVE.tower) : [];
     if (bad.length) { this.dialog = new Dialog([intro, `Your deck ${DECK_INFO[SAVE.deck].name} isn't ready to play: ${bad[0]}`, 'Open DECKS from the START menu to fix it, or pick another deck.']); return; }
     this.dialog = new Dialog([intro, `${npc.name}: My ${info.name} deck: ${info.theme}. Ready to duel?`], {
       choice: ['YES', 'NO'],
@@ -375,7 +381,7 @@ const Room = {
     const prog = this.moving ? (10 - this.moving) / 10 : 0;
     const x = Math.round((this.px + this.mdx * prog) * 16), y = Math.round((this.py + this.mdy * prog) * 16) - 2;
     const walking = this.moving > 0 && this.moving < 6;
-    const actors = this.people().map(p => ({ y: p.y * 16 - 2, draw: () => drawChar(ctx, p.sprite || p.name, p.dir || 'down', false, 0, p.x * 16, p.y * 16 - 2) }));
+    const actors = this.people().map(p => ({ y: p.y * 16 - 2, draw: () => drawChar(ctx, p.sprite || p.name, p.dir || 'down', !!p.walking, p.stepN || 0, p.x * 16 + (p.ox || 0), p.y * 16 - 2 + (p.oy || 0)) }));
     actors.push({ y, draw: () => drawChar(ctx, 'player', this.dir, walking, this.step, x, y) });
     actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
     // status bar under the room
@@ -510,7 +516,7 @@ class DeckViewer {
 
 // ---------------- CARD DETAIL (full screen) ----------------
 class ArtView {
-  constructor(name) { this.name = name; this.img = null; this.done = false; ArtStore.getFull(name).then(c => this.img = c); }
+  constructor(name, card) { this.name = name; this.img = null; this.done = false; ArtStore.getFull(name, card).then(c => this.img = c); }
   update() { if (Input.p('a') || Input.p('b') || Input.p('select')) { Sound.sfx('back'); this.done = true; } }
   draw() {
     ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, 320, 200);
@@ -539,7 +545,7 @@ class CardDetail {
       if (pB()) this.menu = false;
       return;
     }
-    if (Input.p('select')) { Sound.sfx('select'); this.art = new ArtView(this.card.name); return; }
+    if (Input.p('select')) { Sound.sfx('select'); this.art = new ArtView(this.card.name, this.card); return; }
     if (Input.p('up')) this.scroll = Math.max(0, this.scroll - 1);
     if (Input.p('down')) this.scroll = Math.min(Math.max(0, this.lines.length - 7), this.scroll + 1);
     if (this.actions.length && pA()) { if (this.actions.length === 1) { this.done = true; this.actions[0].fn(); } else { this.menu = true; this.sel = 0; } }
@@ -748,10 +754,13 @@ class Duel {
           turn: (pid) => { Sound.sfx(pid === 0 ? 'turn' : 'oppturn'); return this.playAnim({ kind: 'turn', pid, dur: 56 }); },
           suspend: () => { Sound.sfx('suspend'); return Promise.resolve(); },
           leave: (cards, reason) => { const vis = cards.filter(c => this.posOf(c)); if (!vis.length) return Promise.resolve(); Sound.sfx('die'); return this.playAnim({ kind: 'leave', cards: vis, reason, dur: 40 }); },
+          resolve: (item) => { const fx = SAVE.opts.spellFx === false ? null : spellFxFor(this, item); return fx ? this.playAnim(fx) : Promise.resolve(); },
+          countered: (item) => { if (SAVE.opts.spellFx === false) return Promise.resolve(); Sound.sfx('suspend'); return this.playAnim({ kind: 'spellfx', fx: 'fizzle', card: item.card || item.source, box: this.stackSpot(), dur: 44 }); },
           faceUp: (c) => { this.onFx('blink', { card: c }); return Promise.resolve(); },
         },
         fx: (type, d) => this.onFx(type, d),
       });
+    [SAVE.deck, npc.deck].forEach((k, pid) => { const set = landSetOf(k); for (const c of this.G.P(pid).library.concat(this.G.P(pid).hand)) if (isBasic(c.name)) c.artSet = set; }); // basic lands show their set's art
     this.intro = { t: 0 };
     this.wide = true;
     this.res = [576, 300];
@@ -981,6 +990,66 @@ class Duel {
     else ctx.drawImage(t, it.x, it.y);
     if (opts.cursor && blinkOn()) { ctx.strokeStyle = '#f8f8f8'; ctx.lineWidth = 1; ctx.strokeRect(it.x - 1.5, it.y - 1.5, it.w + 3, it.h + 3); ctx.strokeStyle = PAL.ink; ctx.strokeRect(it.x - 2.5, it.y - 2.5, it.w + 5, it.h + 5); }
   }
+  // ---- picking things by where they are ----
+  // screen box of anything you can point at: a permanent, a land, an attachment tab, a suspended card, a player, a stack item
+  boxOf(o) {
+    if (!o) return null;
+    if (o.life !== undefined && !o.def) { const h = this.sideY(o.id).head; return { x: 3, y: h + 3, w: 48, h: 48 }; }
+    if (o.kind === 'spell' || o.kind === 'ability') return this.stackBoxes().get(o) || null;
+    if (o.suspended) return this.suspendedBoxes().get(o) || null;
+    if (o.zone !== 'battlefield') return null;
+    const p = this.posOf(o); return !p ? null : p.land || p.strip ? { x: p.x, y: p.y, w: p.w, h: p.h } : this.tileBox(o, p.x, p.y);
+  }
+  // the stack laid out as a row of tiles across the middle of the board: the next to resolve is on the left
+  stackBoxes() {
+    const l = this.G.stack.slice().reverse(), n = l.length, step = n <= 1 ? 0 : Math.min(TW + 4, Math.floor((BF.w - 12 - TW) / (n - 1))), x0 = Math.round(BF.cx - ((n - 1) * step + TW) / 2);
+    return new Map(l.map((it, i) => [it, { x: x0 + i * step, y: BF.mid - 20, w: TW, h: TH }]));
+  }
+  suspendedBoxes() {
+    const out = new Map();
+    for (const pid of [1, 0]) { let x = this.othLeft(pid); for (const c of this.G.suspended(pid).slice().reverse()) { const w = miniWidth(String(c.ctr.time || 0)); x -= 14 + w; out.set(c, { x: x - 1, y: BF[pid].land - 1, w: 12 + w, h: 10 }); } }
+    return out;
+  }
+  stackSpot() { return { x: Math.round(BF.cx - TW / 2), y: BF.mid - 20, w: TW, h: TH }; }
+  // where an arrow key leads from the current box. Straight ahead first; sideways at the end of a row wraps around it
+  spatial(boxes, sel, dir) {
+    const mid = (b) => [b.x + b.w / 2, b.y + b.h / 2], [cx, cy] = mid(boxes[sel]), horiz = dir === 'left' || dir === 'right', sg = dir === 'right' || dir === 'down' ? 1 : -1;
+    let best = -1, bs = Infinity, wrap = -1, ws = 0;
+    boxes.forEach((b, i) => {
+      if (i === sel) return; const [x, y] = mid(b), along = (horiz ? x - cx : y - cy) * sg, across = Math.abs(horiz ? y - cy : x - cx);
+      if (along > 3) { const s = along + across * (horiz ? 4 : 1.2); if (s < bs && !(horiz && across > along * 3 + 30)) { bs = s; best = i; } }
+      else if (horiz && across < 14 && along < ws) { ws = along; wrap = i; }
+    });
+    return best >= 0 ? best : wrap;
+  }
+  // arrows move by position; L and R step through everything in order, so nothing is ever out of reach
+  pickNav(objs, sel) {
+    if (!objs.length) return 0; sel = Math.max(0, Math.min(sel, objs.length - 1));
+    const step = Input.p('l') ? -1 : Input.p('r') ? 1 : 0; if (step) { Sound.sfx('move'); return (sel + step + objs.length) % objs.length; }
+    const dir = ['left', 'right', 'up', 'down'].find(k => Input.p(k)); if (!dir) return sel;
+    const boxes = objs.map(o => this.boxOf(o)); if (!boxes[sel] || boxes.some(b => !b)) { Sound.sfx('move'); return (sel + (dir === 'left' || dir === 'up' ? -1 : 1) + objs.length) % objs.length; }
+    const n = this.spatial(boxes, sel, dir); if (n < 0) { Sound.sfx('bump'); return sel; } Sound.sfx('move'); return n;
+  }
+  // gold frames on everything you can choose, a pulsing white one with an arrow on the one you're on
+  drawPicks(view) {
+    const objs = view.picks && view.picks(); if (!objs) return;
+    const cur = view.picked(), marks = (view.highlight && view.highlight().marks) || new Map(), frameBox = (b, col, g) => { ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.strokeRect(b.x - g - 1.5, b.y - g - 1.5, b.w + g * 2 + 3, b.h + g * 2 + 3); ctx.strokeStyle = col; ctx.strokeRect(b.x - g - 0.5, b.y - g - 0.5, b.w + g * 2 + 1, b.h + g * 2 + 1); };
+    if (!view.quietPicks) for (const o of objs) { const b = o !== cur && this.boxOf(o); if (b) frameBox(b, marks.get(o) || '#f8c830', 0); }
+    const b = cur && this.boxOf(cur); if (!b) return;
+    const g = 1 + ((frame >> 3) & 1); frameBox(b, '#ffffff', g); ctx.strokeStyle = marks.get(cur) || '#ffffff'; ctx.strokeRect(b.x - g + 0.5, b.y - g + 0.5, b.w + g * 2 - 1, b.h + g * 2 - 1);
+    const ax = Math.round(b.x + b.w / 2), up = b.y > 14, ay = up ? b.y - 9 - g : b.y + b.h + 3 + g; for (let i = 0; i < 5; i++) { const w = up ? 4 - i : i; ctx.fillStyle = INK; ctx.fillRect(ax - w - 1, ay + i, w * 2 + 3, 1); ctx.fillStyle = '#f84838'; ctx.fillRect(ax - w, ay + i, w * 2 + 1, 1); }
+  }
+  drawStackRow() {
+    const m = this.stackBoxes(), items = [...m].reverse(); if (!items.length) return;
+    ctx.fillStyle = 'rgba(16,12,28,0.72)'; ctx.fillRect(BF.x, BF.mid - 34, BF.w, 64);
+    drawMini(ctx, 'THE STACK: LEFT RESOLVES FIRST', BF.x + 5, BF.mid - 31, '#f8e070');
+    for (const [it, b] of items) {
+      const card = it.card || it.source; if (!card || !card.def) continue;
+      ctx.fillStyle = INK; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); ctx.drawImage(this.renderTile(card, TW, TH), b.x, b.y);
+      const s = it.controller === 0 ? 'YOU' : 'OPP', t = it.kind === 'ability' ? 'ABILITY' : 'SPELL', w = miniWidth(t) + 4;
+      ctx.fillStyle = it.controller === 0 ? '#2860d0' : '#b82828'; ctx.fillRect(b.x, b.y + b.h + 1, b.w, 7); drawMini(ctx, fitMini(`${s} ${t}`, b.w - 4), b.x + 2, b.y + b.h + 2, '#ffffff');
+    }
+  }
   sideY(pid) { return pid === 1 ? { head: 0, stats: 60 } : { head: SH - 60, stats: SH - 82 }; }
   pilePos(pid) { const y = this.sideY(pid).stats; return { lib: { x: 3, y: y + 3 }, grave: { x: 28, y: y + 3 }, hand: { x: 53, y: y + 3 } }; }
   handPos(pid) { return this.pilePos(pid).hand; }
@@ -1077,7 +1146,7 @@ class Duel {
     const id = pid === 0 ? 'player' : this.npc.name, mood = p.life <= 5 ? 'sad' : (G.P(1 - pid).life <= 5 ? 'happy' : 'normal');
     ctx.fillStyle = INK; ctx.fillRect(2, head + 2, 50, 50);
     drawPortraitBig(ctx, id, mood, 3, head + 3, 48);
-    drawMini(ctx, fitMini((pid === 0 ? 'YOU' : p.name).toUpperCase(), 74), 4, head + 54, PAL.frame);
+    { const nm = fitMini((pid === 0 ? 'YOU' : p.name).toUpperCase(), 46); ctx.fillStyle = 'rgba(24,16,32,0.8)'; ctx.fillRect(3, head + 44, 48, 7); drawMini(ctx, nm, 27 - (miniWidth(nm) >> 1), head + 45, '#f8f0d8'); }
     const flash = this.lifeFlash[pid] && ((this.lifeFlash[pid] >> 2) & 1);
     drawD20(ctx, 61, head + 4, flash ? '#f8f8f8' : '#d83830', INK);
     const ls = String(p.life), lw = richWidth(ls) * 2;
@@ -1228,6 +1297,7 @@ class Duel {
   }
   previewCard(top, hl) {
     if (top && top.preview) { const c = top.preview(); if (c) return c; }
+    if (top && top.picks && top.picks()) { const o = top.picked(), c = o && (o.def ? o : o.card || o.source); if (c && c.def) return c; }
     if (hl.obj && hl.obj.def) return hl.obj;
     const st = this.G.stack[this.G.stack.length - 1];
     if (st && (st.card || st.source)) return st.card || st.source;
@@ -1246,7 +1316,7 @@ class Duel {
     pxEll(ctx, cx, cy, w + 1, R + 1, INK); pxEll(ctx, cx, cy, w, R, rim); if (w > 2) pxEll(ctx, cx, cy, w - 2, R - 2, face);
     if (w >= R - 4) { // face-on enough to show the portrait
       ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, w - 4, R - 4, 0, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(mine ? lotusSprite() : pentagonSprite(), cx - 17, cy - 18);
+      if (mine && ArtStore.coin) ctx.drawImage(ArtStore.coin, cx - 19, cy - 19); else ctx.drawImage(mine ? lotusSprite() : pentagonSprite(), cx - 17, cy - 18);
       ctx.restore();
       ctx.strokeStyle = hi; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, w - 3.5, R - 3.5, 0, 0, Math.PI * 2); ctx.stroke();
     } else if (w > 3) { ctx.fillStyle = hi; ctx.fillRect(cx - Math.floor(w / 3), cy - R + 4, 2, 2 * R - 8); }
@@ -1265,6 +1335,7 @@ class Duel {
       }
     }
     if (a.kind === 'coin') this.drawCoin(a);
+    if (a.kind === 'spellfx') drawSpellFx(this, a);
     if (a.kind === 'shuffle') {
       const name = a.pid === 0 ? 'YOU' : this.G.P(1).name;
       const s = `${name} ${a.pid === 0 ? 'shuffle' : 'shuffles'} the deck...`;
@@ -1350,6 +1421,8 @@ class Duel {
     if (top && top.full) { ctx.fillStyle = 'rgba(8,8,24,0.6)'; ctx.fillRect(0, 0, SW, SH); ctx.save(); ctx.translate((SW - 320) >> 1, (SH - 200) >> 1); top.draw(); ctx.restore(); } // full views are 320x200 windows
     else {
       this.drawTargetMarks();
+      if (top && (top.showStack || (top.picks && top.picks() && top.picks().some(o => o.kind === 'spell' || o.kind === 'ability')))) this.drawStackRow();
+      if (top && top.picks) this.drawPicks(top);
       if (top && top.bigPreview) { const c = top.bigPreview(); if (c) this.drawBigPreview(c); }
       ctx.save(); ctx.translate(80, SH - 160); if (top) top.draw(); else this.drawMessages(); ctx.restore();
     }
@@ -1577,29 +1650,19 @@ class CardDetailView {
   draw() { this.inner.draw(); }
 }
 class FieldView {
-  constructor(d) { this.d = d; this.d.fieldView = this; this.row = 2; this.col = 0; }
+  constructor(d) { this.d = d; this.d.fieldView = this; this.obj = null; this.quietPicks = true; }
   rows() {
     const d = this.d, by = (pid, y) => [].concat(...d.rowItems(pid).filter(x => x.y === y).map(x => [{ c: x.c }].concat(d.attachmentsOf(x.c).map(a => ({ c: a })))));
-    const support = (pid) => d.landItems(pid).map(x => ({ c: x.c })).concat(by(pid, BF[pid].land));
+    const support = (pid) => d.landItems(pid).map(x => ({ c: x.c })).concat(d.G.suspended(pid).map(c => ({ c })), by(pid, BF[pid].land));
     return [support(1), by(1, BF[1].cre), by(0, BF[0].cre), support(0)];
   }
-  cur() { const r = this.rows()[this.row]; return r && r[Math.min(this.col, r.length - 1)]; }
+  picks() { return [].concat(...this.rows()).map(x => x.c); }
+  picked() { const it = this.cur(); return it && it.c; }
+  // the card you're on; if it left the board, your nearest creature, then anything else
+  cur() { const r = this.rows(), all = [].concat(...r); return all.find(x => x.c === this.obj) || r[2][0] || r[3][0] || r[1][0] || r[0][0]; }
   update() {
-    const d = this.d, rows = this.rows();
-    const N = rows.length;
-    const move = (dir) => { let r = this.row; for (let i = 0; i < N; i++) { r = (r + dir + N) % N; if (rows[r].length) { this.row = r; this.col = Math.min(this.col, rows[r].length - 1); Sound.sfx('move'); return; } } };
-    if (!rows[this.row].length) move(1);
-    if (Input.p('up')) move(-1);
-    if (Input.p('down')) move(1);
-    if (Input.p('l') || Input.p('r')) { // jump to the other player's side
-      const order = this.row >= 2 ? [1, 0] : [2, 3];
-      const r2 = order.find(i => rows[i].length); if (r2 !== undefined) { this.row = r2; this.col = Math.min(this.col, rows[r2].length - 1); Sound.sfx('move'); }
-    }
-    const r = rows[this.row];
-    if (r.length) {
-      if (Input.p('left')) { this.col = (this.col + r.length - 1) % r.length; Sound.sfx('move'); }
-      if (Input.p('right')) { this.col = (this.col + 1) % r.length; Sound.sfx('move'); }
-    }
+    const d = this.d, all = this.picks(), it0 = this.cur();
+    if (all.length) this.obj = all[d.pickNav(all, all.indexOf(it0.c))];
     if (pA()) {
       const it = this.cur(); if (!it) return;
       const card = it.c, actions = d.actionsFor(card);
@@ -1663,29 +1726,25 @@ class GraveView {
   }
 }
 class StackView {
-  constructor(d) { this.d = d; this.full = true; this.sel = 0; }
-  items() { return this.d.G.stack.slice().reverse(); }
+  constructor(d) { this.d = d; this.sel = 0; this.showStack = true; }
+  picks() { return this.d.G.stack.slice().reverse(); }
+  picked() { return this.picks()[this.sel]; }
+  preview() { const it = this.picked(); return it && (it.card || it.source); }
   update() {
-    const l = this.items();
-    if (l.length) { this.sel = navUD(this.sel, l.length); if (pA()) { const it = l[this.sel]; const card = it.card || it.source; if (card) this.d.views.push(new CardDetailView(this.d, card, [])); return; } }
-    if (pB()) this.d.views.pop();
+    const l = this.picks(); if (!l.length) { if (pA() || pB()) this.d.views.pop(); return; }
+    this.sel = this.d.pickNav(l, this.sel); const card = this.preview();
+    if (pA() && card) this.d.views.push(new CardDetailView(this.d, card, [])); else if (pB()) this.d.views.pop();
   }
+  // what the selected item is aimed at lights up on the board
+  highlight() { const it = this.picked(), marks = new Map(); for (const t of (it && it.targets) || []) if (t && t.o && t.o.zone === 'battlefield') marks.set(t.o, '#f84838'); return { marks }; }
   draw() {
-    const G = this.d.G, l = this.items();
-    box(ctx, 0, 0, 320, 200);
-    drawText(ctx, `THE STACK (${l.length})  - top resolves first`, 7, 6, PAL.frame);
-    if (!l.length) drawText(ctx, 'The stack is empty.', 15, 20);
-    l.slice(0, 9).forEach((it, i) => {
-      const y = 18 + i * 19;
-      const who = it.controller === 0 ? 'YOU' : G.P(1).name;
-      drawText(ctx, fit((it.kind === 'ability' ? 'Ability: ' : '') + it.name, 132), 15, y, it.controller === 0 ? PAL.ink : PAL.red);
-      const tg = (it.targets || []).filter(Boolean).map(t => t.o.name).join(', ');
-      drawMini(ctx, fitMini(`${who}${it.text ? ' - ' + it.text : ''}${tg ? ' -> ' + tg : ''}`.toUpperCase(), 134), 15, y + 9, PAL.mid);
-      if (i === this.sel) drawText(ctx, '▶', 7, y);
-    });
-    const it = l[this.sel], card = it && (it.card || it.source);
-    if (card) drawArtPanel(card, 155, 18);
-    drawMini(ctx, 'A: READ CARD   B: BACK', 7, 190, PAL.mid);
+    const G = this.d.G, it = this.picked(), y0 = L.panel; panel(y0);
+    if (!it) { drawText(ctx, 'The stack is empty.', 7, y0 + 5); drawMini(ctx, 'B: BACK', 7, 152, PAL.mid); return; }
+    const tg = (it.targets || []).filter(Boolean).map(t => t.o.name).join(', '), who = it.controller === 0 ? 'You' : G.P(1).name, card = it.card || it.source;
+    drawText(ctx, fit(`${it.kind === 'ability' ? 'Ability: ' : ''}${it.name}  (${who})`, PTW), 7, y0 + 5, it.controller === 0 ? PAL.ink : PAL.red);
+    const txt = (it.text || (card && card.def && card.def.oracle) || '').replace(/\n/g, ' ');
+    textLines(wrapRich(txt, PTW).slice(0, 4), 7, y0 + 15); if (tg) drawText(ctx, fit('Target: ' + tg, PTW), 7, y0 + 50, PAL.frame);
+    drawMini(ctx, `${this.sel + 1}/${G.stack.length}   ARROWS: MOVE   A: READ CARD   B: BACK`, 7, 152, PAL.mid);
   }
 }
 class LogView {
@@ -1705,9 +1764,13 @@ class LogView {
 }
 class ListView {
   constructor(d, prompt, items, opts = {}) { this.d = d; this.prompt = prompt; this.items = items; this.opts = opts; this.sel = 0; this.scroll = 0; }
+  // everything on offer is on the board or the stack: pick it there with the arrows instead of from a list
+  onBoard() { return this.items.length > 0 && this.items.every(i => i.obj && typeof i.obj === 'object' && this.d.boxOf(i.obj)); }
+  picks() { return this.onBoard() ? this.items.map(i => i.obj) : null; }
+  picked() { return this.items[this.sel] && this.items[this.sel].obj; }
   nvis() { return wrapRich(this.prompt, PTW).length > 1 ? 4 : 5; }
   update() {
-    this.sel = navUD(this.sel, this.items.length);
+    this.sel = this.onBoard() ? this.d.pickNav(this.items.map(i => i.obj), this.sel) : navUD(this.sel, this.items.length);
     const nv = this.nvis();
     if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + nv) this.scroll = this.sel - nv + 1;
     if (pA()) this.opts.onPick(this.items[this.sel]);
@@ -1720,6 +1783,7 @@ class ListView {
   highlight() {
     const o = this.items[this.sel] && this.items[this.sel].obj;
     if (!o) return {};
+    if (this.onBoard()) return o.life !== undefined && !o.def ? { player: o.id } : {}; // drawPicks marks them
     if (o.life !== undefined) return { player: o.id };
     return { obj: o, set: new Set(this.items.map(i => i.obj)) };
   }
@@ -1727,6 +1791,13 @@ class ListView {
     const y0 = L.tall; panel(y0);
     const pl = wrapRich(this.prompt, PTW).slice(0, 2);
     textLines(pl, 7, y0 + 4, PAL.frame);
+    if (this.onBoard()) {
+      const it = this.items[this.sel], o = it.obj, card = o.def ? o : o.card || o.source, y = y0 + 8 + pl.length * 8, hidden = card && card.faceDown && card.controller === 1;
+      drawRich(ctx, fit(it.label, PTW - 80), 7, y); if (it.right) drawMini(ctx, it.right, PTR - miniWidth(it.right), y + 1, it.right.endsWith('OPP') ? PAL.red : PAL.mid);
+      if (card && !hidden) textLines(wrapRich((card.def.oracle || card.def.types.join(' ')).replace(/\n/g, ' '), PTW).slice(0, 3), 7, y + 11, PAL.mid);
+      drawMini(ctx, `ARROWS: MOVE   A: CHOOSE   ${this.opts.optional ? 'B: SKIP   ' : this.opts.cancelable ? 'B: CANCEL   ' : ''}SELECT: CARD INFO`, 7, 152, PAL.mid);
+      return;
+    }
     const yi = y0 + 5 + pl.length * 8;
     this.items.slice(this.scroll, this.scroll + this.nvis()).forEach((it, i) => {
       const y = yi + i * 8;
@@ -1812,11 +1883,12 @@ class MulliganView {
 class AttackView {
   constructor(d, req) { this.d = d; this.req = req; this.sel = 0; this.chosen = new Map(); this.pws = (req.planeswalkers || []).slice(); }
   list() { return this.d.rowItems(0).map(x => x.c).filter(c => this.req.candidates.includes(c)); }
+  picks() { return this.list(); }
+  picked() { return this.list()[this.sel]; }
   targetName(t) { return t ? `${t.name} (L${t.ctr.loyalty || 0})` : this.d.npc.name; }
   update() {
     const l = this.list(), c = l[this.sel];
-    if (Input.p('left') || Input.p('up')) { this.sel = (this.sel + l.length - 1) % l.length; Sound.sfx('move'); }
-    if (Input.p('right') || Input.p('down')) { this.sel = (this.sel + 1) % l.length; Sound.sfx('move'); }
+    this.sel = this.d.pickNav(l, this.sel); if (l[this.sel] !== c) return;
     if (pA() && c) {
       // A cycles: not attacking -> player -> each planeswalker -> not attacking
       const opts = [undefined, null].concat(this.pws), cur = this.chosen.has(c) ? this.chosen.get(c) : undefined;
@@ -1828,7 +1900,7 @@ class AttackView {
     if (pB()) { if (this.chosen.size) this.chosen.clear(); else { this.d.attackTargets = null; this.d.answer([]); } }
     this.d.attackTargets = new Set([...this.chosen.values()].filter(Boolean));
   }
-  highlight() { const marks = new Map(); for (const c of this.chosen.keys()) marks.set(c, PAL.red); return { obj: this.list()[this.sel], marks }; }
+  highlight() { const marks = new Map(); for (const c of this.chosen.keys()) marks.set(c, PAL.red); return { marks }; }
   draw() {
     const G = this.d.G, y0 = L.panel;
     panel(y0);
@@ -1847,6 +1919,8 @@ class AttackView {
 class BlockView {
   constructor(d, req) { this.d = d; this.req = req; this.sel = 0; this.blocks = new Map(); this.picking = null; this.warn = 0; }
   list() { return this.d.rowItems(0).map(x => x.c).filter(c => this.req.candidates.includes(c)); }
+  picks() { return this.picking ? this.picking.opts : this.list(); }
+  picked() { return this.picking ? this.picking.opts[this.picking.sel] : this.list()[this.sel]; }
   pairs() { const out = []; for (const [b, as] of this.blocks) for (const a of as) out.push([b, a]); return out; }
   menaceProblem() { const G = this.d.G; for (const a of this.req.attackers) { if (!G.hasKW(a, 'menace')) continue; const n = this.pairs().filter(p => p[1] === a).length; if (n === 1) return a; } return null; }
   update() {
@@ -1854,10 +1928,9 @@ class BlockView {
     if (this.warn > 0) this.warn--;
     if (this.picking) {
       const opts = this.picking.opts, b = this.picking.b, max = G.maxBlocks(b);
-      this.picking.sel = navUD(this.picking.sel, opts.length);
+      this.picking.sel = this.d.pickNav(opts, this.picking.sel);
       if (pA()) {
         const o = opts[this.picking.sel];
-        if (!o) { this.blocks.delete(b); this.picking = null; return; }
         let cur = this.blocks.get(b) || [];
         if (cur.includes(o)) cur = cur.filter(x => x !== o);
         else if (max > 1) { cur = cur.concat([o]).slice(-max); }
@@ -1867,9 +1940,8 @@ class BlockView {
       } else if (pB()) this.picking = null;
       return;
     }
-    if (Input.p('left') || Input.p('up')) { this.sel = (this.sel + l.length - 1) % l.length; Sound.sfx('move'); }
-    if (Input.p('right') || Input.p('down')) { this.sel = (this.sel + 1) % l.length; Sound.sfx('move'); }
-    if (pA()) { const b = l[this.sel]; const opts = this.req.attackers.filter(a => G.canBlockThis(b, a)); if (opts.length) this.picking = { b, opts: opts.concat([null]), sel: 0 }; }
+    this.sel = this.d.pickNav(l, this.sel);
+    if (pA()) { const b = l[this.sel]; const opts = this.req.attackers.filter(a => G.canBlockThis(b, a)); if (opts.length) { const byX = opts.slice().sort((p, q) => this.d.boxOf(p).x - this.d.boxOf(q).x), cur = (this.blocks.get(b) || [])[0], bx = this.d.boxOf(b).x; this.picking = { b, opts: byX, sel: cur ? byX.indexOf(cur) : byX.reduce((m, a, i) => Math.abs(this.d.boxOf(a).x - bx) < Math.abs(this.d.boxOf(byX[m]).x - bx) ? i : m, 0) }; } }
     if (Input.p('select')) this.d.views.push(new CardDetailView(this.d, l[this.sel], []));
     if (Input.p('start')) {
       if (this.menaceProblem()) { Sound.sfx('bump'); this.warn = 90; return; }
@@ -1879,20 +1951,19 @@ class BlockView {
   }
   highlight() {
     const marks = new Map(); for (const [b] of this.blocks) marks.set(b, '#2860d0');
-    if (this.picking) { const a = this.picking.opts[this.picking.sel]; return { obj: a || this.picking.b, marks }; }
-    return { obj: this.list()[this.sel], marks };
+    if (this.picking) { marks.set(this.picking.b, '#78b8f8'); for (const a of this.blocks.get(this.picking.b) || []) marks.set(a, '#2860d0'); }
+    return { marks };
   }
   draw() {
     const G = this.d.G;
     if (this.picking) {
       const y0 = L.tall; panel(y0);
       const b = this.picking.b, max = G.maxBlocks(b), cur = this.blocks.get(b) || [];
-      drawText(ctx, fit(`${b.name} blocks${max > 1 ? ` (up to ${max})` : ''}:`, PTW), 7, y0 + 4, PAL.frame);
-      this.picking.opts.slice(0, 6).forEach((a, i) => {
-        const y = y0 + 13 + i * 8;
-        drawText(ctx, a ? fit(`${cur.includes(a) ? '✓ ' : ''}${a.name} ${G.power(a)}/${G.toughness(a)}${G.hasKW(a, 'menace') ? ' (MENACE)' : ''}`, PTW - 16) : '(no block)', 15, y);
-        if (i === this.picking.sel) drawText(ctx, '▶', 7, y);
-      });
+      const a = this.picking.opts[this.picking.sel], on = cur.includes(a);
+      drawText(ctx, fit(`${b.name} ${G.power(b)}/${G.toughness(b)}: block which attacker?${max > 1 ? ` (up to ${max})` : ''}`, PTW), 7, y0 + 5, PAL.frame);
+      drawText(ctx, fit(`${a.name} ${G.power(a)}/${G.toughness(a)}${G.hasKW(a, 'menace') ? ' (MENACE)' : ''}${on ? '  - blocking it now' : ''}`, PTW), 7, y0 + 16, on ? '#2860d0' : PAL.ink);
+      textLines(wrapRich((a.def.oracle || '').replace(/\n/g, ' '), PTW).slice(0, 3), 7, y0 + 27, PAL.mid);
+      drawMini(ctx, on ? 'ARROWS: MOVE   A: STOP BLOCKING IT   B: BACK' : 'ARROWS: MOVE   A: BLOCK IT   B: BACK', 7, 152, PAL.mid);
       return;
     }
     const y0 = L.panel; panel(y0);

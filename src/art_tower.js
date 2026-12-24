@@ -225,9 +225,9 @@ function propShelfTall(x, px, py, seed = 0, wood = ['#7a4824', '#a86a38', '#4a28
   }
 }
 function propShelfRow(x, px, py, n, seed) { for (let i = 0; i < n; i++) propShelfTall(x, px + i * 16, py, seed + i * 3); shade(x, px + n * 8, py + 16, n * 8, 2); }
-function propChalkboard(x, px, py) { // 32 wide, on the wall/shelf row
+function propChalkboard(x, px, py, word = 'SUSPEND') { // 32 wide, on the wall/shelf row
   outlineRect(x, px, py - 12, 32, 24, '#8a5a30'); R(x, '#2c4a38', px + 2, py - 10, 28, 18);
-  drawMini(x, 'SUSPEND', px + 3, py - 9, '#e8f0e0');
+  drawMini(x, word, px + 16 - (miniWidth(word) >> 1), py - 9, '#e8f0e0');
   for (let i = 0; i < 4; i++) { R(x, '#e8f0e0', px + 5 + i * 6, py - 2, 3, 3); R(x, '#2c4a38', px + 6 + i * 6, py - 1, 1, 1); }
   R(x, '#e8f0e0', px + 4, py + 4, 22, 1); R(x, '#e8f0e0', px + 25, py + 3, 1, 3);
   R(x, '#c8a878', px + 2, py + 9, 28, 2); R(x, '#f8f8f0', px + 6, py + 9, 4, 1);

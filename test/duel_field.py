@@ -30,10 +30,10 @@ async def main():
         await cap('board', 400)
         print('state', await pg.evaluate("JSON.stringify({step:scene.G.step,active:scene.G.active,req:scene.req&&scene.req.type,views:scene.views.length})"))
         # FIELD -> my lands row
-        await pg.evaluate("scene.views.push(new FieldView(scene)); scene.views[scene.views.length-1].row=3; scene.views[scene.views.length-1].col=0")
+        await pg.evaluate("scene.views.push(new FieldView(scene)); scene.views[scene.views.length-1].obj=scene.views[scene.views.length-1].rows()[3][0].c")
         await cap('field_land', 300)
         await pg.evaluate("const fv=scene.views[scene.views.length-1]; scene.tapForMana(fv.cur().c)")
-        await pg.evaluate("const fv=scene.views[scene.views.length-1]; if (fv.col!==undefined) fv.col=1; else scene.views.pop()")
+        await pg.evaluate("const fv=scene.views[scene.views.length-1]; fv.obj=fv.rows()[3][1].c")
         await cap('after_tap', 300)
         await pg.evaluate("const fv=scene.views.find(v=>v instanceof FieldView); scene.tapForMana(fv.rows()[3][2].c)")
         await cap('after_tap2', 300)

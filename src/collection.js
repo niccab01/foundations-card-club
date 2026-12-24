@@ -70,13 +70,15 @@ function collectionSize() { return Object.values(SAVE.coll).reduce((s, k) => s +
 
 // ---- custom decks: {id:'c1', name, cards:{name:count}} registered into DATA.decks / DECK_INFO ----
 function deckCount(cards) { return Object.values(cards).reduce((s, k) => s + k, 0); }
-function deckIssues(cards) {
+// tower: set inside a tower, where only cards from its block are allowed (see towers.js)
+function deckIssues(cards, tower) {
   const out = [], n = deckCount(cards);
   if (n < 60) out.push(`Needs ${60 - n} more card${60 - n === 1 ? '' : 's'} (60 minimum).`);
   for (const [name, k] of Object.entries(cards)) {
     if (k > 4 && !anyNumberOK(name)) out.push(`Too many ${name} (max 4).`);
     if (k > owned(name)) out.push(`You only own ${owned(name)} ${name}.`);
   }
+  if (tower && typeof TOWERS !== 'undefined') { const bad = outsiders(cards, tower); if (bad.length) out.push(`${bad[0]} isn't from the ${TOWERS[tower].block}${bad.length > 1 ? ` (and ${bad.length - 1} more)` : ''}.`); }
   return out;
 }
 function deckColors(cards) {
@@ -94,11 +96,14 @@ function registerAllCustom() { for (const d of SAVE.custom) registerCustom(d); }
 function newCustomDeck(fromCards, name) {
   const id = 'cust' + (SAVE.nextDeck++);
   const d = { id, name: name || `DECK ${SAVE.nextDeck - 1}`, cards: Object.assign({}, fromCards || {}) };
+  if (SAVE.tower) d.tower = SAVE.tower; // made inside a tower: it stays a deck of that block
   SAVE.custom.push(d); registerCustom(d); return d;
 }
 function deleteCustomDeck(id) {
   SAVE.custom = SAVE.custom.filter(d => d.id !== id); delete DATA.decks[id]; delete DECK_INFO[id];
   if (SAVE.deck === id) SAVE.deck = null;
+  if (SAVE.homeDeck === id) SAVE.homeDeck = null;
+  for (const t in SAVE.towerDeck || {}) if (SAVE.towerDeck[t] === id) SAVE.towerDeck[t] = null;
 }
 function deckCardsOf(key) { const d = SAVE.custom.find(x => x.id === key); if (d) return d.cards; const out = {}; for (const [k, n] of DATA.decks[key] || []) out[n] = (out[n] || 0) + k; return out; }
 function setOfDeck(key) { if (typeof DECK_ORDER5 !== 'undefined' && DECK_ORDER5.includes(key)) return 'mir'; if (typeof DECK_ORDER6 !== 'undefined' && DECK_ORDER6.includes(key)) return 'vis'; if (typeof DECK_ORDER7 !== 'undefined' && DECK_ORDER7.includes(key)) return 'wth'; if (typeof DECK_ORDER8 !== 'undefined' && DECK_ORDER8.includes(key)) return 'ulg'; if (typeof DECK_ORDER9 !== 'undefined' && DECK_ORDER9.includes(key)) return 'uds'; if (typeof DECK_ORDER3 !== 'undefined' && DECK_ORDER3.includes(key)) return 'plc'; if (typeof DECK_ORDER4 !== 'undefined' && DECK_ORDER4.includes(key)) return 'usg'; return DECK_ORDER2.includes(key) ? 'tsp' : 'fdn'; }

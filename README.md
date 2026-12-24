@@ -61,7 +61,11 @@ Nature under Legacy (fixed in `tools/forge_block.py`, SET_FIX) and its Crusher h
 official list has 1 / 2 (corrected in carddata). 106 new cards in src/cards_ulg.js. New rules: lands that become
 creatures until end of turn (Treetop Village...), "assign damage as though unblocked" (Lone Wolf), damage redirected to
 the controller (Treacherous Link), skip the next draw (Fatigue), "doesn't untap next untap step" (Exhaustion), creature-
-type cost reduction (Urza's Incubator). Simplified: Goblin Medics triggers when it attacks; Rayne only draws for permanents.
+type cost reduction (Urza's Incubator). 
+**Former gaps, closed 2026-12-24** (`node test/unit_gaps.js`): a real "becomes tapped" event (`Game.tap`, Goblin Medics);
+players can "become the target" (Rayne, who also asks before each draw); spells that cost more to cast at a spell on the stack
+(Kaervek's Torch); discarding as a special action (Circling Vultures); Vision Charm changes any land type, and a changed land
+loses its own abilities and mana (CR 305.7).
 AI fixes on the way: helpful auras were only cast with two Forests in play (now only Blanchwood Armor cares), sorcery
 drains (Soul Feast) were never cast, Arc Lightning crashed the AI when splitting damage onto a player.
 
@@ -93,7 +97,22 @@ the five duelists (press it again to turn test mode off).
 creature row and a support row (lands from the left, artifacts/enchantments from the right). Auras and equipment hang
 behind their host as tabs; a card exiled by Banishing Light-style cards peeks out under it (and the exile view says
 which permanent holds it). The "YOU DREW" window stays until you press A.
+**Picking cards:** when the choices are on the board or the stack, the arrow keys move across the cards themselves, by where
+they are (`Duel.spatial` in src/ui.js); L and R step through them in order. Everything you can choose has a gold frame. The
+stack shows as a row of tiles over the middle of the board. Hand, graveyard and library choices are still lists.
 **Hand order:** SELECT in the hand cycles order drawn, card type, mana cost. It's remembered; only the display changes.
+
+**Spell effects** (`src/spellfx.js`, first experiment): red, black and colorless damage flies as a bolt, +X/+X grows vines
+around the creature, and a countered spell falls apart. Picked from each card's own text, so new sets get them for free.
+OPTIONS > SPELL EFFECTS turns them off.
+**Tower rules** (`src/towers.js`): inside a tower you can only duel with cards from its block. Your usual deck waits outside
+and comes back when you leave; each tower remembers the deck you last used there. The first time you enter, the receptionist
+walks up and offers the tower's precons, and the inner door stays shut until you take one. The deck desk only shows cards from
+the block. Decks made inside a tower stay tied to it. Saves from before this rule wake up at the tower's entrance.
+**Ground floors without duelists** (`src/world_planes.js`): the other 13 towers of islands 1 and 2 are open to visitors, with an
+entrance, a hall (six tapestries), an empty dueling room and a library (six mechanics, three history books). One spec per
+tower: colors, props, centrepiece, map tower, texts. To bring one to life: its cards, its decks in TOWERS, its NPCs and tables
+in the `_duel` room and `set` in the `_library` room.
 
 **Screen size:** the window opens at the biggest whole multiple of 576x300 that fits the screen. OPTIONS > SCREEN SCALE:
 SHARP (default) keeps every game pixel the same size, counted in real screen pixels so Windows display scaling (125%, 150%)
@@ -186,7 +205,6 @@ playing the four Magic Online Mirage theme decks (2005: Burning Sky, Jungle Jam,
 a library with Mirage books and boosters. Deck lists come from Forge's precons; all four were checked card for card against
 mtg.wtf's copies of the MTGO lists. New engine rules: phasing (with auras phasing along), next-upkeep delayed triggers,
 coin flips, spells-only damage reduction, "can't be the target of" restrictions, black-only X costs, additional life costs.
-Simplified for now: Kaervek's Torch doesn't tax spells that target it.
 
 **Mirage tower 2F and 3F (2026-12-22):** the tower is complete. 2F VISIONS (IMANI, KOFI, ZURI, GRIX: Legion of Glory,
 Savage Stompdown, Unnatural Forces, Wild-Eyed Frenzy) and 3F WEATHERLIGHT (SKYE, MORDA, EMBER, ROOK: Air Forces, Dead and
@@ -195,8 +213,7 @@ theme deck lists were checked card for card against mtg.wtf. 129 new cards (src/
 cumulative upkeep (mana, life or -1/-1 counters, Heart of Bogardan's eruption), discard-X costs (Firestorm), sacrifice/exile
 alternative costs (Fireblast, Spinning Darkness), "lethal damage from one source" (Ogre Enforcer), per-turn land type
 changes, non-tapping mana (Wall of Roots), "becomes unblocked" triggers (Ophidian, Coral Fighters, Goblin Vandal), Talruum
-Piper's lure, regenerate-and-steal (Debt of Loyalty). Simplified: Circling Vultures can't be discarded at instant speed;
-Vision Charm's land mode changes one basic type to another for the turn. Fixed: Mirage duelists now reward Mirage boosters.
+Piper's lure, regenerate-and-steal (Debt of Loyalty). Fixed: Mirage duelists now reward Mirage boosters.
 
 **Banding (2026-12-22), after CR 702.22:** attacking bands (one or more creatures with banding plus up to one without,
 same target, asked right after attackers are declared); blocking one member blocks the whole band (702.22h); an attacker
@@ -209,13 +226,6 @@ Not done: "bands with other" (Legends), which no card in the game has yet. Tests
 Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate and so on now get cast too).
 
 ## Design ideas (not built yet)
-
-**Next changes (asked for 2026-12-23)**
-- Tower checkpoint: a hard stop at the entrance of each tower where your usual decks are disabled. The first time you enter,
-  the receptionist walks up to you and offers a list of precons to challenge the tower with (see also the deck rules below).
-- Choosing objects on the board or the stack: the arrow keys should move across the cards themselves and highlight them, by
-  where they physically are, instead of scrolling a list. Today pressing left or right while picking a target doesn't go to
-  the card on that side.
 
 **Set range and early-era towers (2026-12-22)**
 - Current range: from the **Ice Age block** to the **Scars of Mirrodin block**. Ice Age's block is Ice Age, Alliances
@@ -244,8 +254,8 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
 - **Citadel Isle (built 2026-12-22):** the Core Set Citadel stands on a home island of its own. Beating the five
   Foundations duelists opens a door in the back wall of the Foundations Spire, up to the citadel's SKYSHIP DOCK.
   The skyship (gangplank, or ask the captain) lets you choose a destination; you board again at each island's dock.
-- Built so far: Citadel Isle; **Dominaria** (island 1; Urza's Tower open, the rest sealed); **the Multiverse**
-  (island 2, all sealed but the rift); and **Time-Torn Dominaria**, reached only through the Time Rift on island 2:
+- Built so far: Citadel Isle; **Dominaria** (island 1); **the Multiverse**
+  (island 2); and **Time-Torn Dominaria**, reached only through the Time Rift on island 2:
   the island 1 map faded and cracked by time rifts (Time Spiral is Dominaria centuries later), with the Time Spiral
   tower on Zhalfir. You arrive at the Tolarian Rift (where Tolaria used to be), which leads back to island 2.
 - Island 2's shape is invented (there's no official map of the multiverse): `tools/maps/make_layout2.py`. Ravnica's
@@ -259,26 +269,27 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
 - Each tower beaten opens another spire of the citadel, with more core sets.
 - The most broken core sets unlock last: Alpha, Beta, Unlimited and Revised (Revised still has the dual lands).
 
-**Block-restricted towers (2026-12-21)**
-- Inside each tower, the player can only use cards from that tower's block.
-  Time Spiral tower: Time Spiral block only (TSP, timeshifted, PLC, FUT). Urza's tower: Urza block only (USG, ULG, UDS). And so on.
-- Each tower's gatekeeper makes the player pick one of its precons on the first visit. After that the player can modify it or build new decks.
+**Challenge mode, one per tower (decided 2026-12-24)**
+- Beating every duelist of a tower unlocks challenge mode for that tower. Its duelists come back with improved versions of
+  their own precons, upgraded with cards from the same block. (This replaces the older idea of lifting the player's deck
+  restrictions; whether they stay block-only is still to be confirmed.)
+- Rewards for challenge mode: to be decided.
 
-**Challenge mode (later)**
-- Unlocked by beating the towers. The NPCs play heavily modified precons, so the player's deck restrictions are lifted.
-- Rewards for towers and challenge modes: to be decided.
+**New avatars for the player (decided 2026-12-24)**
+- Beating a floor or a tower unlocks a new player avatar themed around that set or block. To choose: one per floor (24 on
+  island 1 alone) or one per tower. Today's five (one per color) come from the Foundations duelists.
 
 **Combat effects by creature type (later)**
 - Strike effects that match the creature: sword slashes for Soldiers and Knights, claw, tusk or bite marks for Beasts, and so on.
 - For now: blockers line up across from the attacker they block, and creatures lunge at each other when combat damage is dealt.
 
-**Spell effects (later)**
+**More spell effects (later; the first three are in, see Spell effects above)**
 - Bolts or fire flying from burn spells to the player or creature they hit, a growth effect for pump spells
   like Giant Growth, a fizzle for counterspells, and so on.
 
-**Coin flip faces (later)**
-- Heads: swap the drawn lotus for the real Black Lotus illustration, loaded at runtime from the local art store like the
-  other card art (never committed). Today it's a pixel lotus (`lotusSprite` in src/ui.js).
+**Coin flip faces**
+- Heads: done. `python tools/extra_art.py` downloads the Black Lotus painting; without it the coin keeps the drawn lotus
+  (`lotusSprite`).
 - Tails: done. The five glossy dots of the card back's pentagon on a copper face, drawn in code (`pentagonSprite`)
   with colors and layout measured from a card back; no card back image is stored.
 
@@ -296,10 +307,12 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
   commons/uncommons, one or two rares as the face card), built from Forge's exact card data, balanced with the AI
   simulations, each with an NPC from the set's story. Only the precons' cards need implementing to open a floor.
 
-**Basic lands per set**
-- Basic lands need each set's own illustrations downloaded too (an Urza's Saga Forest uses the Urza's Saga art).
-
 ## Card art pipeline
+
+**Black Lotus and basic lands:** `python tools/extra_art.py` downloads the coin's Black Lotus and every basic land illustration of
+Foundations, Time Spiral, Mirage and Urza's Saga into `game/art/src/` (never committed). The game finds them on the next start
+or F5. In duels each side's basics show their deck's set, and each copy keeps its own illustration; small sets use the lands
+of their block's first set (`LAND_SET` in src/gfx.js). `--list` shows what you have. New big sets go in `SETS` in the script.
 
 The game downloads each card's art crop from Scryfall into `game/art/src/` and bakes four sizes with its own pixelizer into
 `game/art/baked/d10/` (10 colors + strong ordered dither). Changing the recipe means a new style id in `src/gfx.js`

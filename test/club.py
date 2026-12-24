@@ -12,7 +12,7 @@ async def main():
         async def cap(n):
             await pg.wait_for_timeout(120); d=await ev("document.getElementById('lcd').toDataURL()"); open(f'test/shots/B_{n}.png','wb').write(base64.b64decode(d.split(',')[1]))
         def check(m,c): print('ok  ' if c else 'FAIL',m)
-        await ev("SAVE.reset();SAVE.deck='white';grantPrecon('white');for(const [s,n] of [['fdn',20],['vis',14],['mir',12],['usg',5]])for(let i=0;i<n;i++)addToCollection(openBooster(s).map(c=>c.name));Flavor.text[artKey('Man-o\\'-War',DATA.cards['Man-o\\'-War'])]='A made-up test line \u2014 it stands in for the *real* flavor text.\\n\u2014Tester\u2019s caf\u00e9';SAVE.coll['Man-o\\'-War']=6;SAVE.coll['Brood of Cockroaches']=0;Room.visited={room1:true};setScene(Room);Room.goto('room1',18,6,'right');0"); await pg.wait_for_timeout(500)
+        await ev("SAVE.reset();SAVE.deck='white';SAVE.towerDeck={usg:'sleeper',mir:'burningsky',tsp:DECK_ORDER2[0]};grantPrecon('white');for(const [s,n] of [['fdn',20],['vis',14],['mir',12],['usg',5]])for(let i=0;i<n;i++)addToCollection(openBooster(s).map(c=>c.name));Flavor.text[artKey('Man-o\\'-War',DATA.cards['Man-o\\'-War'])]='A made-up test line \u2014 it stands in for the *real* flavor text.\\n\u2014Tester\u2019s caf\u00e9';SAVE.coll['Man-o\\'-War']=6;SAVE.coll['Brood of Cockroaches']=0;Room.visited={room1:true};setScene(Room);Room.goto('room1',18,6,'right');0"); await pg.wait_for_timeout(500)
         await cap('room1')
         # binders through the START menu
         await key('Enter'); await key('ArrowDown'); await key('KeyZ'); check('shelf at 480x300', await ev("canvas.width===480 && Room.menu.sub instanceof BinderShelf")); await cap('shelf')

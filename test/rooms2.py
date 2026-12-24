@@ -13,7 +13,7 @@ async def main():
             await pg.wait_for_timeout(wait)
             d=await pg.evaluate("document.getElementById('lcd').toDataURL('image/png')")
             open(f'test/shots/R2_{name}.png','wb').write(base64.b64decode(d.split(',')[1]))
-        await pg.evaluate("localStorage.clear();ArtStore.offline=true;SAVE.deck='white';grantPrecon('white')")
+        await pg.evaluate("localStorage.clear();ArtStore.offline=true;SAVE.deck='white';SAVE.towerDeck={usg:'sleeper',mir:'burningsky',tsp:DECK_ORDER2[0]};grantPrecon('white')")
         for rid in ['tsp_hall','plc_hall','plc_duel','plc_library','usg_entrance','usg_hall','usg_duel','usg_library']:
             await cap(f"Room.goto('{rid}',9,10,'up');Room.fade=0;Room.dialog=null;Room.banner=null", rid)
         await cap("World.arrive('usg');World.fade=0","world",600)

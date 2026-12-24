@@ -521,13 +521,35 @@ function artKey(name, card) {
 }
 function canvasPNG(c) { return new Promise(res => c.toBlob(b => b.arrayBuffer().then(buf => res(new Uint8Array(buf))), 'image/png')); }
 
+// ---- basic lands by set (files from tools/extra_art.py: land_<set>_<name>_<number>.jpg) ----
+// small sets have no basics of their own: their decks use the ones from the first set of the block
+const LAND_SET = { plc: 'tsp', vis: 'mir', wth: 'mir', ulg: 'usg', uds: 'usg' };
+function landSetOf(deck) {
+  const mine = typeof SAVE !== 'undefined' && SAVE.custom.find(d => d.id === deck);
+  const s = mine ? (mine.tower && TOWERS[mine.tower] ? TOWERS[mine.tower].sets[0] : 'fdn') : setOfDeck(deck);
+  return LAND_SET[s] || s;
+}
+
 const ArtStore = {
+  lands: {},      // 'mir_plains' -> ['land_mir_plains_331', ...]
+  bakedX: new Set(), // the ones already pixelized
+  coin: null,     // the Black Lotus for the coin, if it was downloaded
+  scanExtras() {
+    this.lands = {}; const all = new Set(Platform.listArt('src'));
+    for (const f of all) { const m = /^(land_([a-z0-9]+_[a-z]+)_[a-z0-9]+)\.jpg$/.exec(f); if (m) (this.lands[m[2]] = this.lands[m[2]] || []).push(m[1]); }
+    for (const k in this.lands) this.lands[k].sort();
+    if (all.has('coin_black_lotus.jpg')) loadImage(this.url('src/coin_black_lotus.jpg'), true).then(img => { this.coin = pixelizeV2(img, 38, 38, { zoom: 1.15, colors: 12, dither: 30, edgeQ: 0.9, sat: ART_SAT }); }).catch(() => { });
+  },
+  // which illustration a land in a duel shows: each copy keeps its own for the whole game
+  variant(c) { if (!c || typeof c === 'string' || !c.artSet) return null; const l = this.lands[`${c.artSet}_${c.name.toLowerCase()}`]; return l && l.length ? l[c.id % l.length] : null; },
   data: null, total: 0, baked: null, mem: { big: {}, mid: {}, thumb: {}, full: {} }, ph: {}, req: {},
   queue: [], busy: false, failed: 0, offline: false, waiters: {}, current: '',
   init(data) {
     this.data = data;
     this.total = this.names().length;
-    this.baked = new Set(Platform.listArt(`baked/${ART_STYLE_ID}/big`).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4)));
+    const done = Platform.listArt(`baked/${ART_STYLE_ID}/big`).filter(f => f.endsWith('.png')).map(f => f.slice(0, -4));
+    this.baked = new Set(done.filter(k => !k.startsWith('land_'))); this.bakedX = new Set(done.filter(k => k.startsWith('land_')));
+    this.scanExtras();
   },
   get loaded() { return this.baked ? this.baked.size : 0; },
   // only cards the game can use: the data also lists whole sets whose cards aren't implemented yet
@@ -541,6 +563,7 @@ const ArtStore = {
   lookup(c, size) {
     const n = typeof c === 'string' ? c : c.name;
     if (c.isToken || !this.data.cards[n]) return null;
+    const v = this.variant(c); if (v) { if (this.mem[size][v]) return this.mem[size][v]; this.requestLand(v, size); }
     const got = this.mem[size][n]; if (got) return got;
     this.request(n, size);
     return null;
@@ -567,8 +590,24 @@ const ArtStore = {
       .then(img => { this.mem[size][n] = img; this.wake(n); })
       .catch(() => { this.baked.delete(key); this.enqueue(n, true); });
   },
+  requestLand(v, size) {
+    const rk = size + ':' + v; if (this.req[rk]) return; this.req[rk] = true;
+    if (this.bakedX.has(v)) loadImage(this.url(`baked/${ART_STYLE_ID}/${size}/${v}.png`), true).then(img => { this.mem[size][v] = img; }).catch(() => { this.bakedX.delete(v); this.enqueue('@' + v, true); });
+    else this.enqueue('@' + v, true);
+  },
+  async bakeLand(v) {
+    if (this.bakedX.has(v)) return;
+    const img = await loadImage(this.url(`src/${v}.jpg`), true);
+    for (const size of ['big', 'mid', 'thumb', 'full']) { const c = bakeArt(img, size); this.mem[size][v] = c; await Platform.writeArt(`baked/${ART_STYLE_ID}/${size}/${v}.png`, await canvasPNG(c)); await sleep(0); }
+    this.bakedX.add(v);
+  },
   // full-screen version (card detail view); resolves once it's loaded or baked
-  getFull(n) {
+  async getFull(n, c) {
+    const v = this.variant(c);
+    if (v) { try { if (!this.mem.full[v]) { if (this.bakedX.has(v)) this.mem.full[v] = await loadImage(this.url(`baked/${ART_STYLE_ID}/full/${v}.png`), true); else await this.bakeLand(v); } return this.mem.full[v]; } catch (e) { console.warn('land art', v, e); } }
+    return this.getFull0(n);
+  },
+  getFull0(n) {
     const card = this.data.cards[n];
     if (!card) return Promise.resolve(this.tokenArt(n, FULL_W, FULL_H, 'f'));
     if (this.mem.full[n]) return Promise.resolve(this.mem.full[n]);
@@ -592,6 +631,7 @@ const ArtStore = {
   },
   // source JPEG (downloading it the first time) -> 4 pixel-art PNGs on disk + in memory
   async bake(n) {
+    if (n[0] === '@') return this.bakeLand(n.slice(1));
     const card = this.data.cards[n], key = artKey(n, card);
     this.current = n;
     let img;
