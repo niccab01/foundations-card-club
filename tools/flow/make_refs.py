@@ -12,6 +12,19 @@ from playwright.async_api import async_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(HERE, 'refs')
 URL = 'file://' + os.path.join(ROOT, 'dist', 'Foundations Card Club.html').replace(' ', '%20')
 
+def clean_regions(path):
+    """Island 1's borders come out ragged with loose specks, which image models copy: redraw them as clean curves, coast untouched."""
+    import cv2, numpy as np, make_layout as L
+    a = np.array(Image.open(path).convert('RGB')); d = lambda c: np.abs(a.astype(int) - c).sum(2)
+    cols, n = np.unique(a.reshape(-1, 3), axis=0, return_counts=True)
+    cols = [c for c, k in zip(cols, n) if k > 3000 and np.abs(c.astype(int) - L.SEA).sum() > 9 and np.abs(c.astype(int) - L.SHALLOW).sum() > 9]
+    near = np.stack([d(c) for c in cols]); water = np.minimum(d(L.SEA), d(L.SHALLOW))
+    land = (cv2.morphologyEx((water < 60).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)) == 0).astype(np.uint8)
+    inner = cv2.erode(land, np.ones((3, 3), np.uint8), iterations=5) > 0
+    votes = np.stack([cv2.GaussianBlur(((m < 6) & inner).astype(np.float32), (0, 0), 11) for m in near])
+    a[inner] = np.array(cols)[votes.argmax(0)][inner]
+    Image.fromarray(a).save(path)
+
 async def main():
     os.makedirs(OUT, exist_ok=True)
     cfg = json.load(open(os.path.join(HERE, 'sheets.json'), encoding='utf-8'))
@@ -31,7 +44,7 @@ async def main():
         await b.close()
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'maps')); import make_layout, make_layout2
     flat = os.path.join(OUT, 'map_island2.png'); make_layout2.main(flat)      # plain colours: blotches get painted as camouflage
-    flat1 = os.path.join(OUT, 'map_island1.png'); make_layout.main('', make_layout.use_variant(make_layout.CHOSEN), flat=flat1)
+    flat1 = os.path.join(OUT, 'map_island1.png'); make_layout.main('', make_layout.use_variant(make_layout.CHOSEN), flat=flat1); clean_regions(flat1)
     for n, src in ((1, flat1), (2, flat)):
         im = Image.open(src).convert('RGB'); w = Image.new('RGB', (1422, 800), im.getpixel((3, 3))); w.paste(im, (71, 0)); w.save(os.path.join(OUT, f'map_island{n}.png'))
     print('written to', OUT)
