@@ -34,7 +34,10 @@ def load(path, size):
     return im.resize(size, Image.LANCZOS)
 
 def island(path, n):       # reference: 1280x800 centred on 1422x800
-    load(path, (1422, 800)).crop((71, 0, 1351, 800)).save(os.path.join(MAPS, f'island{n}_art.png'))
+    a = np.array(load(path, (1422, 800)).crop((71, 0, 1351, 800))).astype(int)
+    mid = np.median(np.concatenate([a[:20].reshape(-1, 3), a[-12:].reshape(-1, 3)]), axis=0)      # the open sea's usual blue
+    a[abs(a - mid).max(2) < 14] = mid                                                    # flattens slow colour drifts, keeps the waves
+    Image.fromarray(a.astype('uint8')).save(os.path.join(MAPS, f'island{n}_art.png'))
 
 def home(path):            # reference: 320x176 at 5x, centred on 320x180
     crisp(load(path, (1600, 900)).crop((0, 10, 1600, 890)).resize((320, 176), Image.LANCZOS)).save(os.path.join(OUT, 'map_home.png'))

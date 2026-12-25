@@ -31,7 +31,7 @@ Redraw this game room as detailed 16-bit pixel art, same top-down RPG view. Keep
 ```
 Redraw this game scene as detailed 16-bit pixel art, same top-down RPG view. Keep every object exactly where it is and at the same size. A wooden dock high in the sky: plank floor with nails and worn edges, dark wooden railings with golden caps on both sides, two wooden crates standing on the planks, a blue doormat at the bottom. Along the top, the side of a large wooden flying ship with glowing round windows, a golden trim, two white sails and feathered wings, and a gangplank leading from the ship down to the dock. Bright blue sky with soft clouds on both sides. No characters, no text.
 ```
-## Already done: map_island2, map_home, towers_1, towers_2, towers_3, room_ice_hall (map_island1 is in, waiting for the version above)
+## Already done: map_island1, map_island2, map_home, towers_1, towers_2, towers_3, room_ice_hall
 Rooms: `python tools/flow/make_refs.py <room id>` (for example `mir_hall`) draws the reference. Prompt used for `ice_hall`:
 ```
 Redraw this game room as detailed 16-bit pixel art, same top-down RPG view. Keep every object, wall, door, carpet and staircase exactly where it is and at the same size. <what the room is made of>. Leave the yellow sign blank. No characters, no text.
