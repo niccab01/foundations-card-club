@@ -143,6 +143,11 @@ It uses `island1_art.png` when it exists (otherwise the sketch), shrinks it to 6
 Island 2 works the same way: `make_layout2.py` makes `island2_layout.png`, and Forge's version goes in `island2_art.png`.
 Roads between towers are in `WORLD_ROADS` in `src/world.js`.
 
+**Painted art from Google Flow** (`tools/flow/`): references in `refs/`, prompts in `PROMPTS.md`, results in `sources/` under the
+same file name. `python tools/flow/import_flow.py` cuts them back onto the game's grid (`assets/flow/`, and `assets/maps/` for
+the islands). Anything without an image keeps its code-drawn version, so pieces can arrive in any order. Text on painted rooms
+(CLOSED, DUELS...) is drawn by the game: a room's `signs`. Check with `python test/flow_art.py`.
+
 **Tests** (need Node.js; the `.py` screenshot scripts use Playwright and run in Claude's workspace):
 
 ```
@@ -275,9 +280,8 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
   restrictions; whether they stay block-only is still to be confirmed.)
 - Rewards for challenge mode: to be decided.
 
-**New avatars for the player (decided 2026-12-24)**
-- Beating a floor or a tower unlocks a new player avatar themed around that set or block. To choose: one per floor (24 on
-  island 1 alone) or one per tower. Today's five (one per color) come from the Foundations duelists.
+**Avatars for clearing a tower:** in the game for Mirage, Urza and Time Spiral (`TOWER_PORTRAITS` in src/art.js), one per
+tower, given when every duelist there has been beaten. Each new tower needs its own.
 
 **Combat effects by creature type (later)**
 - Strike effects that match the creature: sword slashes for Soldiers and Knights, claw, tusk or bite marks for Beasts, and so on.

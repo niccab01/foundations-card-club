@@ -1,0 +1,6 @@
+{
+  "towers_1": ["ice", "tmp", "ody", "chk", "rav", "zen"],
+  "towers_2": ["usg", "inv", "mmq", "mir", "ons", "ship"],
+  "towers_3": ["mrd", "som", "lrw", "ala", "tsp", "rift"],
+  "room_patches": { "ice_hall": [[1395, 630, 1520, 810, 0, -320]] }
+}

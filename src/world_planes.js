@@ -67,6 +67,9 @@ function planeEntranceBg(o) {
   bottomExit(x, 144, 32, P.carpet.slice(0, 2));
   return c;
 }
+function planeHallLabels(x) {
+  for (const [s, a] of [['DUELS', 4], ['LIBRARY', 315 - miniWidth('LIBRARY')]]) { R(x, INK, a, 81, miniWidth(s) + 3, 8); drawMini(x, s, a + 2, 82, '#f8f0d8'); }
+}
 function planeHallBg(o) {
   const c = mkCanvas(320, 192), x = c.getContext('2d'), P = o.pal;
   floorFlag(x, 16, P.floor);
@@ -78,7 +81,7 @@ function planeHallBg(o) {
   hline(x, P.wall[3], 0, 15, 320);
   sideEdges(x, P.edge, [{ side: 'left', row: 6 }, { side: 'right', row: 6 }]);
   sideDoor(x, 'left', 6, P.carpet.slice(0, 2)); sideDoor(x, 'right', 6, P.carpet.slice(0, 2));
-  for (const [s, a] of [['DUELS', 4], ['LIBRARY', 315 - miniWidth('LIBRARY')]]) { R(x, INK, a, 81, miniWidth(s) + 3, 8); drawMini(x, s, a + 2, 82, '#f8f0d8'); }
+  planeHallLabels(x);
   for (const [a, b] of [[32, 64], [272, 64], [32, 128], [272, 128]]) PROP[o.a](x, a, b);
   MID[o.b](x, 160, 112);
   bottomExit(x, 144, 32, P.carpet.slice(0, 2));
@@ -251,7 +254,7 @@ function groundFloor(o) {
     map: ['#1#2#3##^^^^##4#5#6#', '........^^^^........', '........^^^^........', '........XXXX........', '....................', '..g..............g..', 'D........oo........D', '........oooo........', '....................', '..A..............A..', '....................', '.........DD.........'],
     doors: [{ cell: [0, 6], to: o.id + '_duel', px: 18, py: 6, dir: 'left' }, { cell: [19, 6], to: o.id + '_library', px: 1, py: 6, dir: 'right' }, { cell: [9, 11], to: o.id + '_entrance', px: 9, py: 1, dir: 'down' }, { cell: [10, 11], to: o.id + '_entrance', px: 10, py: 1, dir: 'down' }],
     people: [{ name: 'FOREMAN', x: 13, y: 3, dir: 'down', talk: () => ['Mind the paint! We\'ve only just finished this floor.', `The stairs are closed until we build 2F, ${titleCase(o.floors[1])}. One floor at a time.`] }],
-    drawBg: () => planeHallBg(o), anim: o.move, welcome: () => [`The ${o.hallName}. Tapestries tell the story of this place. Stand below one and press A to read it.`],
+    drawBg: () => planeHallBg(o), signs: (g) => { drawMini(g, 'CLOSED', 149, 42, INK); planeHallLabels(g); }, anim: o.move, welcome: () => [`The ${o.hallName}. Tapestries tell the story of this place. Stand below one and press A to read it.`],
     interact: Object.assign({ X: () => ['UNDER CONSTRUCTION', `The stairs to ${o.floors.slice(1).map((f, i) => `${i + 2}F (${f})`).join(', ')} are closed for now.`], '^': () => ['The staircase up. A barricade blocks the way.'], o: () => o.centre.concat([`${titleCase(first)} came out in ${o.year}.`]), g: () => [o.corner], A: () => [o.corner] },
       Object.fromEntries(o.story.map((s2, i) => [String(i + 1), () => bookDialog(s2, 'A tapestry: ')]))),
   };

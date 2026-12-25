@@ -2,12 +2,12 @@
 
     python tools/maps/make_game_map.py
 
-For each island it uses island<N>_art.png (the Forge painting, 1280x800) when it exists, otherwise the
+For each island it uses island<N>_art.png (the painting, 1280x800; tools/flow/import_flow.py writes it) when it exists, otherwise the
 island<N>_layout.png sketch, and island<N>_spots.json from make_layout.py. Writes assets/maps/island<N>.png and
 assets/maps/island<N>.json (spots in map pixels). build.py embeds both into the game.
 """
 import json, os
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'assets', 'maps')
@@ -24,8 +24,9 @@ def main():
     for n, ids in IDS.items():
         art = os.path.join(HERE, f'island{n}_art.png')
         src = art if os.path.exists(art) else os.path.join(HERE, f'island{n}_layout.png')
-        im = Image.open(src).convert('RGB').resize((MAP_W, MAP_H), Image.BOX)
-        im = im.quantize(COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+        painted = src == art; im = Image.open(src).convert('RGB').resize((MAP_W, MAP_H), Image.LANCZOS if painted else Image.BOX)
+        if painted: im = im.filter(ImageFilter.UnsharpMask(0.8, 70, 0)).quantize(256, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
+        else: im = im.quantize(COLORS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
         im.save(os.path.join(OUT, f'island{n}.png'))
         spots = json.load(open(os.path.join(HERE, f'island{n}_spots.json'), encoding='utf-8'))
         sx, sy = MAP_W / 320, MAP_H / 200          # spots are stored in 320x200 units

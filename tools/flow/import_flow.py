@@ -1,0 +1,76 @@
+"""Turns the images painted in Google Flow (Nano Banana 3) into game art.
+
+    python tools/flow/import_flow.py
+    python build.py
+
+Put each result in tools/flow/sources/ under the name of the reference it was painted from (any 16:9 size):
+
+    map_island1.png, map_island2.png   an island            -> assets/maps/island<N>.png (640x400)
+    map_home.png                       the Citadel Isle     -> assets/flow/map_home.png (320x176)
+    towers_1.png, towers_2.png ...     six towers on magenta -> assets/flow/tower_<id>.png (80x67, see sheets.json)
+    room_<room id>.png                 a room, no text      -> assets/flow/room_<room id>.png (320x192)
+
+The references come from tools/flow/make_refs.py. Whatever has no image keeps its code-drawn art, so sheets can arrive in
+any order. Needs Pillow and NumPy.
+"""
+import json, os, sys
+import numpy as np
+from PIL import Image, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+SRC, OUT, MAPS = os.path.join(HERE, 'sources'), os.path.join(ROOT, 'assets', 'flow'), os.path.join(ROOT, 'tools', 'maps')
+sys.path.insert(0, MAPS)
+CELL_W, CELL_H, SCALE = 80, 67, 8         # tower cell in game px; the sheets are drawn at 8x (1920x1080)
+INK = (32, 24, 36)
+
+def crisp(im, colors=256):
+    """Sharpen a little after shrinking and cut to one palette. MAXCOVERAGE keeps small bright spots (lava, signs)."""
+    return im.filter(ImageFilter.UnsharpMask(0.8, 70, 0)).quantize(colors, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
+
+def load(path, size):
+    im = Image.open(path).convert('RGB'); r = im.width / im.height
+    if abs(r - size[0] / size[1]) > 0.03: print(f'  ! {os.path.basename(path)} is {im.width}x{im.height}, not 16:9: positions may be off')
+    return im.resize(size, Image.LANCZOS)
+
+def island(path, n):       # reference: 1280x800 centred on 1422x800
+    load(path, (1422, 800)).crop((71, 0, 1351, 800)).save(os.path.join(MAPS, f'island{n}_art.png'))
+
+def home(path):            # reference: 320x176 at 5x, centred on 320x180
+    crisp(load(path, (1600, 900)).crop((0, 10, 1600, 890)).resize((320, 176), Image.LANCZOS)).save(os.path.join(OUT, 'map_home.png'))
+
+def towers(path, ids):
+    t = np.array(load(path, (1920, 1080))).astype(int)
+    key = np.minimum(t[..., 0], t[..., 2]) - t[..., 1] > 55                               # magenta and its blends
+    key = np.array(Image.fromarray((key * 255).astype('uint8')).filter(ImageFilter.MaxFilter(5))) > 0   # eat the pink fringe
+    for i, tid in enumerate(ids):
+        x0, y0 = (i % 3) * 640, (i // 3) * 540
+        rgb, solid = t[y0:y0 + 536, x0:x0 + 640].astype('float32'), ~key[y0:y0 + 536, x0:x0 + 640]
+        shrink = lambda ch: np.array(Image.fromarray(ch.astype('float32')).resize((CELL_W, CELL_H), Image.BOX))
+        a = shrink(solid * 1.0); col = np.dstack([shrink(rgb[..., k] * solid) for k in range(3)]) / np.maximum(a, 1e-3)[..., None]
+        on = a > 0.4; p = np.pad(on, 1); ring = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & ~on   # one-pixel dark outline
+        col[ring] = INK
+        out = np.dstack([col, (on | ring) * 255.0]).clip(0, 255).astype('uint8')
+        if not on.any(): print(f'  ! nothing found for {tid}'); continue
+        Image.fromarray(out, 'RGBA').save(os.path.join(OUT, f'tower_{tid}.png'))
+
+def room(path, rid, patches):   # reference: 320x192 at 5x, centred on 342x192
+    im = load(path, (1710, 960))
+    for x0, y0, x1, y1, dx, dy in patches: im.paste(im.crop((x0, y0, x1, y1)), (x0 + dx, y0 + dy))   # copy a good part over a bad one
+    crisp(im.resize((342, 192), Image.LANCZOS).crop((11, 0, 331, 192))).save(os.path.join(OUT, f'room_{rid}.png'))
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    cfg, isl = json.load(open(os.path.join(HERE, 'sheets.json'), encoding='utf-8')), False
+    for f in sorted(os.listdir(SRC)):
+        name, ext = os.path.splitext(f); path = os.path.join(SRC, f)
+        if ext.lower() not in ('.png', '.jpg', '.jpeg', '.webp'): continue
+        print(f)
+        if name.startswith('map_island'): island(path, int(name[10:])); isl = True
+        elif name == 'map_home': home(path)
+        elif name in cfg and name.startswith('towers_'): towers(path, cfg[name])
+        elif name.startswith('room_') and name != 'room_patches': room(path, name[5:], cfg['room_patches'].get(name[5:], []))
+        else: print('  ? no rule for this name')
+    if isl: import make_game_map; make_game_map.main()
+
+if __name__ == '__main__': main()

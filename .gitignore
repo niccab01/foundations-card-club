@@ -55,3 +55,12 @@ tools/.cache/
 !tools/maps/
 !tools/maps/*.png
 test/tmp_art/
+
+# art painted in Google Flow (our own generated images) and what the importer makes from it
+!tools/flow/
+!tools/flow/sources/
+!tools/flow/sources/*.png
+!tools/flow/refs/
+!tools/flow/refs/*.png
+!assets/flow/
+!assets/flow/*.png

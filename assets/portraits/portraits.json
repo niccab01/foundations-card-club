@@ -35,10 +35,28 @@
    14
   ]
  },
+ "player_mirage": {
+  "window": [
+   15,
+   15
+  ]
+ },
  "player_red": {
   "window": [
    14,
    12
+  ]
+ },
+ "player_timespiral": {
+  "window": [
+   15,
+   16
+  ]
+ },
+ "player_urza": {
+  "window": [
+   15,
+   15
   ]
  },
  "player_white": {

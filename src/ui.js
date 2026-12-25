@@ -285,11 +285,11 @@ const Room = {
     // a save from before the tower rules can wake up deep inside a tower without a block deck: back to its entrance
     if (this.cfg.tower && SAVE.towerDeck[this.cfg.tower] === undefined && this.cfg.id !== TOWERS[this.cfg.tower].entrance && towerDecks(this.cfg.tower).length) { this.cfg = ROOMS[TOWERS[this.cfg.tower].entrance]; this.px = 9; this.py = 10; this.dir = 'up'; }
     const id = this.cfg.id;
-    if (!this.bgs[id]) this.bgs[id] = this.cfg.drawBg();
+    if (!this.bgs[id]) this.bgs[id] = roomBg(id);
     Sound.music(this.cfg.music);
     this.dialog = null; this.menu = null;
     this.saveLoc();
-    const paid = payFloors(); // floor-clear tokens (once per floor; also for floors cleared before the rule existed)
+    const paid = payFloors().concat(towerAvatars()); // floor-clear tokens (once per floor; also for floors cleared before the rule existed)
     if (this.returnMsg || paid.length) { const m = (this.returnMsg || []).concat(paid); this.returnMsg = null; this.dialog = new Dialog(m); }
     else {
       if (this.cfg.name && this.showBanner) this.banner = { text: this.cfg.name, t: 0 };
@@ -420,32 +420,43 @@ function unlockPortrait(color, isStarter) {
   if (!SAVE.portrait) SAVE.portrait = color;
   return isStarter ? null : color;
 }
+// every duelist of a tower beaten: its avatar is yours (checked on entering a room, so towers cleared earlier count too)
+function towerAvatars() {
+  const got = TOWER_PORTRAITS.filter(p => !SAVE.portraits.includes(p.id) && towerDecks(p.tower).length && towerDecks(p.tower).every(d => SAVE.beaten[d]));
+  if (!got.length) return []; for (const p of got) SAVE.portraits.push(p.id); SAVE.save();
+  return got.map(p => `You cleared the ${titleCase(TOWERS[p.tower].name)}! New portrait: the ${p.name}. (START > PORTRAIT)`);
+}
 class PortraitPicker {
-  constructor() { this.done = false; this.sel = Math.max(0, PORTRAIT_COLORS.indexOf(playerPortrait())); }
+  constructor() {
+    this.rows = PORTRAIT_COLORS.map(c => ({ id: c, name: `${c.toUpperCase()} WIZARD`, how: `BEAT ${PORTRAIT_PRIZE[c]} TO UNLOCK`, sym: { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[c] }))
+      .concat(TOWER_PORTRAITS.map(p => ({ id: p.id, name: p.name, how: `CLEAR THE ${TOWERS[p.tower].name}` })));
+    this.done = false; this.sel = Math.max(0, this.rows.findIndex(r => r.id === playerPortrait())); this.scroll = 0;
+  }
   update() {
-    this.sel = navUD(this.sel, PORTRAIT_COLORS.length);
-    const c = PORTRAIT_COLORS[this.sel];
+    this.sel = navUD(this.sel, this.rows.length); this.scroll = Math.max(this.sel - 4, Math.min(this.scroll, this.sel));
+    const c = this.rows[this.sel].id;
     if (pA() && SAVE.portraits.includes(c)) { SAVE.portrait = c; SAVE.save(); Sound.sfx('select'); }
     if (pB() || Input.p('start')) this.done = true;
   }
   draw() {
     box(ctx, 0, 0, 320, 200);
-    drawText(ctx, 'PORTRAIT', 12, 8, PAL.frame);
-    const c = PORTRAIT_COLORS[this.sel], open = SAVE.portraits.includes(c);
+    drawText(ctx, 'PORTRAIT', 12, 8, PAL.frame); { const n = `${this.sel + 1}/${this.rows.length}`; drawMini(ctx, n, 306 - miniWidth(n), 10, PAL.mid); }
+    const it = this.rows[this.sel], c = it.id, open = SAVE.portraits.includes(c);
     if (open) drawPortrait(ctx, 'player_' + c, 'normal', 16, 34, 2);
     else { ctx.fillStyle = INK; ctx.fillRect(15, 33, 98, 98); drawText(ctx, '?', 61, 78, '#f8f0d8'); }
-    drawText(ctx, open ? `${c.toUpperCase()} WIZARD` : 'LOCKED', 16, 140, open ? PAL.ink : PAL.mid);
-    if (!open) drawMini(ctx, `BEAT ${PORTRAIT_PRIZE[c]} TO UNLOCK`, 16, 152, PAL.mid);
+    drawText(ctx, open ? it.name : 'LOCKED', 16, 140, open ? PAL.ink : PAL.mid);
+    if (!open) drawMini(ctx, it.how, 16, 152, PAL.mid);
     else if (c === playerPortrait()) drawMini(ctx, 'IN USE', 16, 152, PAL.red);
-    PORTRAIT_COLORS.forEach((k, i) => {
-      const y = 30 + i * 32, x = 140, has = SAVE.portraits.includes(k);
+    this.rows.slice(this.scroll, this.scroll + 5).forEach((r, i) => {
+      const k = r.id, y = 26 + i * 32, x = 140, has = SAVE.portraits.includes(k);
       ctx.fillStyle = INK; ctx.fillRect(x, y, 30, 30);
       if (has) { const ic = PortraitPNG.get('player_' + k, 'normal', 64); if (ic) { const [wx, wy] = PortraitPNG.window('player_' + k, 'normal'); ctx.drawImage(ic, wx + 2, wy + 2, 28, 28, x + 1, y + 1, 28, 28); } }
       else drawText(ctx, '?', x + 12, y + 11, '#f8f0d8');
-      drawManaSym(ctx, { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[k], x + 38, y + 11);
-      drawText(ctx, has ? `${k.toUpperCase()}${k === playerPortrait() ? '  ★' : ''}` : '???', x + 50, y + 10, has ? PAL.ink : PAL.mid);
-      if (i === this.sel) drawText(ctx, '▶', x - 10, y + 10);
+      if (r.sym) drawManaSym(ctx, r.sym, x + 38, y + 11);
+      drawText(ctx, has ? `${r.name}${k === playerPortrait() ? '  ★' : ''}` : '???', x + 50, y + 10, has ? PAL.ink : PAL.mid);
+      if (r === it) drawText(ctx, '▶', x - 10, y + 10);
     });
+    if (this.scroll > 0) drawText(ctx, '▲', 304, 28, PAL.mid); if (this.scroll + 5 < this.rows.length) drawText(ctx, '▼', 304, 172, PAL.mid);
     drawMini(ctx, 'A: USE   B: BACK', 14, 188, PAL.mid);
   }
 }

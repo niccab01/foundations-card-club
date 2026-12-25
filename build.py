@@ -35,6 +35,12 @@ def page():
             with open(png, 'rb') as f: data = base64.b64encode(f.read()).decode('ascii')
             maps[f'island{n}'] = {'png': 'data:image/png;base64,' + data, 'spots': json.loads(read(f'assets/maps/island{n}.json'))}
     parts.append('<script>window.MAPS=' + json.dumps(maps) + ';</script>')
+    flow = {}   # towers, rooms and small maps painted in Google Flow (tools/flow/import_flow.py)
+    fd = os.path.join(ROOT, 'assets', 'flow')
+    for f in sorted(os.listdir(fd)) if os.path.isdir(fd) else []:
+        if f.endswith('.png'):
+            with open(os.path.join(fd, f), 'rb') as h: flow[f[:-4]] = 'data:image/png;base64,' + base64.b64encode(h.read()).decode('ascii')
+    parts.append('<script>window.FLOW_ART=' + json.dumps(flow) + ';</script>')
     for f in FILES:
         parts.append('<script>\n' + read(f'src/{f}.js') + '\n</script>')
     return read('src/shell.html').replace('<!--SCRIPTS-->', '\n'.join(parts))

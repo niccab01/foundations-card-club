@@ -210,18 +210,25 @@ function drawBlobIsland(x, blobs, w, h) {
   }
 }
 function drawTree(x, tx, ty) { pxEll(x, tx, ty, 5, 5, INK); pxEll(x, tx, ty, 4, 4, '#2c8040'); pxEll(x, tx - 1, ty - 1, 2.5, 2.5, '#48a858'); R(x, '#5a3018', tx - 1, ty + 4, 2, 3); }
+// dirt paths: a trodden track with ragged edges and a few pebbles (seeded, so they never change)
 function drawRoads(x, mapId) {
-  const edges = WORLD_EDGES.filter(e => WORLD_NODES[e.a].map === mapId);
-  const seg = (w, col) => { for (const e of edges) for (let i = 1; i < e.pts.length; i++) { const [x0, y0] = e.pts[i - 1], [x1, y1] = e.pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let s = 0; s <= n; s++) R(x, col, Math.round(x0 + (x1 - x0) * s / n) - w, Math.round(y0 + (y1 - y0) * s / n) - w, w * 2 + 1, w * 2 + 1); } };
-  seg(3, '#7a5430'); seg(2, '#e8c888');
+  const pts = []; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const e of WORLD_EDGES) if (WORLD_NODES[e.a].map === mapId) for (let i = 1; i < e.pts.length; i++) {
+    const [x0, y0] = e.pts[i - 1], [x1, y1] = e.pts[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1), L = Math.hypot(x1 - x0, y1 - y0) || 1, ph = rnd() * 6;
+    // a gentle sway that dies out at both ends, so the walker stays on the track
+    for (let s = 0; s <= n; s++) { const w = Math.sin(s / 17 + ph) * 1.2 * Math.min(1, s / 20, (n - s) / 20); pts.push([Math.round(x0 + (x1 - x0) * s / n - (y1 - y0) / L * w), Math.round(y0 + (y1 - y0) * s / n + (x1 - x0) / L * w)]); }
+  }
+  for (const [a, b] of pts) { const r = rnd(); R(x, 'rgba(58,38,24,0.55)', a - 3 + (r < 0.2 ? -1 : 0), b - 2, 7 + (r > 0.8 ? 1 : 0), 5); R(x, 'rgba(58,38,24,0.55)', a - 2, b - 3, 5, 7); }
+  for (const [a, b] of pts) { R(x, '#9a7448', a - 2, b - 2, 5, 5); }
+  for (const [a, b] of pts) { R(x, '#c49c64', a - 1, b - 2, 3, 4); R(x, '#c49c64', a - 2, b - 1, 4, 2); }
+  for (const [a, b] of pts) { const r = rnd(); if (r < 0.14) R(x, '#dcbc88', a - 1 + Math.floor(rnd() * 3), b - 1 + Math.floor(rnd() * 3), 2, 1); else if (r > 0.9) R(x, '#80603c', a - 2 + Math.floor(rnd() * 5), b - 2 + Math.floor(rnd() * 5), 1, 1); }
 }
 function drawNodes(x, mapId) {
   for (const id in WORLD_NODES) {
     const n = WORLD_NODES[id]; if (n.map !== mapId) continue;
-    if (n.rift) drawRiftPortal(x, n.x, n.y - 14);
-    else if (n.ship) drawSkyship(x, n.x, n.y - 16);
-    else if (n.open && n.tower) n.tower(x, n.x, n.y - 10);
+    if (n.rift) { if (!FlowArt.centred(x, 'rift', n.x, n.y - 14)) drawRiftPortal(x, n.x, n.y - 14); }
+    else if (n.ship) { if (!FlowArt.centred(x, 'ship', n.x, n.y - 16)) drawSkyship(x, n.x, n.y - 16); }
+    else if (n.open && n.tower) { if (!FlowArt.tower(x, id, n.x, n.y - 10)) n.tower(x, n.x, n.y - 10); }
     else drawSealedTower(x, n.x, n.y - 8);
   }
 }
@@ -244,6 +251,7 @@ function drawSkyship(x, cx, cy) {
 }
 function drawHomeBg() {
   const c = mkCanvas(320, 176), x = c.getContext('2d');
+  if (FlowArt.img.map_home) { x.drawImage(FlowArt.img.map_home, 0, 0); return c; }
   drawSea(x, 320, 176);
   drawBlobIsland(x, [[160, 100, 128, 64], [96, 118, 64, 44], [228, 110, 62, 46], [160, 54, 96, 36]], 320, 176);
   for (let i = 0; i < 6; i++) { // mountains along the north

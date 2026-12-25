@@ -577,9 +577,31 @@ function drawD20(g, x, y, fill, edge) {
   const rows = ['...kkk...', '.kkrrrkk.', 'krrrlrrrk', 'krrlllrrk', 'krrlllrrk', 'krlllllrk', '.kkrrrkk.', '...kkk...'];
   rows.forEach((r, j) => { for (let i = 0; i < 9; i++) { const ch = r[i]; if (ch === '.') continue; g.fillStyle = ch === 'k' ? edge : ch === 'r' ? fill : '#fff8f0'; g.fillRect(x + i, y + j, 1, 1); } });
 }
+// ---------- painted art (tools/flow): towers, rooms and small maps; anything without an image keeps its code-drawn version ----------
+const FlowArt = {
+  img: {}, src: window.FLOW_ART || {},
+  init() { for (const k in this.src) { const im = new Image(); im.onload = () => { this.img[k] = im; this.loaded(k); }; im.src = this.src[k]; } },
+  has(k) { return !!this.src[k]; },
+  loaded(k) { // anything already drawn with the code version gets redrawn
+    if (k.startsWith('room_') && typeof Room !== 'undefined') { const id = k.slice(5); if (Room.bgs[id]) Room.bgs[id] = roomBg(id); }
+    if (/^(tower|map)_/.test(k) && typeof worldBgs !== 'undefined') for (const m in worldBgs) delete worldBgs[m];
+  },
+  // a tower standing on (cx, by), like the code-drawn ones; the ship and the rift are centred on (cx, cy)
+  tower(g, id, cx, by) { const im = this.img['tower_' + id]; if (!im) return false; shade(g, cx, by + 2, 13, 3); g.drawImage(im, cx - 40, by - 62); return true; },
+  centred(g, id, cx, cy) { const im = this.img['tower_' + id]; if (!im) return false; shade(g, cx, cy + 20, 14, 3, 0.25); g.drawImage(im, cx - 40, cy - 34); return true; },
+};
+FlowArt.init();
+// painted room: the picture plus whatever has to stay readable or change (labels, signs) drawn on top
+function roomBg(id) {
+  const cfg = ROOMS[id] || Room.cfg, im = FlowArt.img['room_' + id]; if (!im) return cfg.drawBg();
+  const c = mkCanvas(320, 192), g = c.getContext('2d'); g.drawImage(im, 0, 0); if (cfg.signs) cfg.signs(g); return c;
+}
+
 // ---------- portrait images (96 px masters + 64 px duel icons, made by tools/portraits/make_assets.py) ----------
 // Falls back to the code-drawn portrait for anyone who has no image yet.
 const PORTRAIT_COLORS = ['white', 'blue', 'black', 'red', 'green'];
+// avatars won by clearing a tower: { id (player_<id>.png), tower, name }
+const TOWER_PORTRAITS = [{ id: 'mirage', tower: 'mir', name: 'DESERT MAGE' }, { id: 'urza', tower: 'usg', name: 'ARTIFICER' }, { id: 'timespiral', tower: 'tsp', name: 'RIFT WANDERER' }];
 const PortraitPNG = {
   idx: window.PORTRAITS_PNG || {}, img: {},
   init() {
