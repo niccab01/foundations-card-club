@@ -39,7 +39,8 @@ def noise(scale, seed):
     img = Image.fromarray((small * 255).astype('uint8')).resize((W + scale * 2, H + scale * 2), Image.BICUBIC)
     return np.asarray(img, dtype=float)[:H, :W] / 255
 
-def main():
+def main(flat=None):
+    # flat: only write this file, with one plain colour per region (image models copy blotches as if they were terrain)
     yy, xx = np.mgrid[0:H, 0:W]
     names = list(REGIONS)
     # land: noisy ellipses, fused into one island
@@ -57,7 +58,7 @@ def main():
     wx, wy = (noise(40, 3) - 0.5) * 70, (noise(40, 4) - 0.5) * 70
     d = np.stack([(((xx + wx - cx) / rx) ** 2 + ((yy + wy - cy) / ry) ** 2) for (cx, cy), (rx, ry), *_ in REGIONS.values()])
     reg = d.argmin(0)
-    tex = noise(8, 5) > 0.55
+    tex = (noise(8, 5) > 0.55) & (not flat)
     img = np.zeros((H, W, 3), dtype=float); img[:] = SEA
     img[ndimage.binary_dilation(land, iterations=10) & ~land] = SHALLOW
     def paint(name, base, alt, mask_extra=None):
@@ -68,17 +69,17 @@ def main():
     # Ravnica: a city plane, grey blocks in a street grid
     m = paint('rav', (150, 146, 140), (130, 126, 122))
     street = ((xx % 22) < 3) | ((yy % 18) < 3)
-    img[m & street] = (96, 90, 88)
+    img[m & street & (not flat)] = (96, 90, 88)
     # Mirrodin: bright metal with copper patches
     m = paint('mrd', (178, 188, 196), (150, 162, 172))
-    img[m & (noise(14, 21) > 0.68)] = (196, 128, 72)
+    img[m & (noise(14, 21) > 0.68) & (not flat)] = (196, 128, 72)
     # Scars of Mirrodin: metal overrun by black oil and green veins
     m = paint('som', (70, 80, 66), (46, 52, 46))
-    img[m & (noise(10, 22) > 0.66)] = (110, 170, 60)
-    img[m & (noise(18, 23) < 0.25)] = (24, 24, 28)
+    img[m & (noise(10, 22) > 0.66) & (not flat)] = (110, 170, 60)
+    img[m & (noise(18, 23) < 0.25) & (not flat)] = (24, 24, 28)
     # Kamigawa: green hills with cherry blossom groves
     m = paint('chk', (110, 160, 96), (88, 136, 80))
-    img[m & (noise(9, 24) > 0.64)] = (236, 168, 196)
+    img[m & (noise(9, 24) > 0.64) & (not flat)] = (236, 168, 196)
     # Lorwyn-Shadowmoor: sunlit meadow in the west half, twilight in the east half
     cx = REGIONS['lrw'][0][0]
     paint('lrw', (128, 196, 96), (104, 172, 80), xx + wx * 0.3 < cx)
@@ -91,12 +92,13 @@ def main():
     for k, (b, a) in enumerate(shards): paint('ala', b, a, (ang >= k * 72) & (ang < (k + 1) * 72))
     # Zendikar: wild green and grey crags
     m = paint('zen', (70, 128, 96), (52, 104, 78))
-    img[m & (noise(12, 25) > 0.66)] = (140, 140, 130)
+    img[m & (noise(12, 25) > 0.66) & (not flat)] = (140, 140, 130)
     # the rift isle: bare rock
     paint('rift2', (150, 140, 136), (124, 116, 114))
     coast = land & ~ndimage.binary_erosion(land, iterations=3)
     img[coast] = BEACH
     out = Image.fromarray(img.clip(0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(1))
+    if flat: out.save(flat); return
     out.save(os.path.join(HERE, 'island2_layout.png'))
     # Zendikar's floating hedrons and the rift's glow, only on the key (Forge paints its own)
     key = out.copy(); dk = ImageDraw.Draw(key)

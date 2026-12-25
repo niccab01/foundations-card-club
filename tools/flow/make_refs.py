@@ -29,7 +29,9 @@ async def main():
         for rid in sys.argv[1:]:
             im = await grab("ROOMS['%s'].drawBg().toDataURL()" % rid); w = Image.new('RGB', (342, 192), (16, 14, 24)); w.paste(im, (11, 0)); w.resize((1710, 960), Image.NEAREST).save(os.path.join(OUT, f'room_{rid}.png'))
         await b.close()
-    for n in (1, 2):
-        im = Image.open(os.path.join(ROOT, 'tools', 'maps', f'island{n}_layout.png')).convert('RGB'); w = Image.new('RGB', (1422, 800), im.getpixel((3, 3))); w.paste(im, (71, 0)); w.save(os.path.join(OUT, f'map_island{n}.png'))
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'maps')); import make_layout2
+    flat = os.path.join(OUT, 'map_island2.png'); make_layout2.main(flat)      # plain colours: blotches get painted as camouflage
+    for n, src in ((1, os.path.join(ROOT, 'tools', 'maps', 'island1_layout.png')), (2, flat)):
+        im = Image.open(src).convert('RGB'); w = Image.new('RGB', (1422, 800), im.getpixel((3, 3))); w.paste(im, (71, 0)); w.save(os.path.join(OUT, f'map_island{n}.png'))
     print('written to', OUT)
 asyncio.run(main())
