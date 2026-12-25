@@ -594,7 +594,12 @@ FlowArt.init();
 // painted room: the picture plus whatever has to stay readable or change (labels, signs) drawn on top
 function roomBg(id) {
   const cfg = ROOMS[id] || Room.cfg, im = FlowArt.img['room_' + id]; if (!im) return cfg.drawBg();
-  const c = mkCanvas(320, 192), g = c.getContext('2d'); g.drawImage(im, 0, 0); if (cfg.signs) cfg.signs(g); return c;
+  const c = mkCanvas(320, 192), g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  if (cfg.signs) cfg.signs(g);
+  else { // the references have no text: note what the code version writes, and write it over the painting
+    LABELS.rec = []; try { cfg.drawBg(); } finally { const l = LABELS.rec; LABELS.rec = null; for (const [f, args, m] of l) { g.save(); if (m) g.setTransform(m); f(g, ...args); g.restore(); } }
+  }
+  return c;
 }
 
 // ---------- portrait images (96 px masters + 64 px duel icons, made by tools/portraits/make_assets.py) ----------

@@ -18,7 +18,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--allow-file-access-from-files'])
         pg = await b.new_page(); await pg.goto(URL); await pg.wait_for_timeout(800)
-        await pg.evaluate("drawMini=()=>{};drawText=()=>{};FlowArt.img={};0")   # no text, code-drawn art only
+        await pg.evaluate("drawMini=()=>{};drawText=()=>{};drawManaSym=()=>{};drawManaBig=()=>{};FlowArt.img={};0")   # no text, code-drawn art only
         async def grab(js): return Image.open(io.BytesIO(base64.b64decode((await pg.evaluate(js)).split(',')[1]))).convert('RGB')
         for name, ids in cfg.items():
             if not name.startswith('towers_'): continue
@@ -29,9 +29,10 @@ async def main():
         for rid in sys.argv[1:]:
             im = await grab("ROOMS['%s'].drawBg().toDataURL()" % rid); w = Image.new('RGB', (342, 192), (16, 14, 24)); w.paste(im, (11, 0)); w.resize((1710, 960), Image.NEAREST).save(os.path.join(OUT, f'room_{rid}.png'))
         await b.close()
-    sys.path.insert(0, os.path.join(ROOT, 'tools', 'maps')); import make_layout2
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'maps')); import make_layout, make_layout2
     flat = os.path.join(OUT, 'map_island2.png'); make_layout2.main(flat)      # plain colours: blotches get painted as camouflage
-    for n, src in ((1, os.path.join(ROOT, 'tools', 'maps', 'island1_layout.png')), (2, flat)):
+    flat1 = os.path.join(OUT, 'map_island1.png'); make_layout.main('', make_layout.use_variant(make_layout.CHOSEN), flat=flat1)
+    for n, src in ((1, flat1), (2, flat)):
         im = Image.open(src).convert('RGB'); w = Image.new('RGB', (1422, 800), im.getpixel((3, 3))); w.paste(im, (71, 0)); w.save(os.path.join(OUT, f'map_island{n}.png'))
     print('written to', OUT)
 asyncio.run(main())

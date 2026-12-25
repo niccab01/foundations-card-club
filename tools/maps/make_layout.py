@@ -134,7 +134,8 @@ def noise(scale, seed):
     img = Image.fromarray((small * 255).astype('uint8')).resize((W + scale * 2, H + scale * 2), Image.BICUBIC)
     return np.asarray(img, dtype=float)[:H, :W] / 255
 
-def main(suffix='', close=0):
+def main(suffix='', close=0, flat=None):
+    # flat: only write this file, one plain colour per region (image models copy blotches as if they were terrain)
     a = np.asarray(Image.open(os.path.join(HERE, 'ref', 'dominaria_vector_map.png')).convert('L')).copy()
     a[340:430, 0:340] = 255                                 # title, compass and scale bar
     refland = ndimage.binary_closing(a < 215, iterations=2)  # closes the holes left by the map's labels
@@ -208,7 +209,7 @@ def main(suffix='', close=0):
     dist = np.stack([(xx + wob[0] - sx) ** 2 + (yy + wob[1] - sy) ** 2 for sx, sy, *_ in allseeds])
     idx = np.array([q[-1] for q in allseeds])
     reg[owner < 0] = idx[dist.argmin(0)][owner < 0]
-    tex = noise(8, 5) > 0.55
+    tex = (noise(8, 5) > 0.55) & (not flat)
     img = np.zeros((H, W, 3), dtype=float); img[:] = SEA
     shelf = ndimage.binary_dilation(land, iterations=10)
     img[shelf & ~land] = SHALLOW
@@ -228,6 +229,7 @@ def main(suffix='', close=0):
     print(f'zoom x{zoom:.2f}')
     out = out.crop((round(fx0), round(fy0), round(fx0 + fw), round(fy0 + fh))).resize((W, H), Image.LANCZOS)
     def frame(x, y): return (x - fx0) * zoom, (y - fy0) * zoom
+    if flat: out.save(flat); return
     out.save(os.path.join(HERE, f'island1_layout{suffix}.png'))
     # key
     key = out.copy(); dk = ImageDraw.Draw(key)

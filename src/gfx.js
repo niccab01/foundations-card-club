@@ -82,7 +82,9 @@ function normChar(ch) {
   const map = { '—': '-', '–': '-', '’': "'", '‘': "'", '“': '"', '”': '"', '−': '-', 'é': 'e', 'á': 'a', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ñ': 'n', '…': '.' };
   return map[ch] || '?';
 }
-function drawText(ctx, s, x, y, color = PAL.ink) {
+// while rec is a list, every label and mana symbol drawn is also noted there (painted rooms put them back on top)
+const LABELS = { rec: null };
+function drawText(ctx, s, x, y, color = PAL.ink) { if (LABELS.rec) LABELS.rec.push([drawText, [...arguments].slice(1), ctx.getTransform ? ctx.getTransform() : null]);
   const a = getFontAtlas(color);
   x = Math.round(x); y = Math.round(y);
   for (const ch0 of s) { const ch = normChar(ch0); ctx.drawImage(a, FONT_IDX[ch] * 7 + 1, 1, 5, 8, x, y, 5, 8); x += 6; }
@@ -115,7 +117,7 @@ function getMiniAtlas(color) {
   return miniAtlas[color] = c;
 }
 const MINI_KEYS = Object.keys(MINI);
-function drawMini(ctx, s, x, y, color = PAL.ink) {
+function drawMini(ctx, s, x, y, color = PAL.ink) { if (LABELS.rec) LABELS.rec.push([drawMini, [...arguments].slice(1), ctx.getTransform ? ctx.getTransform() : null]);
   const a = getMiniAtlas(color);
   x = Math.round(x); y = Math.round(y);
   for (const ch of String(s).toUpperCase()) { const i = MINI_KEYS.indexOf(ch); if (i >= 0) ctx.drawImage(a, i * 5 + 1, 1, 3, 5, x, y, 3, 5); x += 4; }
@@ -135,7 +137,7 @@ const MANA_ICON = {
   C: ['..#..', '.###.', '#####', '.###.', '..#..'],
 };
 const MANA_INK = { W: '#a07818', U: '#183878', B: '#f0e8f0', R: '#881808', G: '#185018', C: '#585860' };
-function drawManaSym(ctx, sym, x, y) {
+function drawManaSym(ctx, sym, x, y) { if (LABELS.rec) LABELS.rec.push([drawManaSym, [...arguments].slice(1), ctx.getTransform ? ctx.getTransform() : null]);
   x = Math.round(x); y = Math.round(y); sym = sym ? String(sym) : '?';
   const col = MANA_COL[sym] || MANA_COL.N;
   ctx.fillStyle = col;
@@ -158,7 +160,7 @@ const MANA_BIG = {
   R: ['......#....', '.....##....', '....###..#.', '...####.##.', '..########.', '.#########.', '.####.####.', '.###...###.', '.###...###.', '..###.###..', '...#####...'],
   G: ['....###....', '..#######..', '.#########.', '.#########.', '###########', '.#########.', '..#######..', '.....#.....', '.....#.....', '...#####...', '..#######..'],
 };
-function drawManaBig(ctx, sym, x, y) { // 13x13
+function drawManaBig(ctx, sym, x, y) { if (LABELS.rec) LABELS.rec.push([drawManaBig, [...arguments].slice(1), ctx.getTransform ? ctx.getTransform() : null]); // 13x13
   x = Math.round(x); y = Math.round(y);
   ctx.fillStyle = PAL.ink; ctx.beginPath(); ctx.fillRect(x + 4, y, 5, 13); ctx.fillRect(x, y + 4, 13, 5); ctx.fillRect(x + 2, y + 1, 9, 11); ctx.fillRect(x + 1, y + 2, 11, 9);
   ctx.fillStyle = MANA_COL[sym] || MANA_COL.N; ctx.fillRect(x + 4, y + 1, 5, 11); ctx.fillRect(x + 1, y + 4, 11, 5); ctx.fillRect(x + 2, y + 2, 9, 9);

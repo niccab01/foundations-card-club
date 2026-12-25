@@ -146,7 +146,8 @@ Roads between towers are in `WORLD_ROADS` in `src/world.js`.
 **Painted art from Google Flow** (`tools/flow/`): references in `refs/`, prompts in `PROMPTS.md`, results in `sources/` under the
 same file name. `python tools/flow/import_flow.py` cuts them back onto the game's grid (`assets/flow/`, and `assets/maps/` for
 the islands). Anything without an image keeps its code-drawn version, so pieces can arrive in any order. Text on painted rooms
-(CLOSED, DUELS...) is drawn by the game: a room's `signs`. Check with `python test/flow_art.py`.
+(CLOSED, DUELS, mana symbols...) is put back by the game: it notes every label the code version draws and repeats it over the
+painting, unless the room has its own `signs`. Card traders are still code-drawn, because they switch on and off. Check with `python test/flow_art.py`.
 
 **Tests** (need Node.js; the `.py` screenshot scripts use Playwright and run in Claude's workspace):
 
