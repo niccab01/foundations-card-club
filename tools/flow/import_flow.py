@@ -41,8 +41,13 @@ def home(path):            # reference: 320x176 at 5x, centred on 320x180
 
 def towers(path, ids):
     t = np.array(load(path, (1920, 1080))).astype(int)
-    key = np.minimum(t[..., 0], t[..., 2]) - t[..., 1] > 55                               # magenta and its blends
-    key = np.array(Image.fromarray((key * 255).astype('uint8')).filter(ImageFilter.MaxFilter(5))) > 0   # eat the pink fringe
+    r, g, b = t[..., 0], t[..., 1], t[..., 2]
+    key = (np.minimum(r, b) > 200) & (g < 80) & (abs(r - b) < 45)                          # the flat background
+    # its blends with the outlines, only right next to it: violet art (more blue than red, or away from the edge) is safe
+    blend = (np.minimum(r, b) - g > 45) & (abs(r - b) < 50)
+    grow = lambda m, n: np.array(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.MaxFilter(n))) > 0
+    for _ in range(4): key |= grow(key, 3) & blend
+    key = grow(key, 3)
     for i, tid in enumerate(ids):
         x0, y0 = (i % 3) * 640, (i // 3) * 540
         rgb, solid = t[y0:y0 + 536, x0:x0 + 640].astype('float32'), ~key[y0:y0 + 536, x0:x0 + 640]
