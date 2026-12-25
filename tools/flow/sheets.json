@@ -2,5 +2,11 @@
   "towers_1": ["ice", "tmp", "ody", "chk", "rav", "zen"],
   "towers_2": ["usg", "inv", "mmq", "mir", "ons", "ship"],
   "towers_3": ["mrd", "som", "lrw", "ala", "tsp", "rift"],
-  "room_patches": { "ice_hall": [[1395, 630, 1520, 810, 0, -320]] }
+  "room_patches": {"ice_hall": [[1395, 630, 1520, 810, 0, -320]]},
+  "chars_player": {"grid": [3, 2], "cells": ["player/down", "player/up", "player/side", "player/down+", "player/up+", "player/side+"]},
+  "chars_greeters": {"grid": [6, 2], "cells": ["GATEKEEPER/down", "GATEKEEPER/down+", "GATEKEEPER/up", "GATEKEEPER/up+", "GATEKEEPER/side", "GATEKEEPER/side+", "WARDEN/down", "WARDEN/down+", "WARDEN/up", "WARDEN/up+", "WARDEN/side", "WARDEN/side+"]},
+  "chars_club": {"grid": [6, 2], "cells": ["CELESTE/down", "MARIN/down", "NOX/down", "BLAZE/down", "FERN/down", "SCHOLAR/down", "CELESTE/side+", "MARIN/side+", "NOX/side+", "BLAZE/side+", "FERN/side+", "SCHOLAR/side+"]},
+  "chars_timespiral": {"grid": [6, 2], "cells": ["SPORA/down", "SIR ROLAND/down", "CHRONO/down", "VESPA/down", "ARCHIVIST/down", "CURATOR/down", "KAELA/down", "MIRAGE/down", "OSSIA/down", "RIX/down", "FOREMAN/down", "CAPTAIN/down"]},
+  "chars_mirage": {"grid": [6, 2], "cells": ["ZAHIR/down", "NALA/down", "KAERA/down", "TAU/down", "IMANI/down", "KOFI/down", "ZURI/down", "GRIX/down", "SKYE/down", "MORDA/down", "EMBER/down", "ROOK/down"]},
+  "chars_urza": {"grid": [6, 2], "cells": ["SERAPHINE/down", "BRAWN/down", "MORTIS/down", "GRAVES/down", "GRUNT/down", "VEX/down", "LUMEN/down", "TEMPO/down", "SHADE/down", "KITE/down", "ALINA/down", "THORNE/down"]}
 }

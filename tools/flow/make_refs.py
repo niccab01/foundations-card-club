@@ -2,7 +2,7 @@
 
     python build.py --test && python tools/flow/make_refs.py [room_id ...]      (needs Playwright and Chrome)
 
-Writes tools/flow/refs/: map_island<N>.png, map_home.png, towers_<n>.png (see sheets.json) and room_<id>.png for the rooms you
+Writes tools/flow/refs/: chars_<group>.png, map_island<N>.png, map_home.png, towers_<n>.png (see sheets.json) and room_<id>.png for the rooms you
 name. No text and no characters, always 16:9, padded so import_flow.py can cut the painted version back onto the game's grid.
 """
 import asyncio, base64, io, json, os, sys
@@ -38,6 +38,14 @@ async def main():
             im = await grab("(()=>{const ids=%s,c=mkCanvas(240,135),x=c.getContext('2d'),sh=shade;shade=()=>{};x.fillStyle='#ff00ff';x.fillRect(0,0,240,135);"
                 "ids.forEach((id,i)=>{const cx=40+(i%%3)*80,y0=Math.floor(i/3)*67.5|0;if(id==='ship')drawSkyship(x,cx,y0+34);else if(id==='rift')drawRiftPortal(x,cx,y0+34);else WORLD_NODES[id].tower(x,cx,y0+62);});shade=sh;return c.toDataURL()})()" % json.dumps(ids))
             im.resize((1920, 1080), Image.NEAREST).save(os.path.join(OUT, name + '.png'))
+        for name, sh in cfg.items():      # characters on magenta, one per cell; "+" is the walking frame
+            if not name.startswith('chars_'): continue
+            (c, r), z = sh['grid'], 24 if sh['grid'][0] == 3 else 17; w = Image.new('RGB', (1920, 1080), (255, 0, 255)); cw, ch = 1920 // c, 1080 // r
+            for i, cell in enumerate(sh['cells']):
+                who, pose = cell.split('/')
+                im = await grab("(()=>{const c=mkCanvas(16,16),x=c.getContext('2d');x.fillStyle='#ff00ff';x.fillRect(0,0,16,16);x.drawImage(charSprite(%s,'%s',%s,false),0,0);return c.toDataURL()})()" % (json.dumps(who), pose.strip('+'), 'true' if '+' in pose else 'false'))
+                w.paste(im.resize((16 * z, 16 * z), Image.NEAREST), (i % c * cw + (cw - 16 * z) // 2, i // c * ch + (ch - 16 * z) // 2))
+            w.save(os.path.join(OUT, name + '.png'))
         im = await grab("drawHomeBg().toDataURL()"); w = Image.new('RGB', (320, 180), (56, 104, 200)); w.paste(im, (0, 2)); w.resize((1600, 900), Image.NEAREST).save(os.path.join(OUT, 'map_home.png'))
         for rid in sys.argv[1:]:
             im = await grab("ROOMS['%s'].drawBg().toDataURL()" % rid); w = Image.new('RGB', (342, 192), (16, 14, 24)); w.paste(im, (11, 0)); w.resize((1710, 960), Image.NEAREST).save(os.path.join(OUT, f'room_{rid}.png'))
