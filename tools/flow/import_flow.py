@@ -65,23 +65,43 @@ def towers(path, ids):
         Image.fromarray(out, 'RGBA').save(os.path.join(OUT, f'tower_{tid}.png'))
 
 POSES = ['down', 'down+', 'up', 'up+', 'side', 'side+']
+def squares(t, x0, y0, z):
+    """20x20 squares of z px, each one's own colour (transparent where it is background), and how far they are from being one flat colour."""
+    k, out, rough = int(max(1, z // 4)), np.zeros((round(20 * REF / z), round(20 * REF / z), 4)), []
+    for y in range(out.shape[0]):
+        for x in range(out.shape[1]):
+            yy, xx = int(y0 + y * z), int(x0 + x * z)
+            if yy < 0 or xx < 0 or yy + z > t.shape[0] or xx + z > t.shape[1]: continue
+            sq = t[yy + k:int(yy + z - k), xx + k:int(xx + z - k)].reshape(-1, 3); p = np.median(sq, axis=0)
+            # the background, or a blend with it
+            if min(p[0], p[2]) - p[1] > 70 and abs(p[0] - p[2]) < 60 and p[1] < 90: continue
+            out[y, x] = [*p, 255]; rough.append(abs(sq - p).mean())
+    return out, rough
+
+def halve(a):
+    """2x2 fine squares -> one: solid if half of them are, in the colour closest to the others (never a blend); ties go to the darker one."""
+    out = np.zeros((20, 20, 4))
+    for y in range(20):
+        for x in range(20):
+            q = a[y * 2:y * 2 + 2, x * 2:x * 2 + 2].reshape(-1, 4); q = q[q[:, 3] > 0][:, :3]
+            if len(q) < 2: continue
+            d = np.abs(q[:, None] - q[None]).sum((1, 2)) + q.sum(1) * 0.02; out[y, x] = [*q[d.argmin()], 255]
+    return out
+
 def chars(path, sheet, who=None):
-    """Reads the sprites square by square off the pose sheet's own 16x16 grid, plus 2 squares around for hoods and feet."""
-    (c, r), z = sheet['grid'], 24 if sheet['grid'][0] == 3 else 17; k = z // 4; strips, rough = {}, []
+    """Reads the sprites square by square off the pose sheet's own 16x16 grid, plus 2 squares around for hats and feet.
+    Flow sometimes paints squares half that size: those are read on their own grid and halved."""
+    global REF
+    (c, r), REF = sheet['grid'], 24 if sheet['grid'][0] == 3 else 17; strips = {}
     t = np.array(load(path, (1920, 1080))).astype(float); cw, ch = 1920 // c, 1080 // r
-    for i, cell in enumerate(sheet['cells']):
+    spots = [(i % c * cw + (cw - 16 * REF) // 2 - 2 * REF, i // c * ch + (ch - 16 * REF) // 2 - 2 * REF) for i in range(len(sheet['cells']))]
+    rough = {z: np.mean(sum((squares(t, x, y, z)[1] for x, y in spots), [])) for z in (REF, REF / 2)}
+    fine = rough[REF] > 12
+    if fine: print(f'  {os.path.basename(path)}: squares half the usual size, halved' + ('' if rough[REF / 2] < 12 else '  ! and off their grid: check it by eye'))
+    for cell, (x, y) in zip(sheet['cells'], spots):
         name, pose = cell.split('/'); name = who or name.lower().replace(' ', '_')
-        x0, y0 = i % c * cw + (cw - 16 * z) // 2 - 2 * z, i // c * ch + (ch - 16 * z) // 2 - 2 * z
-        out = np.zeros((20, 20, 4), 'uint8')
-        for y in range(20):
-            for x in range(20):
-                yy, xx = y0 + y * z, x0 + x * z
-                if yy < 0 or xx < 0: continue
-                sq = t[yy + k:yy + z - k, xx + k:xx + z - k].reshape(-1, 3); p = np.median(sq, axis=0)
-                if min(p[0], p[2]) > 180 and p[1] < 90 and abs(p[0] - p[2]) < 60: continue         # the background
-                out[y, x] = [*p.astype(int), 255]; rough.append(abs(sq - p).mean())
-        strips.setdefault(name, np.zeros((20, 120, 4), 'uint8'))[:, POSES.index(pose) * 20:][:, :20] = out
-    if np.mean(rough) > 12: print(f'  ! {os.path.basename(path)} does not follow the 16x16 grid (its pixels are finer): it will look rough')
+        a = halve(squares(t, x, y, REF / 2)[0]) if fine else squares(t, x, y, REF)[0]
+        strips.setdefault(name, np.zeros((20, 120, 4), 'uint8'))[:, POSES.index(pose) * 20:][:, :20] = a
     for name, a in strips.items():
         on = a[..., 3] > 0; im = Image.fromarray(a[..., :3]).quantize(24, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
         Image.fromarray(np.dstack([np.array(im), on * 255]).astype('uint8'), 'RGBA').save(os.path.join(OUT, f'char_{name}.png'))
