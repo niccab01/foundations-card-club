@@ -8,6 +8,8 @@ Put each result in tools/flow/sources/ under the name of the reference it was pa
     map_island1.png, map_island2.png   an island            -> assets/maps/island<N>.png (640x400)
     map_home.png                       the Citadel Isle     -> assets/flow/map_home.png (320x176)
     towers_1.png, towers_2.png ...     six towers on magenta -> assets/flow/tower_<id>.png (80x67, see sheets.json)
+    chars_<group>.png                  a character sheet    -> assets/flow/char_<id>.png (six 20x20 poses, see sheets.json)
+    chars_player_<avatar>.png          the player's sheet, painted as one avatar -> assets/flow/char_player_<avatar>.png
     room_<room id>.png                 a room, no text      -> assets/flow/room_<room id>.png (320x192)
 
 The references come from tools/flow/make_refs.py. Whatever has no image keeps its code-drawn art, so sheets can arrive in
@@ -62,6 +64,28 @@ def towers(path, ids):
         if not on.any(): print(f'  ! nothing found for {tid}'); continue
         Image.fromarray(out, 'RGBA').save(os.path.join(OUT, f'tower_{tid}.png'))
 
+POSES = ['down', 'down+', 'up', 'up+', 'side', 'side+']
+def chars(path, sheet, who=None):
+    """Reads the sprites square by square off the pose sheet's own 16x16 grid, plus 2 squares around for hoods and feet."""
+    (c, r), z = sheet['grid'], 24 if sheet['grid'][0] == 3 else 17; k = z // 4; strips, rough = {}, []
+    t = np.array(load(path, (1920, 1080))).astype(float); cw, ch = 1920 // c, 1080 // r
+    for i, cell in enumerate(sheet['cells']):
+        name, pose = cell.split('/'); name = who or name.lower().replace(' ', '_')
+        x0, y0 = i % c * cw + (cw - 16 * z) // 2 - 2 * z, i // c * ch + (ch - 16 * z) // 2 - 2 * z
+        out = np.zeros((20, 20, 4), 'uint8')
+        for y in range(20):
+            for x in range(20):
+                yy, xx = y0 + y * z, x0 + x * z
+                if yy < 0 or xx < 0: continue
+                sq = t[yy + k:yy + z - k, xx + k:xx + z - k].reshape(-1, 3); p = np.median(sq, axis=0)
+                if min(p[0], p[2]) > 180 and p[1] < 90 and abs(p[0] - p[2]) < 60: continue         # the background
+                out[y, x] = [*p.astype(int), 255]; rough.append(abs(sq - p).mean())
+        strips.setdefault(name, np.zeros((20, 120, 4), 'uint8'))[:, POSES.index(pose) * 20:][:, :20] = out
+    if np.mean(rough) > 12: print(f'  ! {os.path.basename(path)} does not follow the 16x16 grid (its pixels are finer): it will look rough')
+    for name, a in strips.items():
+        on = a[..., 3] > 0; im = Image.fromarray(a[..., :3]).quantize(24, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
+        Image.fromarray(np.dstack([np.array(im), on * 255]).astype('uint8'), 'RGBA').save(os.path.join(OUT, f'char_{name}.png'))
+
 def room(path, rid, patches):   # reference: 320x192 at 5x, centred on 342x192
     im = load(path, (1710, 960))
     for x0, y0, x1, y1, dx, dy in patches: im.paste(im.crop((x0, y0, x1, y1)), (x0 + dx, y0 + dy))   # copy a good part over a bad one
@@ -77,6 +101,8 @@ def main():
         if name.startswith('map_island'): island(path, int(name[10:])); isl = True
         elif name == 'map_home': home(path)
         elif name in cfg and name.startswith('towers_'): towers(path, cfg[name])
+        elif name.startswith('chars_player_'): chars(path, cfg['chars_player'], name[6:])
+        elif name in cfg and name.startswith('chars_'): chars(path, cfg[name])
         elif name.startswith('room_') and name != 'room_patches': room(path, name[5:], cfg['room_patches'].get(name[5:], []))
         else: print('  ? no rule for this name')
     if isl: import make_game_map; make_game_map.main()

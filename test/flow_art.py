@@ -14,8 +14,8 @@ async def main():
         async def shot(n):
             d=await ev("document.getElementById('lcd').toDataURL()"); open(f'test/shots/F_{n}.png','wb').write(base64.b64decode(d.split(',')[1]))
         check('all images load', await ev("Object.keys(FlowArt.src).length>0&&Object.keys(FlowArt.src).every(k=>FlowArt.img[k])"), await ev("Object.keys(FlowArt.src).join(' ')"))
-        check('every image has a user', await ev("Object.keys(FlowArt.src).every(k=>k==='map_home'||(k.startsWith('room_')?ROOMS[k.slice(5)]:k.startsWith('tower_')&&(WORLD_NODES[k.slice(6)]||['ship','rift'].includes(k.slice(6)))))"))
-        check('sizes', await ev("Object.entries(FlowArt.img).every(([k,i])=>k.startsWith('room_')?i.width===320&&i.height===192:k==='map_home'?i.width===320&&i.height===176:i.width===80&&i.height===67)"))
+        check('every image has a user', await ev("Object.keys(FlowArt.src).every(k=>k==='map_home'||(k.startsWith('char_')?(k.startsWith('char_player_')?TOWER_PORTRAITS.map(p=>p.id).concat(PORTRAIT_COLORS).includes(k.slice(12)):Object.keys(CHAR).some(c=>PortraitPNG.key(c)===k.slice(5))):k.startsWith('room_')?ROOMS[k.slice(5)]:k.startsWith('tower_')&&(WORLD_NODES[k.slice(6)]||['ship','rift'].includes(k.slice(6)))))"))
+        check('sizes', await ev("Object.entries(FlowArt.img).every(([k,i])=>k.startsWith('char_')?i.width===120&&i.height===20:k.startsWith('room_')?i.width===320&&i.height===192:k==='map_home'?i.width===320&&i.height===176:i.width===80&&i.height===67)"))
         await ev("localStorage.clear();SAVE.reset();SAVE.deck='white';grantPrecon('white');unlockPortrait('white',true);for(const t in TOWERS)SAVE.towerDeck[t]=null;for(const id in ROOMS)Room.visited[id]=true;0")
         for m in ['home','dominaria','multiverse','rift']:
             d=await ev(f"worldBg('{m}').toDataURL()"); open(f'test/shots/F_map_{m}.png','wb').write(base64.b64decode(d.split(',')[1]))

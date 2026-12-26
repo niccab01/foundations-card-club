@@ -197,10 +197,11 @@ function charSprite(id, dir, walk, flip) {
   return charCache[key] = c;
 }
 function drawChar(g, id, dir, walk, step, x, y) {
+  g.fillStyle = 'rgba(32,16,24,0.28)'; g.fillRect(x + 4, y + 15, 8, 2); g.fillRect(x + 3, y + 16, 10, 1);
+  if (FlowArt.person(g, id, dir, walk, step, x, y)) return;
   let img;
   if (dir === 'down' || dir === 'up') img = charSprite(id, dir, walk, walk && step % 2);
   else img = charSprite(id, 'side', walk, dir === 'left');
-  g.fillStyle = 'rgba(32,16,24,0.28)'; g.fillRect(x + 4, y + 15, 8, 2); g.fillRect(x + 3, y + 16, 10, 1);
   g.drawImage(img, x, y);
 }
 
@@ -579,7 +580,7 @@ function drawD20(g, x, y, fill, edge) {
 }
 // ---------- painted art (tools/flow): towers, rooms and small maps; anything without an image keeps its code-drawn version ----------
 const FlowArt = {
-  img: {}, src: window.FLOW_ART || {},
+  img: {}, poses: {}, src: window.FLOW_ART || {},
   init() { for (const k in this.src) { const im = new Image(); im.onload = () => { this.img[k] = im; this.loaded(k); }; im.src = this.src[k]; } },
   has(k) { return !!this.src[k]; },
   loaded(k) { // anything already drawn with the code version gets redrawn
@@ -588,6 +589,16 @@ const FlowArt = {
   },
   // a tower standing on (cx, by), like the code-drawn ones; the ship and the rift are centred on (cx, cy)
   tower(g, id, cx, by) { const im = this.img['tower_' + id]; if (!im) return false; shade(g, cx, by + 2, 13, 3); g.drawImage(im, cx - 40, by - 62); return true; },
+  // a painted character: six 20x20 poses (front, back, side; each standing and walking) around the old 16x16 sprite. The player looks like the avatar in use.
+  person(g, id, dir, walk, step, x, y) {
+    const im = this.img['char_' + PortraitPNG.key(id)]; if (!im) return false;
+    const side = dir !== 'down' && dir !== 'up', n = (side ? 4 : dir === 'up' ? 2 : 0) + (walk ? 1 : 0), flip = side ? dir === 'left' : walk && step % 2;
+    if (!this.poses[id = PortraitPNG.key(id) + n]) { const c = mkCanvas(20, 20), q = c.getContext('2d'); q.drawImage(im, -20 * n, 0); this.poses[id] = { c, ok: q.getImageData(0, 0, 20, 20).data.some(v => v) }; }
+    const p = this.poses[id]; if (!p.ok) return false;                   // this pose isn't on its sheet
+    if (!flip) g.drawImage(p.c, x - 2, y - 2);
+    else { g.save(); g.translate(x + 18, y - 2); g.scale(-1, 1); g.drawImage(p.c, 0, 0); g.restore(); }
+    return true;
+  },
   centred(g, id, cx, cy) { const im = this.img['tower_' + id]; if (!im) return false; shade(g, cx, cy + 20, 14, 3, 0.25); g.drawImage(im, cx - 40, cy - 34); return true; },
 };
 FlowArt.init();
