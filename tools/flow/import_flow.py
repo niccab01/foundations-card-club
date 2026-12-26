@@ -88,7 +88,7 @@ def halve(a):
             d = np.abs(q[:, None] - q[None]).sum((1, 2)) + q.sum(1) * 0.02; out[y, x] = [*q[d.argmin()], 255]
     return out
 
-def chars(path, sheet, who=None):
+def chars(path, sheet, who=None, touchups={}):
     """Reads the sprites square by square off the pose sheet's own 16x16 grid, plus 2 squares around for hats and feet.
     Flow sometimes paints squares half that size: those are read on their own grid and halved."""
     global REF
@@ -104,7 +104,9 @@ def chars(path, sheet, who=None):
         strips.setdefault(name, np.zeros((20, 120, 4), 'uint8'))[:, POSES.index(pose) * 20:][:, :20] = a
     for name, a in strips.items():
         on = a[..., 3] > 0; im = Image.fromarray(a[..., :3]).quantize(24, method=Image.Quantize.MAXCOVERAGE, kmeans=4, dither=Image.Dither.NONE).convert('RGB')
-        Image.fromarray(np.dstack([np.array(im), on * 255]).astype('uint8'), 'RGBA').save(os.path.join(OUT, f'char_{name}.png'))
+        px = np.dstack([np.array(im), on * 255]).astype('uint8')
+        for x, y, *rgb in touchups.get(name, []): px[y, x] = [*rgb, 255]          # squares fixed by hand (sheets.json)
+        Image.fromarray(px, 'RGBA').save(os.path.join(OUT, f'char_{name}.png'))
 
 def room(path, rid, patches):   # reference: 320x192 at 5x, centred on 342x192
     im = load(path, (1710, 960))
@@ -121,8 +123,8 @@ def main():
         if name.startswith('map_island'): island(path, int(name[10:])); isl = True
         elif name == 'map_home': home(path)
         elif name in cfg and name.startswith('towers_'): towers(path, cfg[name])
-        elif name.startswith('chars_player_'): chars(path, cfg['chars_player'], name[6:])
-        elif name in cfg and name.startswith('chars_'): chars(path, cfg[name])
+        elif name.startswith('chars_player_'): chars(path, cfg['chars_player'], name[6:], cfg['char_touchups'])
+        elif name in cfg and name.startswith('chars_'): chars(path, cfg[name], None, cfg['char_touchups'])
         elif name.startswith('room_') and name != 'room_patches': room(path, name[5:], cfg['room_patches'].get(name[5:], []))
         else: print('  ? no rule for this name')
     if isl: import make_game_map; make_game_map.main()
