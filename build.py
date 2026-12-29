@@ -21,7 +21,7 @@ def write(path, text):
         f.write(text)
 
 FILES = ['platform', 'engine', 'cards', 'cards_tsp', 'cards_fdn2', 'cards_fdn3', 'cards_plc', 'cards_usg2', 'cards_usg', 'cards_mir', 'cards_vis', 'cards_ulg',
-         'auto', 'ai', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'club_logic', 'spellfx', 'ui', 'world', 'world2', 'world_mir', 'world_urza', 'world_planes', 'ui_decks', 'towers', 'club']
+         'cards_block', 'FORGE', 'auto', 'ai', 'ai_fx', 'gfx', 'art', 'art_tower', 'art_tower2', 'collection', 'club_logic', 'spellfx', 'ui', 'world', 'world2', 'world_mir', 'world_urza', 'world_planes', 'ui_decks', 'towers', 'club']
 
 def page():
     parts = ['<script>window.CARD_DATA=' + read('data/carddata.json') + ';</script>']
@@ -42,6 +42,9 @@ def page():
             with open(os.path.join(fd, f), 'rb') as h: flow[f[:-4]] = 'data:image/png;base64,' + base64.b64encode(h.read()).decode('ascii')
     parts.append('<script>window.FLOW_ART=' + json.dumps(flow) + ';</script>')
     for f in FILES:
+        if f == 'FORGE':   # the card translator: four files in one private scope
+            parts.append('<script>\nwindow.FX = (function(){' + '\n'.join(read(f'src/{x}.js') for x in ['forge', 'forge_fx', 'forge_chain', 'forge_card']) + '\nreturn FX; })(); if (window.CARD_DATA) FX.init(IMPL, window.CARD_DATA);\n</script>')
+            continue
         parts.append('<script>\n' + read(f'src/{f}.js') + '\n</script>')
     return read('src/shell.html').replace('<!--SCRIPTS-->', '\n'.join(parts))
 

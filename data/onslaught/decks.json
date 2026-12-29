@@ -1,0 +1,62 @@
+{
+ "baitswitch": {
+  "name": "Bait & Switch",
+  "set": "ons",
+  "desc": "Bait & Switch uses morph creatures to deceive opponents. Flip your creatures at the perfect moment."
+ },
+ "celestialassault": {
+  "name": "Celestial Assault",
+  "set": "ons",
+  "desc": "Celestial Assault brings soldiers and angels to war. Blue-white tribal aggression."
+ },
+ "devastation": {
+  "name": "Devastation",
+  "set": "ons",
+  "desc": "Devastation unleashes primal fury. Green beasts and red burn devastate all opposition."
+ },
+ "elvishrage": {
+  "name": "Elvish Rage",
+  "set": "lgn",
+  "desc": "Play some quick Elves and blitz. Then play even more Elves and swarm. Then supersize your Elves and overwhelm! Your opponent will be reeling and feeling the hurt."
+ },
+ "goblinmob": {
+  "name": "Goblin Mob",
+  "set": "scg",
+  "desc": "Goblin Mob swarms with aggressive goblins. Red goblin tribal at its finest."
+ },
+ "ivorydoom": {
+  "name": "Ivory Doom",
+  "set": "ons",
+  "desc": "Ivory Doom combines clerics with dark magic. White-black tribal control."
+ },
+ "maxattax": {
+  "name": "Max Attax",
+  "set": "scg",
+  "desc": "Max Attax goes all-in on massive creatures. Green-black fatties end games decisively."
+ },
+ "morphmayhem": {
+  "name": "Morph Mayhem",
+  "set": "lgn",
+  "desc": "Morph Mayhem hides threats face-down. Flip creatures at opportune moments for maximum impact."
+ },
+ "pulverize": {
+  "name": "Pulverize",
+  "set": "scg",
+  "desc": "Pulverize combines storm magic with burn. Build up spell count for devastating finishes."
+ },
+ "slivershivers": {
+  "name": "Sliver Shivers",
+  "set": "lgn",
+  "desc": "A fan favorite returns-- the Slivers are loose! Each Sliver splices its own ability onto all other Slivers in play. And now, some even power up Slivers in your hand. Team up and take down."
+ },
+ "stormsurge": {
+  "name": "Storm Surge",
+  "set": "scg",
+  "desc": "Storm Surge rides the wave of spells. Blue-white storm with protective magic."
+ },
+ "zombiesunleashed": {
+  "name": "Zombies Unleashed",
+  "set": "lgn",
+  "desc": "The undead are ready to recruit some new members. Zombies with amplify, morph, and other nasty surprises will drag your opponent's creatures-- and your opponent-- deep into the abyss."
+ }
+}

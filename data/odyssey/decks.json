@@ -1,0 +1,62 @@
+{
+ "airrazers": {
+  "name": "Air Razers",
+  "set": "jud",
+  "desc": "The blitz is on! Score direct hits that obliterate everything in your way. Then reload with card drawing and deck manipulation. The \"Air Razers\" deck pounds your opponents into the ground."
+ },
+ "gravedanger": {
+  "name": "Grave Danger",
+  "set": "tor",
+  "desc": "Turn your graveyard into a resource. The \"Grave Danger\" deck makes your opponents pay dearly for each card in your graveyard, leaving their creatures bruised and confused."
+ },
+ "insanity": {
+  "name": "Insanity",
+  "set": "tor",
+  "desc": "Insanity embraces madness. Discard for value and deploy threats that love the graveyard."
+ },
+ "inundation": {
+  "name": "Inundation",
+  "set": "jud",
+  "desc": "Inundation floods the board with white creatures. Threshold unlocks even greater power."
+ },
+ "liftoff": {
+  "name": "Liftoff",
+  "set": "ody",
+  "desc": "Liftoff takes to the skies with flying creatures. Blue-white tempo with evasive threats."
+ },
+ "onetwopunch": {
+  "name": "One-Two Punch",
+  "set": "ody",
+  "desc": "One-Two Punch delivers a devastating combination. Green creatures and red burn finish games fast."
+ },
+ "painflow": {
+  "name": "Painflow",
+  "set": "jud",
+  "desc": "Painflow deploys threshold creatures. Fill your graveyard to unlock their full power."
+ },
+ "pressurecooker": {
+  "name": "Pressure Cooker",
+  "set": "ody",
+  "desc": "Pressure Cooker builds up to an explosive finish. Red-black aggression with sacrifice themes."
+ },
+ "sacrilege": {
+  "name": "Sacrilege",
+  "set": "tor",
+  "desc": "Sacrilege profits from death. White-black sacrifice themes generate value from dying creatures."
+ },
+ "spectralslam": {
+  "name": "Spectral Slam",
+  "set": "jud",
+  "desc": "Scare your opponents out of their wits with Phantoms-- nearly invincible creatures that just refuse to go away. The \"Spectral Slam\" deck will leave your enemies quaking with fear."
+ },
+ "trounceomatic": {
+  "name": "Trounce-O-Matic",
+  "set": "ody",
+  "desc": "Innocent little forest creatures become raging monstrosities when you cross the threshold. With the \"Trounce-O-Matic\" deck, your weenies morph into meanies with the help of deck-filtering cards that fill up your graveyard."
+ },
+ "wakingnightmares": {
+  "name": "Waking Nightmares",
+  "set": "tor",
+  "desc": "Waking Nightmares brings terror to opponents. Black's nightmares combine with red's fury."
+ }
+}

@@ -845,7 +845,7 @@ class Duel {
         optional: req.optional, cancelable: !!req.optional, onPick: (o) => this.answer(o.obj), onCancel: () => this.answer(null) })); break;
       case 'yesno': this.views.push(req.kind === 'mulligan' ? new MulliganView(this, req) : new YesNoView(this, req)); break;
       case 'choice': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: o, obj: o })), { onPick: (o) => this.answer(o.obj) })); break;
-      case 'color': this.views.push(new ListView(this, req.prompt, ['W', 'U', 'B', 'R', 'G'].map(c => ({ label: `{${c}} ${COLOR_NAME[c].toUpperCase()}`, obj: c })), { onPick: (o) => this.answer(o.obj) })); break;
+      case 'color': this.views.push(new ListView(this, req.prompt, (req.options && req.options.every(x => typeof x === 'string') ? req.options : ['W', 'U', 'B', 'R', 'G']).map(c => ({ label: `{${c}} ${COLOR_NAME[c].toUpperCase()}`, obj: c })), { onPick: (o) => this.answer(o.obj) })); break;
       case 'number': this.views.push(new NumberView(this, req)); break;
       case 'attackers': this.views.push(new AttackView(this, req)); break;
       case 'blockers': this.views.push(new BlockView(this, req)); break;
@@ -853,11 +853,11 @@ class Duel {
     }
   }
   isOwnAction(req) { const c = req.ctx; if (!c || this.G.stack.includes(c)) return false; return c.kind === 'spell' || (c.kind === 'ability' && this.activating); }
-  optLabel(o) { if (o.life !== undefined) return `${o.id === 0 ? 'YOU' : o.name} (player)`; if (o.kind === 'spell') return `Spell: ${o.name}`; return o.name; }
+  optLabel(o) { if (o.life !== undefined) return `${o.id === 0 ? 'YOU' : o.name} (player)`; if (o.kind === 'spell') return `Spell: ${o.name}`; if (o.kind === 'ability') return `Ability: ${o.name}`; return o.name; }
   optRight(o) {
     const G = this.G;
     if (o.life !== undefined) return `${o.life} LIFE`;
-    if (o.kind === 'spell') return o.controller === 0 ? 'YOURS' : 'OPP';
+    if (o.kind === 'spell' || o.kind === 'ability') return o.controller === 0 ? 'YOURS' : 'OPP';
     if (o.zone === 'graveyard') return 'GRAVE';
     return (G.isCreature(o) ? `${G.power(o)}/${G.toughness(o)} ` : '') + (o.controller === 0 ? 'YOU' : 'OPP');
   }
@@ -1083,7 +1083,7 @@ class Duel {
     if (G.isCreature(c) && c.sick && !G.hasKW(c, 'haste') && G.active === c.controller) { g.fillStyle = INK; g.fillRect(W - 8, artY, 7, 7); drawMini(g, 'Z', W - 6, artY + 1, '#f8f8f8'); }
     const badges = [];
     const CT = { spore: 'S', javelin: 'J', arrowhead: 'A', mining: 'M', storage: 'ST', time: 'TM', stun: 'SN', oil: 'OIL', flying: 'FLY', page: 'PG', verse: 'V', m1: '-1' };
-    for (const k in c.ctr) if (CT[k] && c.ctr[k] > 0) badges.push(CT[k] + (k === 'm1' ? 'x' + c.ctr[k] : c.ctr[k]));
+    for (const k in c.ctr) if (c.ctr[k] > 0) { const pm = /^([pm])(\d)([pm])(\d)$/.exec(k); badges.push(pm ? `${pm[1] === 'p' ? '+' : '-'}${pm[2]}/${pm[3] === 'p' ? '+' : '-'}${pm[4]}x${c.ctr[k]}` : (CT[k] || k.slice(0, 3).toUpperCase()) + (k === 'm1' ? 'x' + c.ctr[k] : c.ctr[k])); }
     if (c.regen > 0) badges.push('RG');
     if (c.isToken) badges.push('TKN');
     badges.slice(0, artH > 14 ? 2 : 1).forEach((b, i) => { const w = miniWidth(b); g.fillStyle = 'rgba(16,16,32,0.85)'; g.fillRect(1, H - 8 - i * 7, w + 2, 7); drawMini(g, b, 2, H - 7 - i * 7, '#f8f0a0'); });
@@ -1501,13 +1501,13 @@ class Duel {
   // ---- manual mana: tap a land (or other mana source) and leave the mana floating in your pool ----
   manaOf(card) { return this.G.manaSources(0).filter(s => s.c === card && !s.storage && !s.pool); }
   canTapForMana(card) {
-    return !!(this.req && this.req.type === 'priority' && card.controller === 0 && !card.tapped && !card.im.manaFor && this.manaOf(card).length);
+    return !!(this.req && this.req.type === 'priority' && card.controller === 0 && !card.tapped && (!card.im.manaFor || card.im.fxMana) && this.manaOf(card).length);
   }
   tapForMana(card) {
     const G = this.G, src = this.manaOf(card); if (!src.length) return;
     const col = src[0].col, n = src.length;
-    const apply = (c) => { G.payPlan([src[0]]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); }); };
-    const opts = col === 'any' ? ['W', 'U', 'B', 'R', 'G'] : (/^[WUBRGC]{2}$/.test(col) ? col.split('') : null);
+    const apply = src[0].alts ? (c) => { G.payPlan([{ ...src[0], use: c }]).then(() => { G.addPool(0, c, 1); Sound.sfx('land'); }); } : (c) => { G.payPlan([src[0]]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); }); };
+    const opts = col === 'any' ? ['W', 'U', 'B', 'R', 'G'] : (/^[WUBRGC]{2,}$/.test(col) ? col.split('') : null);
     if (!opts) { apply(col); return; }
     this.views.push(new ListView(this, `${card.name}: add which color?`, opts.map(c => ({ label: `{${c}} ${COLOR_NAME[c] ? COLOR_NAME[c].toUpperCase() : 'COLORLESS'}`, obj: c })),
       { cancelable: true, onPick: (o) => { this.views.pop(); apply(o.obj); }, onCancel: () => this.views.pop() }));
@@ -1529,20 +1529,23 @@ class Duel {
       if (a.kind === 'cast') {
         const v = a.v; let label;
         const cst = () => costString(G.spellCost(0, card, v)) || '{0}';
-        if (v.free) label = 'CAST FREE (OMNISCIENCE)';
+        const xc = () => { const l = G.fxCosts(card, v).flatMap(k => k.parts.map(q => q.label)); return cst() + (l.length ? ', ' + l.join(', ').toUpperCase() : ''); };
+        if (v.may) label = (v.free ? 'CAST FOR FREE' : 'CAST FROM ' + v.from.toUpperCase() + ' ' + cst()) + (v.mode !== undefined ? ': ' + card.im.modes[v.mode].label.toUpperCase() : '') + (v.kicked ? ' KICKED' : '');
+        else if (v.free) label = 'CAST FREE (OMNISCIENCE)';
         else if (v.suspend) label = 'SUSPEND';
         else if (v.morph) label = 'CAST FACE DOWN {3}';
-        else if (v.buyback) label = 'BUYBACK ' + cst();
-        else if (v.altCost) label = 'CAST ALT. COST ' + cst();
+        else if (v.buyback) label = 'BUYBACK ' + xc();
+        else if (v.altCost) label = 'CAST ALT. COST ' + xc();
         else if (v.gyCast || v.muldrotha) label = 'CAST FROM GRAVE ' + cst();
         else if (v.from === 'exile' && v.mode === undefined) label = 'CAST FROM EXILE ' + cst();
-        else if (v.kicked) label = 'CAST KICKED ' + costString(G.spellCost(0, card, v));
+        else if (v.flashed) label = 'CAST AS AN INSTANT ' + xc();
+        else if (v.kicked) label = 'CAST KICKED ' + xc() + (v.mode !== undefined ? ': ' + card.im.modes[v.mode].label.toUpperCase() : '');
         else if (v.alt === 'sac') label = 'CAST (SAC A CREATURE)';
         else if (v.alt === 'pay') label = 'CAST (PAY ' + costString(G.spellCost(0, card, v)) + ')';
-        else if (v.flashback) label = 'FLASHBACK ' + costString(G.spellCost(0, card, v));
+        else if (v.flashback) label = 'FLASHBACK ' + xc();
         else if (v.mode !== undefined) label = 'MODE: ' + card.im.modes[v.mode].label.toUpperCase();
         else if (v.from === 'library') label = 'CAST FROM LIBRARY';
-        else label = 'CAST ' + costString(G.spellCost(0, card, v));
+        else label = 'CAST ' + (card.im.fxAdd ? xc() : costString(G.spellCost(0, card, v)));
         out.push({ label, short: richWidth(label) > 100 ? 'CAST' : label, fn: () => this.withPool(() => this.answer(a)) });
       }
       if (a.kind === 'discard') out.push({ label: 'DISCARD IT', short: 'DISCARD', fn: () => this.answer(a) });
@@ -1556,16 +1559,17 @@ function poolString(pool) { let s = ''; for (const c of ['W', 'U', 'B', 'R', 'G'
 
 // ---------------- duel views ----------------
 class MenuView {
+  foeHand() { const G = this.d.G; return G.P(1).hand.length > 0 && (G.controls(0, c => c.name === 'Telepathy') || G.P(1).hand.some(c => G.hit('Look', c))); }
   constructor(d) { this.d = d; this.sel = 0; this.opts = null; }
   items() {
     const G = this.d.G, myTurn = G.active === 0;
     let pass = 'PASS';
     if (myTurn && !G.stack.length) pass = G.step === 'main1' ? 'COMBAT' : G.step === 'main2' ? 'END TURN' : 'PASS';
     if (G.stack.length) pass = 'RESOLVE';
-    return ['HAND', 'FIELD', 'GRAVE', 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE'];
+    return ['HAND', 'FIELD', 'GRAVE', 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE', ...(this.foeHand() ? ['FOE HAND'] : [])];
   }
   update() {
-    const d = this.d, n = 9; // two rows of five (the last slot is empty)
+    const d = this.d, n = this.items().length; // two rows of five (the last slot shows the opponent's hand when you may see it)
     if (Input.p('left')) { this.sel = (this.sel + n - 1) % n; Sound.sfx('move'); }
     if (Input.p('right')) { this.sel = (this.sel + 1) % n; Sound.sfx('move'); }
     if (Input.p('up') || Input.p('down')) { this.sel = this.sel < 5 ? Math.min(n - 1, this.sel + 5) : this.sel - 5; Sound.sfx('move'); }
@@ -1580,6 +1584,7 @@ class MenuView {
       else if (it === 'GRAVE') d.views.push(new GraveView(d));
       else if (it === 'EXILE') { const v = new GraveView(d); v.exile = true; d.views.push(v); }
       else if (it === 'LOG') d.views.push(new LogView(d));
+      else if (it === 'FOE HAND') d.views.push(new ListView(d, `${d.G.P(1).name}'s hand`, d.G.P(1).hand.map(o => ({ label: o.name, right: '', obj: o })), { cancelable: true, onPick: (o) => d.views.push(new CardDetailView(d, o.obj, [])), onCancel: () => d.views.pop() }));
       else if (it === 'STACK') d.views.push(new StackView(d));
       else if (it === 'OPTIONS') { const ov = new OptionsView(() => d.views.pop()); d.views.push({ full: true, update: () => ov.update(), draw: () => ov.draw() }); }
       else if (it === 'CONCEDE') d.views.push(new ConfirmView(d, 'Concede this duel?', () => { d.conceded = true; d.G.P(0).lost = true; d.G.over = true; d.G.winner = 1; d.answer({ kind: 'pass' }); if (d.pendingSay) { d.pendingSay.res(); d.pendingSay = null; } if (d.anim) { const a = d.anim; d.anim = null; a.res(); } }));
@@ -1813,7 +1818,7 @@ class ListView {
     this.items.slice(this.scroll, this.scroll + this.nvis()).forEach((it, i) => {
       const y = yi + i * 8;
       const cw = it.cost ? richWidth(it.cost) : (it.right ? miniWidth(it.right) + 4 : 0);
-      drawRich(ctx, fit(it.label, PTW - 8 - cw), 15, y);
+      { let lb = it.label; if (this.scroll + i === this.sel && richWidth(lb) > PTW - 8 - cw) { const tk = lb.match(/\{[^}]*\}|./g), over = tk.length - Math.floor(tk.length * (PTW - 8 - cw) / richWidth(lb)) + 2, k = Math.max(0, Math.min(over, Math.floor((frame % ((over + 16) * 10)) / 10) - 6)); lb = tk.slice(k).join(''); } drawRich(ctx, fit(lb, PTW - 8 - cw), 15, y); } // a long line scrolls while it's selected
       if (it.cost) drawRich(ctx, it.cost, PTR - cw, y);
       else if (it.right) drawMini(ctx, it.right, PTR - miniWidth(it.right), y + 1, it.right.endsWith('OPP') ? PAL.red : PAL.mid);
       if (this.scroll + i === this.sel) drawText(ctx, '▶', 7, y);

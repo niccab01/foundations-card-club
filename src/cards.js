@@ -614,5 +614,6 @@ if (typeof module !== 'undefined') { require('./cards_tsp.js').addTSP(IMPL, { S,
   require('./cards_mir.js').addMIR(IMPL, { S, etb, attacks });
   require('./cards_vis.js').addVIS(IMPL, { S, etb, attacks });
   require('./cards_ulg.js').addULG(IMPL, { S, etb });
-  require('./auto.js').autoImpl(IMPL, JSON.parse(require('fs').readFileSync(__dirname + '/../data/carddata.json')));
+  require('./cards_block.js').addBLOCK(IMPL);
+  { const data = JSON.parse(require('fs').readFileSync(__dirname + '/../data/carddata.json')); require('./forge_load.js').FX.init(IMPL, data); require('./auto.js').autoImpl(IMPL, data); }
   module.exports = { IMPL }; }

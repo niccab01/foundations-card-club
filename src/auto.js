@@ -20,7 +20,7 @@ const PRO = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' };
 function autoImpl(IMPL, data) {
   for (const [name, def] of Object.entries(data.cards)) {
     if (!def.fk && !def.mana && !def.etbTapped) continue;
-    let im = IMPL[name];
+    let im = IMPL[name]; if (im && im.fxCard) continue;
     if (!im) { im = IMPL[name] = { _auto: true }; }
     if (def.mana && im.mana === undefined && !im.manaFor) im.mana = def.mana;
     if (def.etbTapped && im.entersTapped === undefined) im.entersTapped = true;
