@@ -86,7 +86,8 @@ function baseOf(b) {
   if (b === 'Triggered') return ['spell', (G, o) => o.kind === 'ability' && !!o.trigger];
   if (b === 'SpellAbility') return ['spell', (G, o) => isS(o)];
   if (FXTYPES.includes(b)) return [b === 'Creature' ? 'creature' : 'perm', (G, o) => !!o && !isP(o) && G.isType(isS(o) ? o.card || o.source : o, b)];
-  if (['Snow', 'Legendary', 'World'].includes(b)) return ['perm', (G, o) => !!o.def && o.def.super.includes(b)];
+  if (b === 'Snow') return ['perm', (G, o) => !!o.def && (o.zone === 'battlefield' ? G.isSnow(o) : o.def.super.includes('Snow'))];
+  if (['Legendary', 'World'].includes(b)) return ['perm', (G, o) => !!o.def && o.def.super.includes(b)];
   if (b === 'Basic') return ['perm', (G, o) => !!o.def && o.def.super.includes('Basic')];
   if (FX.subs.has(b)) return ['perm', (G, o) => !!o && !isP(o) && G.hasSub(isS(o) ? o.card || o.source : o, b)];
   { const x = FX.X.base[b]; if (x) return x; }
@@ -141,7 +142,7 @@ function prop(r, ab, kind) {
     TopLibrary: (G, o) => G.P(o.owner).library[0] === o, sameName: () => true, inZoneHand: (G, o) => o.zone === 'hand', inZoneGraveyard: (G, o) => o.zone === 'graveyard', inRealZoneBattlefield: (G, o) => o.zone === 'battlefield',
     Above: (G, o, cx) => { const g = G.P(cx.self.owner).graveyard; return g.includes(o) && g.indexOf(o) > g.indexOf(cx.self); }, DirectlyAbove: (G, o, cx) => { const g = G.P(cx.self.owner).graveyard; return g.includes(o) && g.indexOf(o) === g.indexOf(cx.self) + 1; },
     attackedThisCombat: (G, o) => !!G.combat && o.flags.turn_atkIn === G.combat, blockedThisCombat: (G, o) => !!G.combat && o.flags.turn_blkIn === G.combat, blockedBySourceLKI: (G, o, cx) => P.blockedBySource(G, o, cx) || !!(cx.self.lk && cx.self.lk.blockedL && cx.self.lk.blockedL.includes(o)),
-    blockedBySourceThisTurn: (G, o, cx) => ((cx.self.zone === 'battlefield' ? cx.self.flags.turn_blockedL : cx.self.lk && cx.self.lk.blockedL) || []).includes(o), attackedOrBlockedSinceYourLastUpkeep: (G, o) => o.flags.acted !== undefined && o.flags.acted >= G.turn - 2,
+    blockedBySourceThisTurn: (G, o, cx) => ((cx.self.host || cx.self).zone === 'battlefield' ? (cx.self.host || cx.self).flags.turn_blockedL || [] : ((cx.self.host || cx.self).lk || {}).blockedL || []).includes(o), attackedOrBlockedSinceYourLastUpkeep: (G, o) => o.flags.acted !== undefined && o.flags.acted >= G.turn - 2,
     greatestPower: (G, o) => G.isCreature(o) && G.creatures().every(x => G.power(x) <= G.power(o)), hasFewerLandsInPlayThanYou: (G, o, cx) => G.lands(o.id).length < G.lands(cx.pid).length, 'sharesCreatureTypeWithAll Tapped': (G, o, cx) => ((cx.paid && cx.paid.tapped) || []).every(x => shareType(G, o, x)),
     hasFewerCreaturesInPlayThanYou: (G, o, cx) => G.creatures(o.id).length < G.creatures(cx.pid).length, withMoreCreaturesThanTriggeredPlayer: (G, o, cx) => G.creatures(o.id).length > G.creatures(cx.t.player.id).length, withMoreLandsThanTriggeredPlayer: (G, o, cx) => G.lands(o.id).length > G.lands(cx.t.player.id).length, hasMoreLifeThanTriggeredPlayer: (G, o, cx) => o.life > cx.t.player.life,
     hasMoreCardsInHandThanTriggeredPlayer: (G, o, cx) => o.hand.length > cx.t.player.hand.length, hasNoAbilities: null,
@@ -158,7 +159,8 @@ function prop(r, ab, kind) {
   if ((m = /^MostProminentColor (\w+)$/.exec(r))) { const col = FXCOL[m[1]]; return (G) => { const n = {}; for (const c of G.battlefield) for (const k of G.colorsOf(c)) n[k] = (n[k] || 0) + 1; return (n[col] || 0) > 0 && Object.values(n).every(x => x <= n[col]); }; }
   if (FXTYPES.includes(r)) return (G, o) => G.isType(cardOf(o), r);
   if (FXCOL[r.toLowerCase()] && r === cap(r)) { const c = FXCOL[r.toLowerCase()]; return (G, o) => FX.cols(G, cardOf(o)).includes(c); }
-  if (['Basic', 'Snow', 'Legendary', 'World'].includes(r)) return (G, o) => cardOf(o).def.super.includes(r);
+  if (r === 'Snow') return (G, o) => o.zone === 'battlefield' ? G.isSnow(o) : cardOf(o).def.super.includes(r);
+  if (['Basic', 'Legendary', 'World'].includes(r)) return (G, o) => cardOf(o).def.super.includes(r);
   if (r === 'Token') return P.token;
   if (r === 'Permanent') return (G, o) => !G.isType(cardOf(o), 'Instant') && !G.isType(cardOf(o), 'Sorcery');
   if ((m = /^(cmc|power|toughness)(LE|GE|EQ|LT|GT|NE)(\w+)$/.exec(r))) {

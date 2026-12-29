@@ -41,7 +41,7 @@ FX.chain = (raw, ab) => {
   if (p.PresentPlayer && p.PresentPlayer !== 'You') uns('present player'); if (p.DB && p.Cost) uns('cost on a follow-up effect');
   if (p.ValidTgts) {
     const v = FX.valid(p.ValidTgts, ab), kinds = [...v.kinds], playerOnly = kinds.every(k => k === 'player');
-    const z = p.TgtZone || (api === 'Counter' || p.TargetType ? 'Stack' : /^ChangeZone/.test(api) && p.Hidden !== 'True' && !playerOnly ? (p.Origin || 'Battlefield') : 'Battlefield'), zones = z.split(',').map(s => s.trim().toLowerCase());
+    const z = p.TgtZone || (api === 'Counter' || api === 'CopySpellAbility' || p.TargetType ? 'Stack' : /^ChangeZone/.test(api) && p.Hidden !== 'True' && !playerOnly ? (p.Origin || 'Battlefield') : 'Battlefield'), zones = z.split(',').map(s => s.trim().toLowerCase());
     for (const w of zones) if (!['battlefield', 'graveyard', 'stack', 'exile'].includes(w)) uns('target zone ' + z); if (p.TargetMin === 'OneEach') uns('one of each');
     const twd = p.TargetsWithDefinedController ? FX.defined(p.TargetsWithDefinedController, ab) : null, own = (o) => isP(o) ? o.id : o.zone === 'battlefield' ? o.controller : o.owner; let vas = null; if (p.ValidAfterStack) { const m = /^Ability\.IsTargeting Player\.HasCardsInHand_Card_GE(\w+)$/.exec(p.ValidAfterStack) || (FX.X.vas[p.ValidAfterStack] ? null : uns('valid after stack')), y = m ? FX.count(m[1], ab) : null; vas = m ? (G, o, cx) => o.hand.length >= y(cx) : FX.X.vas[p.ValidAfterStack](ab); }
     node.tgt = { extra: (G, o, cx, chosen) => (!twd || twd(cx).some(q => own(o) === own(q))) && (!vas || vas(G, o, cx)) && (!p.TargetsWithSameController || !chosen || !chosen.length || own(chosen[0]) === own(o)), by: p.TargetingPlayer ? FX.defined(p.TargetingPlayer, ab) : null, v, tt: p.TargetType ? FX.valid(p.TargetType, ab) : null, min: p.TargetMin !== undefined ? FX.count(p.TargetMin, ab) : () => 1, max: p.TargetMax !== undefined ? FX.count(p.TargetMax, ab) : () => 1, zones, playerOnly, kinds,
@@ -137,7 +137,7 @@ const PLAYERY = new Set(['GainLife', 'LoseLife', 'SetLife', 'LosesGame', 'Draw',
 FX.evalNode = (n, cx) => {
   try {
     if (n.cond && !n.cond({ ...cx, targeted: cx.targeted || [] })) return 0; let r = 0;
-    if (n.tgt && n.tv) r = (cx.own || []).reduce((t, o) => t + n.tv(cx, o), 0); else if (n.gv) r = n.gv(cx);
+    if (n.tgt && n.tv && !n.defFirst) r = (cx.own || []).reduce((t, o) => t + n.tv(cx, o), 0); else if (n.gv) r = n.gv(cx);
     else if (n.tv) { const you = cx.G.P(cx.pid), self = cx.self.host || cx.self, d = n.p.Defined ? FX.defined(n.p.Defined)(cx) : PLAYERY.has(n.api) || (n.api === 'Sacrifice' && n.p.SacValid && n.p.SacValid !== 'Self') || (n.api === 'ChangeZone' && (n.p.ChangeType || n.p.Hidden || /Library|Hand/.test(n.p.Origin || ''))) ? [you] : [self]; r = d.reduce((t, o) => t + n.tv(cx, o), 0); }
     return Number.isFinite(r) ? r : 0;
   } catch (e) { FX.aiErr(e, n.api); return 0; }

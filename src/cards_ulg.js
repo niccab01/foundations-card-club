@@ -18,7 +18,7 @@ function addULG(IMPL, H) {
   const sacDraw = (cost = { g: 2 }) => ({ label: `Draw a card (${'{' + cost.g + '}'}, sacrifice)`, cost, sac: true, effect: async (G, item) => { await G.draw(item.controller, 1); }, ai: 'sacdraw' });
   const shrinkSac = (n, cost) => ({ label: `-${n}/-${n} (T, sacrifice)`, tap: true, sac: true, cost, targets: [hostileCr(`Which creature gets -${n}/-${n}?`)], effect: async (G, item) => { const t = G.tv(item, 0); if (t) { G.pump(t, -n, -n); await say(G, `${t.name} gets -${n}/-${n}.`); } }, ai: 'shrinksac', n });
   const untapLands = async (G, pid, n) => { let k = 0; for (const l of G.lands(pid)) if (l.tapped && k < n) { l.tapped = false; k++; } if (k) await say(G, `${G.P(pid).name} untaps ${k} land${k > 1 ? 's' : ''}.`); G.onUpdate(); };
-  const manland = (cost, spec) => ({ abilities: [{ label: `Becomes a ${spec.p}/${spec.t} ${spec.sub[0]} until end of turn`, cost, cond: (G, c) => !c.flags.animated,
+  const manland = (cost, spec) => ({ entersTapped: true, abilities: [{ label: `Becomes a ${spec.p}/${spec.t} ${spec.sub[0]} until end of turn`, cost, cond: (G, c) => !c.flags.animated,
     effect: async (G, item, self) => { self.flags.animated = { p: spec.p, t: spec.t, sub: spec.sub, kw: spec.kw || [], colors: spec.colors, eot: true }; G.onUpdate(); await say(G, `${self.name} becomes a ${spec.p}/${spec.t} creature until end of turn.`); }, ai: 'manland' }].concat(spec.more || []) });
   const blackInHand = (G, pid, except) => G.P(pid).hand.filter(c => c !== except && G.isColor(c, 'B')).length;
   const exileAllNamed = async (G, victim) => { // Eradicate / Quash / Splinter
@@ -37,7 +37,7 @@ function addULG(IMPL, H) {
   const empty = {}; // keyword-only cards: the keywords come from the card data
   add({
     // ---------- keyword-only ----------
-    'Simian Grunts': empty, 'Defender of Chaos': empty, 'Bloated Toad': empty, 'Darkwatch Elves': empty, 'Yavimaya Scion': empty,
+    'Simian Grunts': {}, 'Defender of Chaos': {}, 'Bloated Toad': {}, 'Darkwatch Elves': {}, 'Yavimaya Scion': {},
     'Thran War Machine': { mustAttack: true }, 'Wall of Glare': { extraBlock: 99 },
     // ---------- green / white (Crusher, Fiendish Nature) ----------
     'Defense of the Heart': { triggers: [(G, self, ev) => (ev.type === 'step' && ev.step === 'upkeep' && ev.active === self.controller && self.zone === 'battlefield' && G.creatures(G.opp(self.controller)).length >= 3) ? { text: 'Sacrifice it: search for two creatures.', resolve: async (G2) => {

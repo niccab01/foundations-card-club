@@ -97,6 +97,7 @@ class AI {
     }
     if (req.slot && req.slot.kind === 'gy') return bestBy(opts, c => value(G, c) + (G.isLand(c) ? -1 : 0));
     if (req.slot && req.slot.kind === 'spell') return bestBy(theirs, s => value(G, s)) || (req.optional ? null : opts[0]);
+    if (req.slot && req.slot.kind === 'player' && /draws? |gains? /.test(req.slot.prompt || req.prompt || '') && !/discard|lose/.test(req.slot.prompt || '')) return mine[0] || opts[0]; // "target player draws four cards"
     if (req.slot && req.slot.kind === 'player') return theirs[0] || (req.optional ? null : opts[0]);
     if (hostileFight) {
       const mineT = req.chosen && req.chosen[0] && req.chosen[0].o;

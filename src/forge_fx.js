@@ -14,7 +14,11 @@ const need = (G, c) => Math.max(0, G.toughness(c) - c.damage);
 const COLOR_NAME_FX = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
 FX.COLN = COLOR_NAME_FX;
 // which objects an effect applies to: its own targets, else Defined, else the fallback
+const DEFFIRST = new Set(['GainLife', 'LoseLife', 'Draw', 'Regenerate', 'PeekAndReveal', 'Mill']);
+// the AI's guess for a number that is only known later ("the revealed card's mana value")
+const later = (expr, ab) => { const m = /^([-+]?)(\w+)$/.exec(expr || ''); return m && ab.sv && /^Remembered\$/.test(ab.sv[m[2]] || '') ? (m[1] === '-' ? -2 : 2) : 0; };
 const objsOf = (p, ab, node, fallback) => {
+  if (node.tgt && p.Defined && DEFFIRST.has(node.api)) { node.defFirst = true; return FX.defined(p.Defined, ab); } // "you gain 2 life for each creature target opponent controls"
   if (node.tgt) return (cx) => cx.own || [];
   if (p.Defined) return FX.defined(p.Defined, ab);
   return fallback ? FX.defined(fallback, ab) : () => [];
@@ -131,11 +135,11 @@ def('DealDamage', 'DamageMap CombatDamage ReplaceDyingDefined ReplaceDyingCondit
     if (rd && (!p.ReplaceDyingCondition || FX.kicked(cx))) for (const o of l) if (!isP(o) && rd(G, o, cx)) o.flags.exileIfDies = true;
     const hit = []; for (const [o, q] of out) { const dealt = await G.damage(s, o, q, { unpreventable: p.NoPrevention === 'True' }); hit.push(`${dealt} to ${o.name}`); if (dealt && p.RememberDamaged === 'True') pushRem(cx, [o]); }
     await G.msg(`${s.name} deals ${hit.join(' and ')}.`);
-  }, tv: (cx, o) => dmgTV(cx, o, div ? Math.max(1, Math.floor(n(cx) / Math.max(1, (cx.own || [1]).length))) : n(cx)) };
+  }, tv: (cx, o) => dmgTV(cx, o, !n(cx) && later(p.NumDmg, ab) ? 3 : div ? Math.max(1, Math.floor(n(cx) / Math.max(1, (cx.own || [1]).length))) : n(cx)) };
 });
-def('DamageAll', 'NumDmg ValidCards ValidPlayers ValidDescription DamageSource RememberDamaged NoPrevention', (p, ab) => {
+def('DamageAll', 'NumDmg ValidCards ValidPlayers ValidDescription DamageSource RememberDamaged NoPrevention', (p, ab, node) => {
   const n = FX.count(p.NumDmg, ab), vc = p.ValidCards ? FX.valid(p.ValidCards, ab) : null, vp = p.ValidPlayers ? FX.defined(p.ValidPlayers, ab) : null, src = dmgSrc(p, ab);
-  const list = (cx) => (vc ? cx.G.battlefield.filter(c => vc(cx.G, c, cx)) : []).concat(vp ? vp(cx) : []);
+  const list = (cx) => (vc ? cx.G.battlefield.filter(c => vc(cx.G, c, cx) && (!node.tgt || !(cx.own || []).some(isP) || cx.own.some(q => q.id === c.controller))) : []).concat(vp ? vp(cx) : []);
   return { time: 'sweep', run: async (cx) => {
     const k = n(cx), l = list(cx), s = src(cx); if (k <= 0) return;
     await cx.G.msg(`${s.name} deals ${k} damage to ${p.ValidDescription ? p.ValidDescription.replace(/\.$/, '') : 'each of them'}.`);
@@ -270,7 +274,7 @@ def('DigUntil', 'Optional Valid ValidDescription FoundDestination RevealedDestin
     const found = [], seen = []; for (const c of q.library.slice()) { if (v(G, c, cx)) { found.push(c); if (found.length >= n(cx)) break; } else seen.push(c); }
     await G.msg(`${q.name} reveals ${seen.length > 6 ? seen.length + ' cards, then ' + (names(found) || 'nothing') : names(seen.concat(found)) || 'nothing'}.`);
     if (p.RememberFound) pushRem(cx, found); if (p.ImprintFound) FX.mem(cx.self).imp.push(...found); if (p.RememberRevealed) pushRem(cx, seen);
-    if (!p.NoMoveFound) for (const c of found) await go(cx, c, p.FoundDestination || 'Hand', p.FoundLibraryPosition || '0');
+    if (!p.NoMoveFound) { if (!p.FoundDestination && p.RevealedDestination) seen.push(...found); else for (const c of found) await go(cx, c, p.FoundDestination || 'Hand', p.FoundLibraryPosition || '0'); } // "put the revealed cards on the bottom" includes the one that was found
     if (!p.NoMoveRevealed) { if (p.RevealRandomOrder || (p.RevealedDestination || 'Library') === 'Library') G.shuffle(seen); for (const c of seen) await go(cx, c, p.RevealedDestination || 'Library', p.RevealedLibraryPosition || '-1'); }
     if (p.Shuffle === 'True') await G.shuffleLib(q.id);
   } }, tv: () => 3 };
@@ -320,7 +324,7 @@ const moveTV = (cx, o, dest, steal) => {
   if (o.zone === 'battlefield') { if (dest === 'battlefield') return 0.2; if (dest === 'hand') return s > 0 ? (o.isToken ? v : v * 0.5) : (o.attachedTo ? 0 : -v * 0.45); return s * v; }
   return 1;
 };
-def('ChangeZone', 'Reorder ForgetOtherRemembered ThisDefinedAndTgts StaticEffect ShuffleChangedPile AlreadyRevealed Origin Destination ChangeType ChangeNum ChangeTypeDesc Chooser DefinedPlayer Mandatory Optional Shuffle ShuffleNonMandatory LibraryPosition Tapped GainControl AttachedTo RememberChanged ForgetChanged RememberTargets Imprint Reveal NoReveal SelectPrompt AtEOT WithCountersType WithCountersAmount RememberLKI NoShuffle AtRandom NoLooking Duration SkipCancelPrompt ExileFaceDown ImprintLast ForgetOtherTargets Unimprint', (p, ab, node) => {
+def('ChangeZone', 'Reorder ForgetOtherRemembered ThisDefinedAndTgts StaticEffect ShuffleChangedPile AlreadyRevealed Origin Destination ChangeType ChangeNum ChangeTypeDesc Chooser DefinedPlayer Mandatory Optional Shuffle ShuffleNonMandatory LibraryPosition Tapped GainControl AttachedTo RememberChanged ForgetChanged RememberTargets Imprint Reveal NoReveal MustPick SelectPrompt AtEOT WithCountersType WithCountersAmount RememberLKI NoShuffle AtRandom NoLooking Duration SkipCancelPrompt ExileFaceDown ImprintLast ForgetOtherTargets Unimprint', (p, ab, node) => {
   const dest = (p.Destination || '').toLowerCase(), origin = (p.Origin || 'Battlefield').split(',').map(s => s.trim().toLowerCase()).filter(z => z !== 'sideboard');
   if (!ZONES.includes(dest) || !origin.length) uns('zone ' + p.Origin + '>' + p.Destination); if (!EOTS.has(p.AtEOT)) uns('at eot ' + p.AtEOT);
   if (p.Duration && !['UntilHostLeavesPlay', 'Permanent'].includes(p.Duration)) uns('changezone duration');
@@ -355,7 +359,7 @@ def('ChangeZone', 'Reorder ForgetOtherRemembered ThisDefinedAndTgts StaticEffect
     for (const z of origin) { const src = z === 'battlefield' ? G.battlefield.filter(c => scoped || c.controller === q.id) : z === 'any' || z === 'all' ? [...q.hand, ...q.graveyard, ...q.library] : q[z]; for (const c of src || []) if (v(G, c, cx) && !pool.includes(c)) pool.push(c); }
     if (p.Optional && !await yes(cx, q.id, `${lib ? 'Search your library for' : 'Choose'} ${desc}?`)) continue;
     if (lib && cp === q.id) await G.whileSearching(q.id);
-    let picks = []; const max = all || anyN ? pool.length : Math.min(pool.length, n(cx)), must = p.Mandatory === 'True' && !anyN && !lib || (!lib && !p.Mandatory && !p.Optional && !anyN && p.Hidden === 'True' && origin[0] === 'battlefield');
+    let picks = []; const max = all || anyN ? pool.length : Math.min(pool.length, n(cx)), must = p.Mandatory === 'True' && !anyN && (!lib || !p.ChangeType || p.ChangeType === 'Card') || p.MustPick === 'True' || (!lib && !p.Mandatory && !p.Optional && !anyN && p.Hidden === 'True' && origin[0] === 'battlefield');
     const score = (o) => { const mine = (o.zone === 'battlefield' ? o.controller : o.owner) === cp, inP = o.zone === 'battlefield'; const val = G.isLand(o) && !G.isCreature(o) ? (inP ? 2 : (G.lands(cp).length < 5 ? 4 : 1) + ((G.P(cp).deckColors || []).includes(typeof o.im.mana === 'string' ? o.im.mana : '') && !G.lands(cp).some(x => x.name === o.name) ? 1 : 0)) : FXV(G, o) - (dest === 'hand' && !inP && G.cmc(o) > G.lands(cp).length + 3 ? 3 : 0); if (dest === 'battlefield') return mine || p.GainControl ? val : -val; if (dest === 'hand') return inP ? (mine ? -val : val) : mine ? val : -val; if (dest === 'graveyard' && lib) return val; return mine ? -val : val; };
     if (all) picks = pool.slice(); else if (p.AtRandom) { const l = pool.slice(); G.shuffle(l); picks = l.slice(0, max); }
     else { const left = pool.slice(); for (let i = 0; i < (each ? each.length : max) && left.length; i++) { const uniq = each ? left.filter((c, j) => each[i](G, c, cx) && left.findIndex(o => o.name === c.name) === j) : lib ? left.filter((c, j) => left.findIndex(o => o.name === c.name) === j) : left.slice(); if (!uniq.length) continue; const c = await G.ask(cp, { type: 'card', prompt: `${verb}: ${desc}${max > 1 ? ` (${max - i} left)` : ''}`, options: uniq, optional: !must, kind: 'fxpick', fxScore: score }); const z = left.includes(c) ? c : must ? left[0] : null; if (!z) { if (each) continue; break; } picks.push(z); left.splice(left.indexOf(z), 1); } }
@@ -442,7 +446,7 @@ def('Pump', pumpKeys + ' CanBlockAmount ActivationFirstCombat', (p, ab, node) =>
     if (I.sp.includes('stay')) return side(cx, o) * (o.tapped ? V(cx, o) * 0.4 : 0.2);
     if (k.includes('cantblock')) return side(cx, o) * (G.active === cx.pid && ['main1', 'begincombat'].includes(G.step) && !o.tapped && G.creatures(cx.pid).some(x => G.canAttack(x)) ? 1.5 + V(cx, o) * 0.2 : 0.05);
     if (k.some(z => ['pacified', 'cantattack', 'nocombatdmg', 'nodmgby', 'nocombatby', 'defender'].includes(z))) return side(cx, o) * (G.combat && G.isAttacking(o) ? G.power(o) * 0.6 : 0.2);
-    return pumpWorth(cx, o, I.a(cx), I.d(cx), k) + (perm ? -side(cx, o) * (I.a(cx) + I.d(cx) + k.length) : 0);
+    return pumpWorth(cx, o, I.a(cx) || later(p.NumAtt, ab), I.d(cx) || later(p.NumDef, ab), k) + (perm ? -side(cx, o) * (I.a(cx) + I.d(cx) + k.length) : 0);
   } };
 });
 def('PumpAll', pumpKeys + ' ValidCards ValidDescription', (p, ab, node) => {
