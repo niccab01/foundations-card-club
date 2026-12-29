@@ -181,11 +181,14 @@ const DESTINATIONS = [
   { map: 'dominaria', name: 'DOMINARIA', go: () => World.arrive('dock1') },
   { map: 'multiverse', name: 'THE MULTIVERSE', go: () => World.arrive('dock2') },
 ];
+// Island 2 needs the ticket (all eight medals of Island 1). The TEST button opens the way too.
+const canSail = (d) => d.map !== 'multiverse' || SAVE.testDock || SAVE.oldPass || hasTicket();
 function skyshipMenu(here) {
   const dests = DESTINATIONS.filter(d => d.map !== here);
-  return new MiniMenu('THE SKYSHIP', ['Where shall we sail?'], dests.map(d => d.name).concat(['STAY HERE']), (i, m) => {
+  return new MiniMenu('THE SKYSHIP', ['Where shall we sail?'], dests.map(d => canSail(d) ? d.name : `${d.name} (TICKET)`).concat(['STAY HERE']), (i, m) => {
     m.done = true;
-    if (i < dests.length) { Sound.sfx('door'); dests[i].go(); }
+    if (i < dests.length && !canSail(dests[i])) { Sound.sfx('bump'); const msg = new Dialog(['CAPTAIN: Island 2? That\'s a long way over open sky, and I only take passengers with a TICKET.', `CAPTAIN: Win the medals of all eight Tower Leaders of Dominaria and it's yours. You have ${medalCount()} of ${ISLAND1.length}.`]); if (scene === Room) Room.dialog = msg; else World.msg = msg; }
+    else if (i < dests.length) { Sound.sfx('door'); dests[i].go(); }
   }, { w: 176 });
 }
 
@@ -430,8 +433,8 @@ for (const d of ROOM1.doors) if (d.to === 'citadel_dock') { d.locked = () => !do
 { const draw1 = ROOM1.drawBg; ROOM1.drawBg = () => { const c = draw1(), x = c.getContext('2d'); doubleDoor(x, 192); testButton(x, 229, 3); return c; }; }
 // TEST button beside the dock door: opens the skyship dock without beating the five Foundations duelists
 function testButton(x, bx, by) { R(x, INK, bx, by, 10, 10); R(x, '#a8a8b0', bx + 1, by + 1, 8, 8); R(x, '#d8d8e0', bx + 1, by + 1, 8, 1); pxEll(x, bx + 5, by + 5, 2.5, 2.5, '#c82820'); R(x, '#f87060', bx + 4, by + 3, 2, 1); }
-ROOM1.interact = Object.assign(ROOM1.interact || {}, { K: () => new MiniMenu('TEST BUTTON', ['A red button on a metal plate. The label says:', '"TEST: OPEN THE SKYSHIP DOCK".', `The dock is ${dockUnlocked() ? 'OPEN' : 'LOCKED'}${SAVE.testDock ? ' (by this button)' : ''}.`],
-  SAVE.testDock ? ['TURN TEST MODE OFF', 'LEAVE IT'] : ['PRESS IT', 'LEAVE IT'], (i, m) => { m.done = true; if (i === 0) { SAVE.testDock = !SAVE.testDock; SAVE.save(); Sound.sfx(SAVE.testDock ? 'coin' : 'select'); Room.dialog = new Dialog([SAVE.testDock ? 'Click! The dock door unlocks. (Test mode: the door stays open.)' : 'Click. Test mode is off: the dock opens normally again.']); } }, { w: 220 }) });
+ROOM1.interact = Object.assign(ROOM1.interact || {}, { K: () => new MiniMenu('TEST BUTTON', ['A red button on a metal plate. The label says:', '"TEST: OPEN EVERY DOCK AND STAIR".', `The dock is ${dockUnlocked() ? 'OPEN' : 'LOCKED'}${SAVE.testDock ? ' (by this button)' : ''}.`],
+  SAVE.testDock ? ['TURN TEST MODE OFF', 'LEAVE IT'] : ['PRESS IT', 'LEAVE IT'], (i, m) => { m.done = true; if (i === 0) { SAVE.testDock = !SAVE.testDock; SAVE.save(); Sound.sfx(SAVE.testDock ? 'coin' : 'select'); Room.dialog = new Dialog([SAVE.testDock ? 'Click! The dock door unlocks. (Test mode: the dock, Island 2 and the Tower Leaders\' stairs are open.)' : 'Click. Test mode is off: the dock opens normally again.']); } }, { w: 220 }) });
 function drawCitadelDockBg() {
   const c = mkCanvas(320, 192), x = c.getContext('2d');
   // sky with clouds

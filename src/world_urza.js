@@ -92,11 +92,10 @@ Object.assign(ROOMS, upperFloor({ id: 'ulg', floor: '2F', setName: 'URZA\'S LEGA
   welcome: ['2F: URZA\'S LEGACY. Gears tick inside the walls, and somewhere a clock runs backwards.'],
   brazier: ['A BRASS BRAZIER', 'Its flame flickers a little too fast, as if time runs quicker around it.', 'Urza\'s Legacy (February 1999) was the second set of the Urza block.'],
   chalk: 'A chalkboard: "ECHO: PAY AGAIN NEXT TURN OR SACRIFICE IT."' }));
-Object.assign(ROOMS, upperFloor({ id: 'uds', floor: '3F', setName: 'URZA\'S DESTINY', set: 'uds', short: 'UDS', pal: UDSPAL, top: 'ship', down: 'ulg_hall',
-  window: ['A WINDOW ONTO THE SKY', 'A model of the skyship WEATHERLIGHT, still being built, hangs in front of a painted night sky.', 'This is the top of Urza\'s Tower.'],
+Object.assign(ROOMS, upperFloor({ id: 'uds', floor: '3F', setName: 'URZA\'S DESTINY', set: 'uds', short: 'UDS', pal: UDSPAL, top: 'stairs', up: 'usg_top', upLabel: '4F TOP', upText: 'The staircase up to 4F, where ELOWEN, the leader of Urza\'s Tower, is waiting among the roots.', downLabel: '2F', down: 'ulg_hall',
   npcs: NPCS9, order: DECK_ORDER9, mech: UDS_MECH_BOOKS, lore: UDS_LORE_BOOKS, story: UDS_STORY,
   motifs: [['skull', 1, '#303038'], ['amber', 3, '#8a5428'], ['seal', 5, '#5a6a5a'], ['eye', 14, '#5a2840'], ['ship', 16, '#284868'], ['flame', 18, '#7a3028']],
-  welcome: ['3F: URZA\'S DESTINY. The top floor. Half-built machines and green Phyrexian oil fill the corners.'],
+  welcome: ['3F: URZA\'S DESTINY. Half-built machines and green Phyrexian oil fill the corners.'],
   brazier: ['A BRONZE BRAZIER', 'It burns with a green flame that smells of oil.', 'Urza\'s Destiny (June 1999) closed the Urza block.'],
   chalk: 'A chalkboard: "{2}, SACRIFICE IT: DRAW A CARD."' }));
 
@@ -106,8 +105,8 @@ USG_HALL.doors.push({ cell: [9, 2], to: 'ulg_hall', px: 9, py: 10, dir: 'up' }, 
 delete USG_HALL.interact.X;
 USG_HALL.interact['^'] = () => ['The staircase. Walk up the middle to reach 2F, URZA\'S LEGACY.'];
 USG_HALL.people[0].talk = () => ['Busy, busy! This is Urza\'s workshop floor, not a museum.', 'The stairs are open now: 2F holds URZA\'S LEGACY and 3F URZA\'S DESTINY.'];
-USG_ENTRANCE.interact.G = () => ['TOWER GUIDE', '1F  URZA\'S SAGA - Hall straight ahead, Duels to the west, Library to the east.', '2F  URZA\'S LEGACY - take the stairs in the Hall.', '3F  URZA\'S DESTINY - the top floor.'];
-USG_ENTRANCE.people[0].talk = () => NPCS4.concat(NPCS8, NPCS9).every(n => SAVE.beaten[n.deck]) ? ['You have beaten every duelist in the tower, on all three floors! Urza would almost smile.'] : ['Welcome to Urza\'s Tower! Each floor holds one set: URZA\'S SAGA here, URZA\'S LEGACY on 2F and URZA\'S DESTINY on 3F.', 'On every floor the duelists are west of the hall and the Library is east.'];
+USG_ENTRANCE.interact.G = () => ['TOWER GUIDE', '1F  URZA\'S SAGA - Hall straight ahead, Duels to the west, Library to the east.', '2F  URZA\'S LEGACY - take the stairs in the Hall.', '3F  URZA\'S DESTINY - one more floor up.', '4F  ELOWEN, Voice of Yavimaya - only for those who have beaten every duelist below.'];
+USG_ENTRANCE.people[0].talk = () => gateTalk('usg', 'Tower of Urza', ['URZA\'S SAGA', 'URZA\'S LEGACY', 'URZA\'S DESTINY']);
 for (const b of USG_MECH_BOOKS.concat(USG_LORE_BOOKS)) {
   if (b[0] === 'URZA\'S LEGACY') b[1] = ['The story goes on upstairs. 2F holds URZA\'S LEGACY, and 3F holds URZA\'S DESTINY.'];
   if (b[0] === 'VISITOR\'S GUIDE') b[1] = ['Welcome to Urza\'s Tower! 1F holds URZA\'S SAGA, 2F URZA\'S LEGACY and 3F URZA\'S DESTINY.', 'Duels to the west of the hall, this Library to the east, with Urza\'s Saga boosters by the window.'];

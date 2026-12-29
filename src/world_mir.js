@@ -186,13 +186,13 @@ const MIR_ENTRANCE = {
   id: 'mir_entrance', name: 'MIRAGE TOWER', music: 'tower',
   map: ['#########DD#########', '....................', '....................', '..WWW...............', '..K............GGK..', '....................', '......b......b......', '....................', '..p..............p..', 'UU................UU', '....................', '.........EE.........'],
   doors: [{ cell: [9, 0], to: 'mir_hall', px: 9, py: 10, dir: 'up' }, { cell: [10, 0], to: 'mir_hall', px: 10, py: 10, dir: 'up' }, { cell: [9, 11], to: 'world', node: 'mir' }, { cell: [10, 11], to: 'world', node: 'mir' }],
-  people: [{ name: 'GATEKEEPER', x: 3, y: 2, dir: 'down', talk: () => NPCS5.concat(NPCS6, NPCS7).every(n => SAVE.beaten[n.deck]) ? ['You have beaten every duelist in the tower, on all three floors! Zhalfir salutes you.'] : ['Welcome to the Mirage Tower, in the heart of Zhalfir.', 'Each floor holds one set: MIRAGE here, VISIONS on 2F, WEATHERLIGHT on 3F. On every floor the duelists are west of the hall and the Library is east.', 'Don\'t trust everything you see in here. Some of the drakes are only half there.'] }],
+  people: [{ name: 'GATEKEEPER', x: 3, y: 2, dir: 'down', talk: () => gateTalk('mir', 'Mirage Tower', ['MIRAGE', 'VISIONS', 'WEATHERLIGHT']) }],
   drawBg: () => drawMirEntranceBg(),
   anim: (g, t) => { drawBrazierFlame(g, 96, 96, t); drawBrazierFlame(g, 208, 96, t + 5); },
   welcome: () => ['The MIRAGE TOWER. Warm air shimmers over the braziers, and for a moment the far wall seems to ripple like a desert mirage.'],
   interact: {
     W: () => Room.personAt(3, 2).talk().map(t => 'GATEKEEPER: ' + t),
-    G: () => ['TOWER GUIDE', '1F  MIRAGE - Hall straight ahead, Duels to the west, Library to the east.', '2F  VISIONS - take the stairs in the Hall.', '3F  WEATHERLIGHT - the top floor.'],
+    G: () => ['TOWER GUIDE', '1F  MIRAGE - Hall straight ahead, Duels to the west, Library to the east.', '2F  VISIONS - take the stairs in the Hall.', '3F  WEATHERLIGHT - one more floor up.', '4F  SAFIYA, the Burning Mirage - only for those who have beaten every duelist below.'],
   },
   look: { K: 'A potted palm from the oases of Jamuraa.', b: 'A bronze brazier. The fire inside never seems to burn down.', p: 'A tall amphora painted with turquoise bands.', U: 'A bench for visitors.' },
 };
@@ -334,7 +334,7 @@ const WTH_STORY = [
 const VISPAL = { wall: ['#7a6890', '#584870', '#9a88b0', '#e8c040'], floor: ['#d8c8b0', '#b8a888', '#ecdcc4'], edge: ['#3a2848', '#e8c040'], carpet: ['#5a2878', '#3a1850', '#e8c040', '#8858b0'], acc: ['#5a2878', '#8858b0', '#3a1850'] };
 const WTHPAL = { wall: ['#6a7888', '#4a5868', '#8a98a8', '#c8a040'], floor: ['#c8b898', '#a89878', '#dccca8'], edge: ['#283038', '#c8a040'], carpet: ['#284868', '#183048', '#c8a040', '#3870a0'], acc: ['#284868', '#3870a0', '#183048'] };
 function stairsDown(x, label, cols) { R(x, INK, 142, 176, 36, 16); for (let s2 = 0; s2 < 3; s2++) { R(x, '#8a7858', 144 + s2, 178 + s2 * 4, 32 - s2 * 2, 3); hline(x, '#b8a888', 144 + s2, 178 + s2 * 4, 32 - s2 * 2); } drawMini(x, label, 152, 168, cols); }
-function drawUpperHallBg(pal, motifs, top, upLabel = '3F WTH') {
+function drawUpperHallBg(pal, motifs, top, upLabel = '3F WTH', downLabel = '1F') {
   const c = mkCanvas(320, 192), x = c.getContext('2d');
   floorFlag(x, 16, pal.floor);
   for (let r = 6; r < 46; r += 5) for (let i = 0; i < r * 6; i++) { const a = i / (r * 6) * Math.PI * 2; x.fillStyle = r % 2 ? pal.carpet[3] : '#e8c040'; x.fillRect(Math.round(160 + Math.cos(a) * r * 1.4), Math.round(112 + Math.sin(a) * r * 0.8), 1, 1); }
@@ -352,7 +352,7 @@ function drawUpperHallBg(pal, motifs, top, upLabel = '3F WTH') {
   propVase(x, 32, 144); propVase(x, 272, 144);
   if (top !== 'stairs') { R(x, INK, 126, 18, 68, 30); R(x, '#283848', 127, 19, 66, 28); for (let i = 0; i < 30; i++) R(x, '#d8e0f0', 128 + ((i * 37) % 64), 20 + ((i * 11) % 26), 1, 1); drawSkyship(x, 160, 30); drawMini(x, 'WEATHERLIGHT', 134, 50, '#f8f0d8'); }
   propBrazier(x, 152, 88);
-  stairsDown(x, top === 'stairs' ? '1F' : '2F', '#f8f0d8');
+  stairsDown(x, downLabel, '#f8f0d8');
   return c;
 }
 function drawUpperDuelBg(pal, room, order) {
@@ -402,7 +402,7 @@ function upperFloor(o) {
     doors: [{ cell: [0, 6], to: o.id + '_duel', px: 18, py: 6, dir: 'left' }, { cell: [19, 6], to: o.id + '_library', px: 1, py: 6, dir: 'right' },
       { cell: [9, 11], to: o.down, px: 9, py: 3, dir: 'down' }, { cell: [10, 11], to: o.down, px: 10, py: 3, dir: 'down' }]
       .concat(o.top === 'stairs' ? [{ cell: [9, 2], to: o.up, px: 9, py: 10, dir: 'up' }, { cell: [10, 2], to: o.up, px: 10, py: 10, dir: 'up' }] : []),
-    drawBg: () => drawUpperHallBg(o.pal, o.motifs, o.top, o.upLabel),
+    drawBg: () => drawUpperHallBg(o.pal, o.motifs, o.top, o.upLabel, o.downLabel),
     anim: (g, t) => { drawBrazierFlame(g, 152, 88, t); },
     welcome: () => o.welcome,
     interact: Object.assign({
@@ -449,9 +449,9 @@ Object.assign(ROOMS, upperFloor({ id: 'vis', floor: '2F', setName: 'VISIONS', se
   welcome: ['2F: VISIONS. The air smells of incense, and the tapestries seem to move when you look away.'],
   brazier: ['A BRONZE BRAZIER', 'In the smoke you see a soldier, a cyclops, a man-o\'-war and a goblin with a torch.', 'Visions (February 1997) was the second set of the Mirage block.'],
   chalk: 'A chalkboard: "CHARMS: PICK ONE MODE WHEN YOU CAST IT."' }));
-Object.assign(ROOMS, upperFloor({ id: 'wth', floor: '3F', setName: 'WEATHERLIGHT', set: 'wth', short: 'WTH', pal: WTHPAL, top: 'ship', down: 'vis_hall',
+Object.assign(ROOMS, upperFloor({ id: 'wth', floor: '3F', setName: 'WEATHERLIGHT', set: 'wth', short: 'WTH', pal: WTHPAL, top: 'stairs', up: 'mir_top', upLabel: '4F TOP', upText: 'The staircase up to 4F, where SAFIYA, the leader of the Mirage Tower, holds court.', downLabel: '2F', down: 'vis_hall',
   npcs: NPCS7, order: DECK_ORDER7, mech: WTH_MECH_BOOKS, lore: WTH_LORE_BOOKS, story: WTH_STORY,
   motifs: [['ship', 1, '#284868'], ['seal', 3, '#6a6a6a'], ['amber', 5, '#8a5428'], ['skull', 14, '#303038'], ['flame', 16, '#7a3028'], ['eye', 18, '#5a2840']],
-  welcome: ['3F: WEATHERLIGHT. The top floor. Through the big window you can almost hear the engines of a skyship.'],
+  welcome: ['3F: WEATHERLIGHT. Up the stairs, through a big window, you can almost hear the engines of a skyship.'],
   brazier: ['A BRASS BRAZIER', 'Its flames burn steady, like the engine of a ship that has to keep flying.', 'Weatherlight (June 1997) closed the Mirage block and began the story of the skyship.'],
   chalk: 'A chalkboard: "CUMULATIVE UPKEEP: ADD AN AGE COUNTER, THEN PAY FOR EACH ONE."' }));

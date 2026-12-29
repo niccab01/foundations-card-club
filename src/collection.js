@@ -12,6 +12,7 @@ const SET_INFO = {
   ulg: { name: 'URZA\'S LEGACY', short: 'ULG', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
   uds: { name: 'URZA\'S DESTINY', short: 'UDS', ready: true, kind: 'classic', size: 15, counts: { C: 11, U: 3, R: 1 } },
 };
+if (typeof BLOCK_SETS !== 'undefined') for (const s in BLOCK_SETS) { const b = BLOCK_SETS[s]; SET_INFO[s] = { name: b.name, short: s.toUpperCase(), ready: true, kind: 'classic', size: b.cards || 15, counts: { C: b.commons || 11, U: 3, R: 1 } }; }
 // only cards the engine can actually play go into packs
 function cardIsReady(n) { if (typeof cardReady === 'function' && typeof IMPL !== 'undefined') return cardReady(IMPL, DATA, n); return true; }
 function isBasic(n) { return BASICS.includes(n); }
@@ -106,6 +107,11 @@ function deleteCustomDeck(id) {
   for (const t in SAVE.towerDeck || {}) if (SAVE.towerDeck[t] === id) SAVE.towerDeck[t] = null;
 }
 function deckCardsOf(key) { const d = SAVE.custom.find(x => x.id === key); if (d) return d.cards; const out = {}; for (const [k, n] of DATA.decks[key] || []) out[n] = (out[n] || 0) + k; return out; }
-function setOfDeck(key) { if (typeof DECK_ORDER5 !== 'undefined' && DECK_ORDER5.includes(key)) return 'mir'; if (typeof DECK_ORDER6 !== 'undefined' && DECK_ORDER6.includes(key)) return 'vis'; if (typeof DECK_ORDER7 !== 'undefined' && DECK_ORDER7.includes(key)) return 'wth'; if (typeof DECK_ORDER8 !== 'undefined' && DECK_ORDER8.includes(key)) return 'ulg'; if (typeof DECK_ORDER9 !== 'undefined' && DECK_ORDER9.includes(key)) return 'uds'; if (typeof DECK_ORDER3 !== 'undefined' && DECK_ORDER3.includes(key)) return 'plc'; if (typeof DECK_ORDER4 !== 'undefined' && DECK_ORDER4.includes(key)) return 'usg'; return DECK_ORDER2.includes(key) ? 'tsp' : 'fdn'; }
+// the floor whose duelist plays a deck (a leader's deck counts as the first set of the block)
+function setOfDeck(key) {
+  const f = FLOORS.find(x => x.npcs().some(n => n.deck === key)); if (f) return f.id;
+  if (typeof LEADERS !== 'undefined') for (const t in LEADERS) if (LEADERS[t].deck === key) return t;
+  return 'fdn';
+}
 
 if (typeof module !== 'undefined') module.exports = { openBooster, boosterPool, deckIssues, deckColors };

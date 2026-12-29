@@ -341,8 +341,8 @@ function costPart(k, a, ab, out) {
   const isX = xOf(a[0], ab), n = isX ? (cx) => cx.x || 0 : a[0] === 'All' ? null : FX.count(a[0], ab), what = a[1] || '';
   const pick = async (cx, pid, list, num, prompt, kind = 'sacCost') => list.length <= num ? list.slice(0, num) : cx.G.chooseN(pid, list, num, prompt, kind);
   const P = (cx, pid) => cx.G.P(pid);
-  const mk = (list, pay, label, extra = {}) => ({ k, isX, n, label, list,
-    can: (cx, pid) => list(cx, pid).length >= (isX ? 0 : n(cx)), max: (cx, pid) => list(cx, pid).length, pay: async (cx, pid) => pay(cx, pid, isX ? cx.x || 0 : n(cx)), ...extra });
+  const mk = (list, pay, label, extra = {}) => ({ k, isX, n: n || ((cx) => list(cx, cx.pid).length), label, list,
+    can: (cx, pid) => list(cx, pid).length >= (isX || !n ? 0 : n(cx)), max: (cx, pid) => list(cx, pid).length, pay: async (cx, pid) => pay(cx, pid, isX ? cx.x || 0 : n ? n(cx) : list(cx, pid).length), ...extra });
   const valid = (w) => { const v = FX.valid(w, ab); return (cx, c, pid) => v(cx.G, c, { ...cx, pid }); };
   const desc = a[2] || what.replace(/\./g, ' ').toLowerCase();
   switch (k) {

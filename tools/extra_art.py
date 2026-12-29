@@ -23,7 +23,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEST = os.environ.get('FCC_ART_DIR') or os.path.join(ROOT, 'game', 'art', 'src')
 API = os.environ.get('FCC_SCRYFALL') or 'https://api.scryfall.com'   # the tests point this at a fake server
 UA = 'FoundationsCardClub/1.0 (personal fan project)'
-SETS = {'fdn': 'Foundations', 'tsp': 'Time Spiral', 'mir': 'Mirage', 'usg': "Urza's Saga"}
+SETS = {'fdn': 'Foundations', 'tsp': 'Time Spiral', 'mir': 'Mirage', 'usg': "Urza's Saga",
+        'ice': 'Ice Age', 'tmp': 'Tempest', 'mmq': 'Mercadian Masques', 'inv': 'Invasion', 'ody': 'Odyssey', 'ons': 'Onslaught'}
 BASICS = ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']
 MAX_EACH = 6      # illustrations per land and set; Foundations has a lot of them
 last = 0.0

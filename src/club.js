@@ -1,6 +1,7 @@
 // ===================== Binders and card traders: screens, machines and where they stand =====================
 // Rules (odds, spares, rewards, binder pages) are in club_logic.js.
 const BINDER_COL = { fdn: ['#a02830', '#6a1820'], start: ['#6a5a48', '#3a3024'], tsp: ['#6a48a0', '#3e2868'], plc: ['#2a8078', '#184c48'], mir: ['#c87828', '#6a3010'], vis: ['#6a3888', '#301840'], wth: ['#2a5a88', '#142c48'], usg: ['#3a5a9a', '#1c2c50'], ulg: ['#4a4a88', '#24244c'], uds: ['#3a5a30', '#1c2c18'] };
+for (const s in BLOCK_SETS) BINDER_COL[s] = [BLOCK_SETS[s].pack[0], BLOCK_SETS[s].pack[2]];
 const GEM = { C: '#383040', U: '#a8b8c8', R: '#e8b030', M: '#e86020', S: '#9858c8' };
 const GEM_NAME = { C: 'COMMON', U: 'UNCOMMON', R: 'RARE', M: 'MYTHIC RARE', S: 'TIMESHIFTED' };
 const GOLD = '#e8b030';
@@ -59,7 +60,7 @@ class BinderShelf {
       R(ctx, GOLD, x + 15, y + 6, 65, 1); R(ctx, GOLD, x + 15, y + 105, 65, 1);
       outlineRect(ctx, x + 19, y + 14, 58, 46, GOLD); const c = this.cover(id);
       if (c) ctx.drawImage(midArt(fakeCard(c)), 9, 5, 54, 42, x + 21, y + 16, 54, 42); else { R(ctx, b, x + 21, y + 16, 54, 42); drawText(ctx, '?', x + 45, y + 33, GOLD); }
-      centerMini(binderName(id), x + 48, y + 67, '#fffbf0'); goldBar(x + 17, y + 78, 61, got, tot); centerMini(got === tot ? 'COMPLETE!' : `${got}/${tot}`, x + 48, y + 91, got === tot ? '#f8d840' : '#fffbf0');
+      centerMini((BLOCK_SETS[id] || {}).label || binderName(id), x + 48, y + 67, '#fffbf0'); goldBar(x + 17, y + 78, 61, got, tot); centerMini(got === tot ? 'COMPLETE!' : `${got}/${tot}`, x + 48, y + 91, got === tot ? '#f8d840' : '#fffbf0');
     });
     footer('ARROWS: CHOOSE   A: OPEN BINDER   B: CLOSE');
   }
@@ -236,6 +237,7 @@ FLOORS.push(
   { id: 'usg', name: 'URZA\'S SAGA', npcs: () => NPCS4, room: 'usg_library' }, { id: 'ulg', name: 'URZA\'S LEGACY', npcs: () => NPCS8, room: 'ulg_library' }, { id: 'uds', name: 'URZA\'S DESTINY', npcs: () => NPCS9, room: 'uds_library' },
   { id: 'mir', name: 'MIRAGE', npcs: () => NPCS5, room: 'mir_library' }, { id: 'vis', name: 'VISIONS', npcs: () => NPCS6, room: 'vis_library' }, { id: 'wth', name: 'WEATHERLIGHT', npcs: () => NPCS7, room: 'wth_library' },
 );
+for (const s in SET_FLOOR) FLOORS.push({ id: s, name: BLOCK_SETS[s].name, npcs: () => SET_FLOOR[s].npcs, room: s + '_library' });
 // both machines stand against the right wall, above the vending machine: red at rows 3-4, blue at rows 6-7
 for (const f of FLOORS) {
   const room = ROOMS[f.room], put = (y, ch) => { const r = room.map[y]; if (r[19] !== '.') throw new Error(`no space for the trader in ${f.room}`); room.map[y] = r.slice(0, 19) + ch; };

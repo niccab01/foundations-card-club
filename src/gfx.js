@@ -525,7 +525,7 @@ function canvasPNG(c) { return new Promise(res => c.toBlob(b => b.arrayBuffer().
 
 // ---- basic lands by set (files from tools/extra_art.py: land_<set>_<name>_<number>.jpg) ----
 // small sets have no basics of their own: their decks use the ones from the first set of the block
-const LAND_SET = { plc: 'tsp', vis: 'mir', wth: 'mir', ulg: 'usg', uds: 'usg' };
+const LAND_SET = { plc: 'tsp', vis: 'mir', wth: 'mir', ulg: 'usg', uds: 'usg', all: 'ice', csp: 'ice', sth: 'tmp', exo: 'tmp', nem: 'mmq', pcy: 'mmq', pls: 'inv', apc: 'inv', tor: 'ody', jud: 'ody', lgn: 'ons', scg: 'ons' };
 function landSetOf(deck) {
   const mine = typeof SAVE !== 'undefined' && SAVE.custom.find(d => d.id === deck);
   const s = mine ? (mine.tower && TOWERS[mine.tower] ? TOWERS[mine.tower].sets[0] : 'fdn') : setOfDeck(deck);
@@ -766,6 +766,7 @@ const Sound = {
       case 'coin': T(1975, 0.05, 'square', 0.2); T(2637, 0.12, 'square', 0.2, 0.05); this.noise(0.05, 0.2, 0.2, 600); break;
       case 'rip': for (let i = 0; i < 6; i++) this.noise(0.05, 0.3, i * 0.035, 1800 + i * 300); break;
       case 'rare': [784, 988, 1175, 1568].forEach((f, i) => T(f, 0.1, 'square', 0.25, i * 0.07)); T(2093, 0.25, 'triangle', 0.2, 0.28); break;
+      case 'medal': [523, 659, 784, 1046, 1318].forEach((f, i) => T(f, 0.12, 'square', 0.28, i * 0.1)); [1046, 1318, 1568].forEach(f => T(f, 0.9, 'triangle', 0.22, 0.55)); this.noise(0.25, 0.12, 0.55, 5000); break;
       case 'suspend': [1046, 784, 523].forEach((f, i) => T(f, 0.08, 'triangle', 0.3, i * 0.06)); break;
     }
   },
@@ -783,6 +784,8 @@ const Sound = {
       bass: 'G2 - D3 - G2 - D3 - C3 - G3 - C3 - G3 - E3 - B3 - C3 - G3 - D3 - A3 - D3 - F#3 - G2 - D3 - G2 - D3 - C3 - G3 - A2 - E3 - C3 - G3 - D3 - A3 - D3 - F#3 - G2 - D3 -' },
     tower: { bpm: 96, mel: 'D5 - F5 - A5 - G5 F5 E5 - - - C5 - E5 - G5 - F5 E5 D5 - - - A4 - D5 - F5 - E5 D5 C#5 - - - D5 - A5 - G5 - F5 - E5 - G5 - F5 E5 D5 C#5 D5 - - - - - - - - - - -',
       bass: 'D3 - - - A2 - - - C3 - - - G2 - - - A#2 - - - F2 - - - A2 - - - A2 - - - D3 - - - A2 - - - C3 - - - G2 - - - A#2 - - - A2 - - - D3 - - - - - - -' },
+    leader: { bpm: 164, mel: 'E4 E5 - E5 D5 E5 G5 - F#5 - E5 D5 B4 - - - E4 E5 - E5 D5 E5 A5 - G5 F#5 E5 F#5 B5 - - - C6 - B5 A5 G5 - E5 - A5 - G5 F#5 E5 - C5 - B4 D#5 F#5 A5 G5 F#5 D#5 B4 E5 - B4 G4 E4 - - -',
+      bass: 'E2 E3 E2 E3 E2 E3 E2 E3 D2 D3 D2 D3 B2 B3 B2 B3 E2 E3 E2 E3 A2 A3 A2 A3 C3 C4 C3 C4 B2 B3 B2 B3 C3 C4 C3 C4 C3 C4 E3 E4 A2 A3 A2 A3 F#2 F#3 F#2 F#3 B2 B3 B2 B3 B2 B3 D#3 D#4 E2 E3 B2 B3 E2 - - -' },
     library: { bpm: 88, mel: 'A4 - C5 - F5 - E5 - D5 - C5 - A4 - - - G4 - A4 - A#4 - C5 - D5 - C5 - A#4 - A4 - G4 - - - F4 - A4 - C5 - F5 - G5 - F5 - E5 - D5 - C5 - - - E5 - F5 - - - - -',
       bass: 'F2 - - - C3 - - - D3 - - - A2 - - - A#2 - - - F2 - - - C3 - - - C3 - - - F2 - - - C3 - - - D3 - - - A#2 - - - C3 - - - C3 - - - F2 - - - - - - -' },
   },

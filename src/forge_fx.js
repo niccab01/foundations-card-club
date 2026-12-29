@@ -473,6 +473,13 @@ def('Untap', 'UntapUpTo UntapExactly UntapType Amount RememberUntapped', (p, ab,
     for (const c of l) if (c.tapped) { FX.untap(G, c); await G.msg(`${c.name} untaps.`); } if (p.RememberUntapped) pushRem(cx, l);
   }, tv: (cx, o) => ut ? 1 : isP(o) || !o.tapped ? 0 : -side(cx, o) * (cx.G.isCreature(o) ? 0.8 + V(cx, o) * 0.15 : 0.8) };
 });
+def('Phases', 'AllValid IsCurse', (p, ab, node) => { // phasing out until its controller's next untap step
+  if (p.AllValid && /phasedOut/i.test(p.AllValid)) uns('phasing in');
+  const who = p.AllValid ? listAll({ ...p, ValidCards: p.AllValid }, ab, node) : objsOf(p, ab, node, 'Self');
+  return { time: 'instant', run: async (cx) => { const l = cardsOnly(who(cx)).filter(onBF); for (const c of l) if (onBF(c)) await cx.G.phaseOut(c, l.length > 4); if (l.length > 4) await cx.G.msg(`${l.length} permanents phase out.`); },
+    tv: (cx, o) => side(cx, o) > 0 ? FX.tapWorth(cx, o) + 0.5 : -3, gv: () => p.AllValid ? 0 : -3 };
+});
+def('Poison', 'Num', (p, ab, node) => { const who = objsOf(p, ab, node, 'You'), n = +(p.Num || 1); if (!n) uns('poison count'); return { run: async (cx) => { for (const q of toPlayers(cx, who(cx))) { q.poison = (q.poison || 0) + n; await cx.G.msg(`${q.name} gets ${n === 1 ? 'a poison counter' : n + ' poison counters'} (${q.poison} of 10).`); } }, tv: (cx, o) => side(cx, o) * ((toPlayers(cx, [o])[0].poison || 0) + n >= 10 ? 500 : 3) }; });
 def('TapAll', 'ValidCards RememberTapped', (p, ab, node) => { const list = listAll(p, ab, node); return { time: 'tap', run: async (cx) => { const l = list(cx).filter(c => cx.G.tap(c)); if (p.RememberTapped) pushRem(cx, l); await cx.G.msg(l.length ? `${l.length > 4 ? l.length + ' permanents' : names(l)} become${l.length === 1 ? 's' : ''} tapped.` : 'Nothing to tap.'); }, gv: (cx) => list(cx).reduce((t, c) => t + FX.tapWorth(cx, c), 0) }; });
 def('UntapAll', 'ValidCards RememberUntapped', (p, ab, node) => { const list = listAll(p, ab, node); return { time: 'untap', run: async (cx) => { const l = list(cx).filter(c => c.tapped); for (const c of l) FX.untap(cx.G, c); if (p.RememberUntapped) pushRem(cx, l); await cx.G.msg(`${l.length} permanent${l.length === 1 ? ' untaps' : 's untap'}.`); }, gv: (cx) => list(cx).filter(c => c.tapped).reduce((t, c) => t - side(cx, c), 0) }; });
 def('TapOrUntap', '', (p, ab, node) => { const who = objsOf(p, ab, node, 'Self'); return { time: 'tap', run: async (cx) => { for (const c of cardsOnly(who(cx)).filter(onBF)) { const k = await cx.G.ask(cx.pid, { type: 'choice', prompt: `${c.name}: tap or untap?`, options: ['TAP', 'UNTAP'], kind: 'fxchoice', best: c.controller === cx.pid ? 'UNTAP' : 'TAP' }); if (k === 'TAP') cx.G.tap(c); else FX.untap(cx.G, c); await cx.G.msg(`${c.name} is ${c.tapped ? 'tapped' : 'untapped'}.`); } }, tv: (cx, o) => isP(o) ? 0 : side(cx, o) > 0 ? FX.tapWorth(cx, o) : o.tapped ? 1 : 0 }; });
@@ -625,8 +632,9 @@ def('Charm', 'Choices CharmNum', (p, ab, node) => {
 });
 def('CopySpellAbility', 'Optional Controller MayChooseTarget Amount', (p, ab, node) => {
   const who = objsOf(p, ab, node, 'TriggeredSpellAbility'), ctl = p.Controller ? FX.defined(p.Controller, ab) : null, n = FX.count(p.Amount || '1', ab);
-  return { time: 'main', run: async (cx) => { const G = cx.G, pid = ctl ? (toPlayers(cx, ctl(cx))[0] || G.P(cx.pid)).id : cx.pid; if (p.Optional && !await yes(cx, pid, `Copy ${cx.self.name}?`)) return; for (const s of who(cx).filter(isS)) for (let i = 0, k = n(cx); i < k; i++) {
-    const c = { ...s, id: G.nextId++, copy: true, controller: pid, name: s.name.replace(/ \(copy\)$/, '') + ' (copy)' };
+  return { time: 'main', run: async (cx) => { const G = cx.G, pid = ctl ? (toPlayers(cx, ctl(cx))[0] || G.P(cx.pid)).id : cx.pid; const src = who(cx).find(isS), depth = src && src.copyDepth || 0; // the AI doesn't answer a chain for ever, nor with nothing left to gain
+    const dull = depth >= 3 || (src && src.card && /^Discard/.test((src.card.def.fs || [''])[0].replace(/^A:SP\$ /, '')) && !G.P(1 - pid).hand.length); if (p.Optional && !await yes(cx, pid, `Copy ${cx.self.name}?`, dull ? 'fxno' : 'fxmay')) return; for (const s of who(cx).filter(isS)) for (let i = 0, k = n(cx); i < k; i++) {
+    const c = { ...s, id: G.nextId++, copy: true, copyDepth: depth + 1, controller: pid, name: s.name.replace(/ \(copy\)$/, '') + ' (copy)' };
     if (p.MayChooseTarget && c.slots && c.slots.length && await G.ask(pid, { type: 'yesno', prompt: 'Choose new targets for the copy?', kind: 'fxmay', card: s.card || s.source })) { const t = await G.chooseTargets(c.slots, pid, c); if (t) c.targets = t; }
     G.stack.push(c); await G.msg(`${G.P(pid).name} copies ${s.name.replace(/ \(copy\)$/, '')}.`); G.emitTargeted(c);
   } }, tv: (cx, o) => isS(o) ? (o.controller === cx.pid || p.MayChooseTarget ? 2.5 : 0) : 0, gv: () => 2.5 };

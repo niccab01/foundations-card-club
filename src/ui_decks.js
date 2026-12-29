@@ -63,6 +63,7 @@ const PACK_STYLE = {
   ulg: { body: ['#3a4a80', '#5a70b0', '#1c2848'], trim: '#d0a848', label: "URZA'S LEGACY", key: ['Phyrexian Plaguelord', 'Yavimaya Wurm', 'Radiant\'s Dragoons', 'Molten Hydra', 'Thran War Machine'] },
   uds: { body: ['#3a5a30', '#5a8048', '#1c2c18'], trim: '#b89040', label: "URZA'S DESTINY", key: ['Ancient Silverback', 'Rayne, Academy Chancellor', 'Goblin Marshal', 'Thran Golem', 'Body Snatcher'] },
 };
+for (const s in BLOCK_SETS) { const b = BLOCK_SETS[s]; PACK_STYLE[s] = { body: b.pack.slice(0, 3), trim: b.pack[3], label: b.label || b.name, key: b.key }; }
 function drawPack(x0, y0, set, keyCard, tear = 0) {
   const st = PACK_STYLE[set], w = 64, h = 96;
   const crimp = (y) => { for (let i = 0; i < w; i += 4) { ctx.fillStyle = '#c8c8d8'; ctx.fillRect(x0 + i, y, 4, 5); ctx.fillStyle = '#f0f0f8'; ctx.fillRect(x0 + i, y + 1, 2, 3); } ctx.fillStyle = INK; ctx.fillRect(x0, y + 5, w, 1); };

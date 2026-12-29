@@ -82,12 +82,14 @@ const NPCS2 = [
 ];
 const SAVE = {
   portrait: null, portraits: [],
-  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, medals: {}, awards: [], oldPass: false, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
   load() { try { const d = JSON.parse(Platform.loadSave() || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
-    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.testDock = !!d.testDock; this.opened = d.opened || 0; this.tower = d.tower || null; this.homeDeck = d.homeDeck || null; this.towerDeck = d.towerDeck || {}; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
+    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.medals = d.medals || {}; this.awards = d.awards || [];
+    // saves from before the medals: whoever already played in the Time Spiral tower keeps the right to sail there
+    this.oldPass = d.oldPass !== undefined ? !!d.oldPass : !!(d.towerDeck && d.towerDeck.tsp !== undefined) || NPCS2.concat(NPCS3).some(n => this.beaten[n.deck]); this.testDock = !!d.testDock; this.opened = d.opened || 0; this.tower = d.tower || null; this.homeDeck = d.homeDeck || null; this.towerDeck = d.towerDeck || {}; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
   // start over: everything except the options goes back to a brand-new save
-  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, loc: null }); this.opts = opts; this.save(); },
-  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, testDock: this.testDock, opened: this.opened, tower: this.tower, homeDeck: this.homeDeck, towerDeck: this.towerDeck, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
+  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, medals: {}, awards: [], oldPass: false, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, loc: null }); this.opts = opts; this.save(); },
+  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, medals: this.medals, awards: this.awards, oldPass: this.oldPass, testDock: this.testDock, opened: this.opened, tower: this.tower, homeDeck: this.homeDeck, towerDeck: this.towerDeck, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
 };
 const MSG_FRAMES = [70, 40, 18];
 
@@ -312,6 +314,7 @@ const Room = {
     if (this.fade > 0) { this.fade--; return; }
     if (this.menu) { this.menu.update(); if (this.menu.done) this.menu = null; return; }
     if (this.dialog) { this.dialog.update(); if (this.dialog.done) this.dialog = this.dialog.next || null; return; }
+    if (SAVE.awards.length) { const w = SAVE.awards.shift(); SAVE.save(); this.menu = new AwardView(w); return; } // medals and the ticket
     { const o = owedPacks(); if (o) { Sound.sfx('coin'); this.menu = new PackOpening(o.set, o.n, true); return; } } // boosters open as soon as you get them
     if (Greeter.update()) return;
     if (this.moving) {
@@ -350,7 +353,7 @@ const Room = {
     Sound.sfx('text');
     if (cell === 'V' && this.cfg.set) { this.menu = new VendingMenu(this.cfg.set); return; }
     if (cell === 'S' && this.cfg.shelfX !== undefined) { const deck = this.cfg.decks[fx - this.cfg.shelfX]; if (deck) this.menu = new DeckViewer(deck, true); return; }
-    if (cell === 'C' && this.cfg.trophy) { const n = ALL_NPCS().filter(n => SAVE.beaten[n.deck]).length; this.dialog = new Dialog([`The club trophy case. You have beaten ${n} of ${ALL_NPCS().length} duelists.`, n >= ALL_NPCS().length ? 'Your name is engraved at the top! You are the club champion!' : 'Beat every duelist in the Foundations Spire and the Time Spiral Tower to become the champion.']); return; }
+    if (cell === 'C' && this.cfg.trophy) { const n = ALL_NPCS().filter(n => SAVE.beaten[n.deck]).length; this.dialog = new Dialog([`The club trophy case. You have beaten ${n} of ${ALL_NPCS().length} duelists.`, n >= ALL_NPCS().length ? 'Your name is engraved at the top! You are the club champion!' : 'Beat every duelist in every tower to become the champion.']); return; }
     if (this.cfg.look && this.cfg.look[cell]) { const l = this.cfg.look[cell]; this.dialog = new Dialog(typeof l === 'function' ? l(fx, fy) : [l]); return; }
     if ((cell === 'T' || cell === 'N') && this.cfg.tables) {
       const t = this.cfg.tables.find(t => (fy === t.row || fy === t.row - 1) && (fx === t.x || fx === t.x + 1));
@@ -461,7 +464,7 @@ class PortraitPicker {
   }
 }
 class PauseMenu {
-  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'BINDERS', 'CARD LIST', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
+  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'BINDERS', 'MEDALS', 'CARD LIST', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
   update() {
     if (this.sub) { this.sub.update(); if (this.sub.done) this.sub = null; return; }
     this.sel = navUD(this.sel, this.items.length);
@@ -470,6 +473,7 @@ class PauseMenu {
       const it = this.items[this.sel];
       if (it === 'DECKS') this.sub = new DeckMenu();
       else if (it === 'BINDERS') this.sub = new BinderShelf();
+      else if (it === 'MEDALS') this.sub = new MedalCase();
       else if (it === 'CARD LIST') this.sub = new CollectionView();
       else if (it === 'OPTIONS') this.sub = new OptionsView();
       else if (it === 'PORTRAIT') this.sub = new PortraitPicker();
@@ -777,13 +781,13 @@ class Duel {
     this.res = [576, 300];
   }
   enter() {
-    Sound.music('duel');
+    Sound.music(this.npc.leader ? 'leader' : 'duel');
     this.G.start().then(w => this.finish(w)).catch(e => { console.error(e); this.finish(null, true); });
   }
   finish(w, err) {
     this.result = err ? 'error' : (w === 0 ? 'win' : w === 1 ? 'lose' : 'draw');
     this.firstWin = !SAVE.beaten[this.npc.deck];
-    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; this.unlocked = unlockPortrait(this.npc.deck, false); SAVE.save(); }
+    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; if (this.npc.leader) winMedal(this.npc.leader); this.unlocked = unlockPortrait(this.npc.deck, false); SAVE.save(); }
     Sound.stopMusic(); Sound.sfx(this.result === 'win' ? 'win' : 'lose');
     this.views = [];
   }
@@ -876,7 +880,7 @@ class Duel {
       if (this.resultT > 40 && (Input.p('a') || Input.p('start'))) {
         const npc = this.npc;
         const rmsg = this.result === 'error' ? [] : duelReward(npc, this.result, this.G.P(0).turnsTaken || 0, this.firstWin); // see club_logic.js
-        Room.returnMsg = (this.result === 'win' ? [`${npc.name}: Wow, you beat my ${DECK_INFO[npc.deck].name} deck! Nice dueling!`]
+        Room.returnMsg = (this.result === 'win' ? [npc.bye ? `${npc.name}: ${npc.bye}` : `${npc.name}: Wow, you beat my ${DECK_INFO[npc.deck].name} deck! Nice dueling!`]
           : this.result === 'lose' ? [`${npc.name}: Ha! Better luck next time. Come challenge me again!`]
             : this.result === 'error' ? ['Something went wrong in the duel engine. (See the browser console.)'] : [`${npc.name}: A draw! Let's play again sometime.`]).concat(rmsg);
         setScene(Room);
@@ -1163,6 +1167,7 @@ class Duel {
     const ls = String(p.life), lw = richWidth(ls) * 2;
     ctx.save(); ctx.scale(2, 2); drawText(ctx, ls, (66 - lw / 2) / 2, (head + 15) / 2, flash ? PAL.red : PAL.ink); ctx.restore();
     if (G.active === pid) { ctx.fillStyle = blinkOn() ? '#f8c040' : '#c88820'; ctx.fillRect(55, head + 32, 22, 2); }
+    if (p.poison) { outlineRect(ctx, 54, head + 22, 24, 9, '#58a040'); drawMini(ctx, 'PSN' + p.poison, 56, head + 24, '#102008'); }
     let pk = 0;
     for (const col in p.pool) for (let i = 0; i < p.pool[col] && pk < 6; i++, pk++) drawManaSym(ctx, col, 54 + (pk % 3) * 8, head + 37 + Math.floor(pk / 3) * 8);
     if (hl.player === pid && blinkOn()) { ctx.strokeStyle = '#f8f8f8'; ctx.strokeRect(0.5, head + 0.5, 79, 59); ctx.strokeStyle = PAL.red; ctx.strokeRect(1.5, head + 1.5, 77, 57); }
@@ -1482,7 +1487,7 @@ class Duel {
       if (t > 14) { const vs = Math.min(1, (t - 14) / 6); if (vs > 0.5) plaque(ctx, 160, 88, 'VS', PLAQUE_WIN, 2); }
       box(ctx, 0, 160, 320, 40);
       drawText(ctx, 'DUEL START!', 8, 167, PAL.red);
-      drawRich(ctx, fit(`${DECK_INFO[me].kind === 'theme deck' ? 'Theme' : DECK_INFO[me].kind === 'custom deck' ? 'Custom' : 'Starter'} deck duel vs ${this.npc.name}.`, 300), 8, 180);
+      drawRich(ctx, fit(`${DECK_INFO[me].kind === 'theme deck' ? 'Theme' : DECK_INFO[me].kind === 'custom deck' ? 'Custom' : DECK_INFO[me].kind === 'club deck' ? 'Club' : 'Starter'} deck duel vs ${this.npc.name}${this.npc.title ? ', ' + titleCase(this.npc.title) : ''}.`, 300), 8, 180);
       if (t > 24 && blinkOn()) drawText(ctx, '▼', 306, 190);
     } else {
       if (t > 14) {

@@ -667,6 +667,7 @@ class Game {
     this.bfVer++;
     const group = [c].concat(this.phased.filter(x => x.phasedIndirect && x.attachedTo === c));
     for (const x of group) { const i = this.phased.indexOf(x); if (i >= 0) this.phased.splice(i, 1); x.zone = 'battlefield'; x.phasedIndirect = false; x.damage = 0; x.dt = false; x.mods = x.mods.filter(m => m.perm); this.battlefield.push(x); }
+    this.emit({ type: 'phasedIn', card: c });
   }
   async phasingStep(ap) {
     const goingIn = this.phased.filter(x => x.controller === ap && !x.phasedIndirect);
@@ -1019,7 +1020,7 @@ class Game {
     let again = true, guard = 0;
     while (again && guard++ < 50) {
       again = typeof FX !== 'undefined' ? await FX.sba(this) : false;
-      for (const p of this.players) if ((p.life <= 0 || p.drewFromEmpty) && !this.controls(p.id, s => s.im.cantLose)) p.lost = true;
+      for (const p of this.players) if ((p.life <= 0 || p.drewFromEmpty || p.poison >= 10) && !this.controls(p.id, s => s.im.cantLose)) p.lost = true;
       if (this.players.some(p => p.lost)) {
         this.over = true;
         const alive = this.players.filter(p => !p.lost);
