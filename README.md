@@ -92,7 +92,7 @@ before it existed, which completed most of Mirage's and Urza's sets. `node tools
 **The rarer cards.** `src/forge_more.js` adds the filters, costs, triggers and rules that only a few cards use, and
 `src/forge_scripts.js` rewrites single cards in terms of the common effects (`patch`, `whole`) or with a short function
 (`X.js`). With them every card of the open floors can
-be played except Shaman's Trance (it needs flashback on cards you don't own) and Paradox Haze. Future Sight, whose floor
+be played except Paradox Haze. (Shaman's Trance: `playYards` in the engine, and a FOE GRAVE entry in the duel menu while it lasts.) Future Sight, whose floor
 isn't open, still lacks 48. This game is never played for ante, so Amulet of Quoz isn't in the data at all
 (`NEVER` in `tools/forge_block.py`). Choices worth knowing:
 

@@ -36,7 +36,7 @@ const cmp = (op, a, b) => op === 'LE' ? a <= b : op === 'GE' ? a >= b : op === '
 // last known values, for cards that already left the battlefield
 FX.pow = (G, c) => c.zone === 'battlefield' ? G.power(c) : c.lk ? c.lk.power : (typeof c.def.p === 'number' ? c.def.p : 0);
 FX.tou = (G, c) => c.zone === 'battlefield' ? G.toughness(c) : c.lk ? c.lk.toughness : (typeof c.def.t === 'number' ? c.def.t : 0);
-FX.ctl = (c) => c.zone === 'battlefield' || c.zone === 'stack' || c.zone === 'command' ? c.controller : c.lk ? c.lk.controller : c.owner;
+FX.ctl = (c) => c.zone === 'battlefield' || c.zone === 'stack' || c.zone === 'command' || c.zone === null ? c.controller : c.lk ? c.lk.controller : c.owner;
 FX.ctrs = (G, c, k) => c.zone === 'battlefield' || c.suspended ? G.ctrOf(c, k) : c.lk ? (k === 'p1' ? c.lk.counters : (c.lk.ctr[k] || 0)) : 0;
 FX.cols = (G, c) => c.zone !== 'battlefield' && c.lk && c.zone !== 'stack' && c.lk.colors ? c.lk.colors : G.colorsOf(c);
 

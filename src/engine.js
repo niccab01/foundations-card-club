@@ -1099,11 +1099,13 @@ class Game {
   // ---------------- legal actions ----------------
   canSorcery(pid) { return this.active === pid && (this.step === 'main1' || this.step === 'main2') && !this.stack.length; }
   // permission to cast a card from a zone other than the hand
+  // the graveyards a player may play cards from: their own, or after Shaman's Trance the others' as well
+  playYards(pid) { const out = []; if (!this.hit('NoGrave', pid)) out.push(this.P(pid).graveyard); if (this.hit('Trance', pid)) out.push(this.P(this.opp(pid)).graveyard); return out; }
   gyPermission(pid, card) {
-    if (card.im.gyPlay && card.owner === pid) return 'normal';
-    if (card.owner !== pid) return null;
+    if (card.owner !== pid && !this.hit('Trance', pid)) return null;
+    if (card.im.gyPlay) return 'normal';
     if (card.flags.fbTurn === this.turn) return 'tempFb';
-    if (card.flags.mayCastTurn === this.turn) return 'normal';
+    if (card.flags.mayCastTurn === this.turn && card.owner === pid) return 'normal';
     if (card.im.gyCast) return 'gyCast';
     if (this.active === pid && this.controls(pid, s => s.im.muldrotha)) {
       const types = ['Creature', 'Artifact', 'Enchantment', 'Planeswalker', 'Land'].filter(t => card.def.types.includes(t) && !this.P(pid).muldrotha[t]);
@@ -1117,7 +1119,7 @@ class Game {
     return null;
   }
   // cards a static lets this player play from other zones or for free (Aluren, Magus of the Future, Mind's Desire)
-  fxPlays(pid) { if (typeof FX === 'undefined') return []; const out = []; for (const [s, r] of FX.rules(this, 'MayPlay')) { const cx = { G: this, self: s, pid: s.controller, x: 0 }; if (r.on && !r.on(cx)) continue; for (const q of this.players) for (const z of r.zones) for (const c of z === 'library' ? q.library.slice(0, 1) : q[z] || []) if ((z !== 'hand' || q.id === pid) && r.test(this, s, c, pid, cx)) out.push([c, z, r]); } return out; }
+  fxPlays(pid) { if (typeof FX === 'undefined') return []; const out = [], yards = this.playYards(pid); for (const [s, r] of FX.rules(this, 'MayPlay')) { const cx = { G: this, self: s, pid: s.controller, x: 0 }; if (r.on && !r.on(cx)) continue; for (const q of this.players) for (const z of r.zones) for (const c of z === 'library' ? q.library.slice(0, 1) : z === 'graveyard' ? (yards.includes(q.graveyard) ? q.graveyard : []) : q[z] || []) if ((z !== 'hand' || q.id === pid) && r.test(this, s, z === 'graveyard' && q.id !== pid ? Object.create(c, { owner: { value: pid } }) : c, pid, cx)) out.push([c, z, r]); } return out; }
   castVariants(pid, card, from, may) {
     const im = card.im, out = [];
     if (this.isLand(card)) return out;
@@ -1185,14 +1187,14 @@ class Game {
     if (this.canSorcery(pid) && p.landsPlayed < landLimit) {
       for (const c of p.hand) if (this.isLand(c) && !this.hit('CantPlayLand', c, pid)) acts.push({ kind: 'land', card: c });
       for (const p2 of this.players) for (const c of p2.exile) if (this.isLand(c) && this.exilePermission(pid, c)) acts.push({ kind: 'land', card: c });
-      if (this.controls(pid, s => s.im.muldrotha) && !p.muldrotha.Land) for (const c of p.graveyard) if (this.isLand(c)) acts.push({ kind: 'land', card: c, muldrotha: true });
+      if (this.controls(pid, s => s.im.muldrotha) && !p.muldrotha.Land) for (const c of this.playYards(pid).flat()) if (this.isLand(c)) acts.push({ kind: 'land', card: c, muldrotha: true });
     }
     const may = this.fxPlays(pid); if (this.canSorcery(pid) && p.landsPlayed < landLimit) for (const [c, z] of may) if (this.isLand(c) && z !== 'hand') acts.push({ kind: 'land', card: c });
     if (this.splitSecondActive()) return acts;
     for (const [c, z, r] of may) if (!this.isLand(c)) for (const v of this.castVariants(pid, c, z, r)) acts.push({ kind: 'cast', card: c, v });
     for (const c of p.hand) for (const v of this.castVariants(pid, c, 'hand')) acts.push({ kind: 'cast', card: c, v });
     for (const c of p.hand) if (c.im.discardAnytime) acts.push({ kind: 'discard', card: c }); // doesn't use the stack
-    for (const c of p.graveyard) if (c.im.flashback || c.im.flashbackSac || this.gyPermission(pid, c)) for (const v of this.castVariants(pid, c, 'graveyard')) acts.push({ kind: 'cast', card: c, v });
+    for (const c of this.playYards(pid).flat()) if (c.im.flashback || c.im.flashbackSac || this.gyPermission(pid, c)) for (const v of this.castVariants(pid, c, 'graveyard')) acts.push({ kind: 'cast', card: c, v });
     for (const p2 of this.players) for (const c of p2.exile) if (!this.isLand(c) && this.exilePermission(pid, c)) for (const v of this.castVariants(pid, c, 'exile')) acts.push({ kind: 'cast', card: c, v });
     for (const c of p.hand) if (c.im.cycling && !this.hit('NoCycle')) { const ab = this.cycleAbility(c); if (this.planPayment(pid, ab.cost) && (!c.im.cyclingFx || c.im.cyclingFx.parts.every(q => q.can(FX.abCx(this, pid, c), pid)))) acts.push({ kind: 'ability', card: c, ab, idx: -1 }); }
     for (const c of this.perms(pid)) if (c.faceDown && c.im.morph && (c.im.morphAlt ? c.im.morphAlt.can(this, c) : c.im.morphFx ? FX.canPay(c.im.morphFx, FX.abCx(this, pid, c, 0), pid, { mana: FX.manaOf({ ...c.im.morphFx, mana: this.morphMana(c) }, FX.abCx(this, pid, c, 0)) }) : this.planPayment(pid, this.morphMana(c)))) acts.push({ kind: 'ability', card: c, ab: { label: `TURN FACE UP ${c.im.morphAlt ? c.im.morphAlt.label : c.im.morphFx ? FX.costText(c.im.morphFx) : costText(c.im.morph)}`, cost: c.im.morph, unmorph: true, ai: 'unmorph' }, idx: -2 });
@@ -1349,7 +1351,7 @@ class Game {
     if (card.im.xHy || card.im.xPer) item.xBlack = plan.firstHalf || 0;
     await this.payPlan(plan);
     if (isDragonCreature && plan.some(s => s.c && s.c.name === 'Carnelian Orb of Dragonkind')) item.orbHaste = true;
-    this.removeFromZone(card); card.zone = 'stack'; card.ver++;
+    this.removeFromZone(card); card.zone = 'stack'; card.controller = pid; card.ver++;
     item.uncounterable = !!card.im.uncounterable || ((this.isType(card, 'Instant') || this.isType(card, 'Sorcery')) && this.controls(pid, c => c.im.protectsSpells));
     this.stack.push(item);
     const tnames = targets.filter(Boolean).map(t => t.o.name);
@@ -1357,7 +1359,7 @@ class Game {
     if (typeof FX !== 'undefined') { const rt = v.mode !== undefined && card.im.modes ? card.im.modes[v.mode].root : card.im.root; if (rt && !v.morph) { const cx = { G: this, self: card, pid, x: item.x, item, paid: item.data.paid }; for (let n = rt; n; n = n.sub) if (n.dmg) { item.fxDmg = () => { try { return n.dmg({ ...cx, own: [], targeted: (item.targets || []).filter(Boolean).map(t => t.o) }); } catch (e) { return 0; } }; break; } } }
     if (this.anim.cast) await this.anim.cast(pid, card, item);
     if (v.morph) { await this.msg(`${p.name} casts a face-down creature (morph).`); await this.afterCast(pid, card, item); return true; }
-    await this.msg(`${p.name} casts ${card.name}${v.kicked ? ' (kicked)' : ''}${v.buyback ? ' (buyback)' : ''}${v.flashback ? ' (flashback)' : ''}${v.free ? ' for free' : ''}${v.x ? ' X=' + v.x : ''}${tnames.length ? ' -> ' + tnames.join(', ') : ''}.`);
+    await this.msg(`${p.name} casts ${card.name}${v.from === 'graveyard' && card.owner !== pid ? ` from ${this.P(card.owner).name}'s graveyard` : ''}${v.kicked ? ' (kicked)' : ''}${v.buyback ? ' (buyback)' : ''}${v.flashback ? ' (flashback)' : ''}${v.free ? ' for free' : ''}${v.x ? ' X=' + v.x : ''}${tnames.length ? ' -> ' + tnames.join(', ') : ''}.`);
     await this.afterCast(pid, card, item);
     await this.wardCheck(pid, item);
     return true;
@@ -1530,7 +1532,7 @@ class Game {
     const tax = this.targetTax(t); // "costs {2} more" applies even when the mana cost isn't paid
     if (tax) { const plan = this.planPayment(pid, { g: tax }, { card }); if (!plan) return false; await this.payPlan(plan); }
     this.emitTargeted(item);
-    this.removeFromZone(card); card.zone = 'stack'; card.ver++; card.suspended = false;
+    this.removeFromZone(card); card.zone = 'stack'; card.controller = pid; card.ver++; card.suspended = false;
     item.uncounterable = !!card.im.uncounterable;
     this.stack.push(item);
     if (this.anim.cast) await this.anim.cast(pid, card, item);

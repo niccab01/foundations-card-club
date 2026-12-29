@@ -1573,7 +1573,9 @@ class MenuView {
     let pass = 'PASS';
     if (myTurn && !G.stack.length) pass = G.step === 'main1' ? 'COMBAT' : G.step === 'main2' ? 'END TURN' : 'PASS';
     if (G.stack.length) pass = 'RESOLVE';
-    return ['HAND', 'FIELD', 'GRAVE', 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE', ...(this.foeHand() ? ['FOE HAND'] : [])];
+    // FOE GRAVE: only while you may play cards from there (Shaman's Trance). With FOE HAND shown too it takes EXILE's place (SELECT in the graveyard shows exile)
+    const fg = !!G.hit('Trance', 0), fh = this.foeHand();
+    return ['HAND', 'FIELD', 'GRAVE', fg && fh ? 'FOE GRAVE' : 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE', ...(fh ? ['FOE HAND'] : fg ? ['FOE GRAVE'] : [])];
   }
   update() {
     const d = this.d, n = this.items().length; // two rows of five (the last slot shows the opponent's hand when you may see it)
@@ -1589,6 +1591,7 @@ class MenuView {
       if (it === 'HAND') d.views.push(new HandView(d));
       else if (it === 'FIELD') d.views.push(new FieldView(d));
       else if (it === 'GRAVE') d.views.push(new GraveView(d));
+      else if (it === 'FOE GRAVE') d.views.push(new GraveView(d, 1));
       else if (it === 'EXILE') { const v = new GraveView(d); v.exile = true; d.views.push(v); }
       else if (it === 'LOG') d.views.push(new LogView(d));
       else if (it === 'FOE HAND') d.views.push(new ListView(d, `${d.G.P(1).name}'s hand`, d.G.P(1).hand.map(o => ({ label: o.name, right: '', obj: o })), { cancelable: true, onPick: (o) => d.views.push(new CardDetailView(d, o.obj, [])), onCancel: () => d.views.pop() }));
@@ -1610,7 +1613,8 @@ class MenuView {
     this.items().forEach((s, i) => {
       const x = 16 + (i % 5) * 76, y = L.panel + 16 + Math.floor(i / 5) * 11;
       const empty = (s === 'STACK' && !G.stack.length) || (s === 'EXILE' && !G.P(0).exile.length && !G.P(1).exile.length);
-      drawText(ctx, s, x, y, empty ? PAL.mid : PAL.ink);
+      const live = s === 'FOE GRAVE' && (this.d.req.actions || []).some(a => a.card.zone === 'graveyard' && a.card.owner === 1); // something there can be played now
+      drawText(ctx, s, x, y, empty ? PAL.mid : live ? PAL.green : PAL.ink);
       if (i === this.sel) drawText(ctx, '▶', x - 8, y);
     });
     drawMini(ctx, 'START: ' + this.items()[5] + '   SELECT: HAND   L: FIELD   R: LOG' + (G.stack.length ? '   STACK: READ WHAT WAS CAST' : ''), 7, 152, PAL.mid);
@@ -1710,7 +1714,7 @@ class FieldView {
   }
 }
 class GraveView {
-  constructor(d) { this.d = d; this.full = true; this.pid = 0; this.sel = 0; this.scroll = 0; this.exile = false; }
+  constructor(d, pid = 0) { this.d = d; this.full = true; this.pid = pid; this.sel = 0; this.scroll = 0; this.exile = false; }
   list() { const p = this.d.G.P(this.pid); return this.exile ? p.exile : p.graveyard; }
   update() {
     const d = this.d, l = this.list();
@@ -1719,7 +1723,7 @@ class GraveView {
     if (l.length) {
       this.sel = navUD(this.sel, l.length);
       if (this.sel < this.scroll) this.scroll = this.sel; if (this.sel >= this.scroll + 18) this.scroll = this.sel - 17;
-      if (pA()) { const c = l[this.sel]; d.views.push(new CardDetailView(d, c, this.pid === 0 ? d.actionsFor(c) : [])); return; }
+      if (pA()) { const c = l[this.sel]; d.views.push(new CardDetailView(d, c, d.actionsFor(c))); return; }
     }
     if (pB()) d.views.pop();
   }
