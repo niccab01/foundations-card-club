@@ -174,7 +174,7 @@ function addVIS(IMPL, H) {
     ], ai: { kind: 'reanimate' } },
     // ======================= Visions: red/green =======================
     'Ekundu Cyclops': { attacksIfAnyAttacks: true },
-    'Giant Caterpillar': { abilities: [{ label: 'Make a Butterfly at end of turn ({G}, sac)', cost: { g: 0, G: 1 }, sac: true, effect: async (G, item) => { const pid = item.controller; atNextEnd(G, pid, null, 'Create a 1/1 flying Butterfly.', async (G2) => { await G2.createTokens(pid, { name: 'Butterfly', p: 1, t: 1, colors: ['G'], sub: ['Insect'], kw: ['flying'] }); }); await say(G, 'Giant Caterpillar spins a cocoon.'); }, ai: 'caterpillar' }] },
+    'Giant Caterpillar': { abilities: [{ label: 'Make a Butterfly at end of turn ({G}, sac)', cost: { g: 0, G: 1 }, sac: true, effect: async (G, item) => { const pid = item.controller; atNextEnd(G, pid, item.source, 'Create a 1/1 flying Butterfly.', async (G2) => { await G2.createTokens(pid, { name: 'Butterfly', p: 1, t: 1, colors: ['G'], sub: ['Insect'], kw: ['flying'] }); }); await say(G, 'Giant Caterpillar spins a cocoon.'); }, ai: 'caterpillar' }] },
     'Granger Guildmage': { abilities: [
       { label: '1 damage to any target (and 1 to you)', cost: { g: 0, R: 1 }, tap: true, targets: [{ prompt: '1 damage to what?', kind: 'any', hostile: true, dmg: 1 }], effect: async (G, item, self) => { const t = G.tv(item, 0); if (t) await G.damage(self, t, 1); await G.damage(self, G.P(item.controller), 1); }, ai: 'ping' },
       { label: 'Target creature gains first strike', cost: { g: 0, W: 1 }, tap: true, targets: [S.myCreature('Which creature gains first strike?')], effect: async (G, item) => { const t = G.tv(item, 0); if (t) G.pump(t, 0, 0, ['first strike']); }, ai: 'knightpump' },
