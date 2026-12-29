@@ -231,6 +231,7 @@ FX.addContinuous = (p, ab, im) => {
   if (layered) {
     const sp = p.SetPower !== undefined ? num(p.SetPower) : null, st = p.SetToughness !== undefined ? num(p.SetToughness) : null, ty = p.AddType ? p.AddType.split(' & ').map(s => s.trim()) : [], cols = (p.SetColor || p.AddColor || '').split(',').map(s => s.trim()).filter(Boolean), noKw = p.RemoveKeyword ? p.RemoveKeyword.split(' & ').map(FX.kw) : null;
     for (const t of ty) if (!['ChosenType', 'ChosenType2'].includes(t) && !FXTYPES.includes(t) && !FX.subs.has(t) && !SUPERT.includes(t)) uns('type ' + t); for (const c of cols) if (!['ChosenColor', 'Colorless', 'All'].includes(c) && !FXCOL[c.toLowerCase()]) uns('color ' + c); 
+    if (p.RemoveLandTypes || p.RemoveAllAbilities) im.layOver = true;
     (im._ly ||= []).push((G, s, c) => {
       const cx = cxOf(G, s); if (!hits(G, s, c, cx) || (on && !on(cx))) return null; const m = FX.mem(s), T = ty.map(t => t === 'ChosenType' ? m.type : t === 'ChosenType2' ? m.type2 : t).filter(Boolean), r = {}, land = T.filter(t => LANDT.includes(t));
       if (sp || st) r.base = { p: sp ? sp(cx, c) : undefined, t: st ? st(cx, c) : undefined }; if (cols.length) { r.colors = cols.includes('Colorless') ? [] : cols.includes('All') ? COLORS_FX.slice() : cols.map(x => x === 'ChosenColor' ? m.color : FXCOL[x.toLowerCase()]).filter(Boolean); r.addColors = !p.SetColor; }

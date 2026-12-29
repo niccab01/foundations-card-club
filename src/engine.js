@@ -119,10 +119,13 @@ class Game {
     const all = this.emblems.length ? this.battlefield.concat(this.emblems) : this.battlefield, gy = []; for (const q of this.players) for (const g of q.graveyard) if (g.im.gyStatic) gy.push(g); for (const s of this.stack) if (s.kind === 'spell' && s.card.im.stackStatic) gy.push(s.card);
     return this._src = { v: this.bfVer, n: this.battlefield.length, e: this.emblems.length, s: this.stack.length, layer: all.filter(s => s.im.layer), over: this.battlefield.filter(s => s.im.overrideTo), stat: all.filter(s => s.im.static && !s.im.gyStatic).concat(gy), rules: all.filter(s => s.im.rules), repl: all.filter(s => s.im.repl) };
   }
-  layers(c) {
+  // over: only what can take over a permanent's text (asked for every source of every effect, so the rest is skipped:
+  // with a handful of such permanents out, each asking about all the others, a turn took forever)
+  layers(c, over) {
     if (!c.mods) return null;
     let out = null;
     if (c.zone === 'battlefield') for (const s of this.srcs().layer) {
+      if (over && !s.im.layOver) continue;
       const key = 'L' + s.id + ':' + c.id; this._sm = this._sm || new Set(); if (this._sm.has(key)) continue;
       this._sm.add(key); let r; try { r = s.zone === 'battlefield' && s !== c && this.blanked(s) ? null : s.im.layer(this, s, c); } finally { this._sm.delete(key); }
       if (r && r.length) out = (out || []).concat(r);
@@ -134,7 +137,7 @@ class Game {
   isSnow(c) { let r = c.def.super.includes('Snow'); const l = this.layers(c); if (l) for (const x of l) { if (x.snow) r = true; if (x.noSnow) r = false; } return r; }
   // rules changed by statics such as "creatures without flying can't attack" (translated cards)
   hit(mode, ...a) { return typeof FX !== 'undefined' ? FX.ruleHit(this, mode, ...a) : null; }
-  override(c) { if (c.zone !== 'battlefield') return null; if (c.faceDown) return 'facedown'; if (c.flags.turn_blank) return 'blank'; if (c.flags.turn_landType) return 'landtype'; { const l = this.layers(c); if (l) { if (l.some(x => x.landType)) return 'landtype'; if (l.some(x => x.blank)) return 'blank'; } } for (const a of this.srcs().over) if (a.attachedTo === c) return a.im.overrideTo; return null; }
+  override(c) { if (c.zone !== 'battlefield') return null; if (c.faceDown) return 'facedown'; if (c.flags.turn_blank) return 'blank'; if (c.flags.turn_landType) return 'landtype'; { const l = this.layers(c, true); if (l) { if (l.some(x => x.landType)) return 'landtype'; if (l.some(x => x.blank)) return 'blank'; } } for (const a of this.srcs().over) if (a.attachedTo === c) return a.im.overrideTo; return null; }
   blanked(c) { return !!this.override(c); }
   isType(c, t) {
     const ov = this.override(c);
@@ -270,7 +273,7 @@ class Game {
     if (src.def && this.isType(src, 'Artifact') && this.hasKW(c, 'pro:artifact')) return true;
     if (src.def && this.isType(src, 'Creature') && this.hasKW(c, 'pro:creature')) return true;
     if (src.def) for (const t of src.def.sub) if (this.hasKW(c, 'pro:sub:' + t)) return true;
-    if (typeof FX !== 'undefined' && FX.proV) for (let i = 0; i < FX.proV.length; i++) if (this.hasKW(c, 'pro:v' + i) && FX.proV[i](this, src, c, cols)) return true;
+    if (typeof FX !== 'undefined' && FX.proV) { const l = (c.im.kw || []).concat(...c.mods.map(m => m.kw || []), [...this.staticMods(c).kw]).filter(k => k.startsWith('pro:v')); for (const k of l) if (this.hasKW(c, k) && FX.proV[+k.slice(5)](this, src, c, cols)) return true; }
     return false;
   }
   hexproofFrom(c, pid, ctx) {
