@@ -1123,6 +1123,12 @@ class Game {
   }
   // cards a static lets this player play from other zones or for free (Aluren, Magus of the Future, Mind's Desire)
   fxPlays(pid) { if (typeof FX === 'undefined') return []; const out = [], yards = this.playYards(pid); for (const [s, r] of FX.rules(this, 'MayPlay')) { const cx = { G: this, self: s, pid: s.controller, x: 0 }; if (r.on && !r.on(cx)) continue; for (const q of this.players) for (const z of r.zones) for (const c of z === 'library' ? q.library.slice(0, 1) : z === 'graveyard' ? (yards.includes(q.graveyard) ? q.graveyard : []) : q[z] || []) if ((z !== 'hand' || q.id === pid) && r.test(this, s, z === 'graveyard' && q.id !== pid ? Object.create(c, { owner: { value: pid } }) : c, pid, cx)) out.push([c, z, r]); } return out; }
+  // "target creature with mana value X": before X is chosen, ask whether any X that can be paid for has a target
+  someXHasTarget(pid, card, v) {
+    if (!card.im.root || !(card.def.cost && card.def.cost.X) || v.free || v.altCost) return false;
+    for (let x = 1; x <= 40; x++) { const w = { ...v, x }; if (!this.planPayment(pid, this.spellCost(pid, card, w), { card })) return false; if (this.canChooseTargets(this.spellSlots(card, w), pid, { self: card, card, v: w, x })) return true; }
+    return false;
+  }
   castVariants(pid, card, from, may) {
     const im = card.im, out = [];
     if (this.isLand(card)) return out;
@@ -1168,7 +1174,7 @@ class Game {
       if (!v.suspend && this.addlOf(card, v) && this.addlOf(card, v).discard && this.P(pid).hand.filter(x => x !== card).length < this.addlOf(card, v).discard) continue;
       if (!v.suspend && this.addlOf(card, v) && this.addlOf(card, v).tapWhite && this.creatures(pid).filter(c => !c.tapped && this.isColor(c, 'W')).length < this.addlOf(card, v).tapWhite) continue;
       if (v.mode !== undefined && im.modes[v.mode].sorcery && !this.canSorcery(pid)) continue;
-      if (!v.suspend && !v.morph) { const slots = this.spellSlots(card, v); if (!this.canChooseTargets(slots, pid, { self: card, v })) continue; }
+      if (!v.suspend && !v.morph) { const slots = this.spellSlots(card, v); if (!this.canChooseTargets(slots, pid, { self: card, v }) && !this.someXHasTarget(pid, card, v)) continue; }
       const cost = this.spellCost(pid, card, v);
       const anyColor = (this.isCreature(card) && !v.suspend && this.controls(pid, c => c.im.anyColorCreatures)) || v.stash;
       if (!this.planPayment(pid, cost, { anyColor, card })) continue;

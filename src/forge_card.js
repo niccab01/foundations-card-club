@@ -36,15 +36,17 @@ FX.canActivate = (G, pid, c, a) => {
   const cx = FX.abCx(G, pid, c, a.fcost.x ? a.fcost.xmin : undefined); if (a.cond && !a.cond(cx)) return false;
   for (const [s, r] of FX.rules(G, 'NoActivate')) if (r.test(G, s, c, a, pid)) return false;
   if (!FX.canPay(FX.abCost(G, c, a), cx, pid, { mana: FX.abMana(G, pid, c, a, cx) })) return false;
-  if (a.mana) return true; const cx2 = a.fcost.x ? { ...cx, x: Math.max(1, FX.maxX(G, pid, c, a)) } : cx; return G.canChooseTargets(FX.slots(a.root, cx2), pid, { self: c, data: { x: cx2.x } });
+  if (a.mana) return true; if (!a.fcost.x) return G.canChooseTargets(FX.slots(a.root, cx), pid, { self: c, data: { x: cx.x } });
+  for (let x = Math.max(1, FX.maxX(G, pid, c, a)); x >= Math.min(1, a.fcost.xmin); x--) { const cx2 = { ...cx, x }; if (G.canChooseTargets(FX.slots(a.root, cx2), pid, { self: c, data: { x } })) return true; } // some X must have a target ("with mana value X")
+  return false;
 };
-FX.maxX = (G, pid, c, a) => { const cx = FX.abCx(G, pid, c, 0); let mx = 40; for (const q of a.fcost.parts) if (q.isX) mx = Math.min(mx, q.max(cx, pid)); if (a.fcost.manaX) { const base = FX.abMana(G, pid, c, a, cx); let k = 0; while (k < mx && G.planPayment(pid, a.fcost.xCol ? { ...base, [a.fcost.xCol]: (base[a.fcost.xCol] || 0) + k + 1 } : { ...base, g: base.g + k + 1 }, { exclude: a.fcost.tap ? c.id : null })) k++; mx = k; } return mx; };
+FX.maxX = (G, pid, c, a) => { const cx = FX.abCx(G, pid, c, 0); let mx = 40; for (const q of a.fcost.parts) if (q.isX) mx = Math.min(mx, q.max(cx, pid)); if (a.fcost.manaX) { const base = FX.abMana(G, pid, c, a, cx); let k = 0; while (k < mx && G.planPayment(pid, a.fcost.xCol ? { ...base, [a.fcost.xCol]: (base[a.fcost.xCol] || 0) + (k + 1) * (a.fcost.xn || 1) } : { ...base, g: base.g + (k + 1) * (a.fcost.xn || 1) }, { exclude: a.fcost.tap ? c.id : null })) k++; mx = k; } return mx; };
 FX.activate = async (G, pid, c, a) => {
   const cx = FX.abCx(G, pid, c); let x = c.flags.x || 0;
   if (a.fcost.x) { const mx = FX.maxX(G, pid, c, a); if (mx < a.fcost.xmin) return false; x = await G.ask(pid, { type: 'number', prompt: `Choose X for ${c.name}`, min: a.fcost.xmin, max: mx, card: c, kind: 'fxX', fxEval: (k) => { const r = a.mana ? { value: k } : FX.evalPlan(a.root, { ...cx, x: k }); return r ? r.value - k * (a.fcost.manaX ? 0.05 : 1) : -1; } }); x = Math.max(a.fcost.xmin, Math.min(mx, x | 0)); cx.x = x; }
   const item = { kind: 'ability', id: G.nextId++, source: c, controller: pid, name: c.name, text: a.label, slots: a.mana ? [] : FX.slots(a.root, cx), data: { x, paid: cx.paid } };
   if (item.slots.length) { const t = await G.chooseTargets(item.slots, pid, item); if (!t) return false; item.targets = t; }
-  item.lkiPower = c.zone === 'battlefield' ? G.power(c) : 0; const mana = FX.abMana(G, pid, c, a, cx); if (a.fcost.manaX) { if (a.fcost.xCol) mana[a.fcost.xCol] = (mana[a.fcost.xCol] || 0) + x; else mana.g += x; }
+  item.lkiPower = c.zone === 'battlefield' ? G.power(c) : 0; const mana = FX.abMana(G, pid, c, a, cx); if (a.fcost.manaX) { if (a.fcost.xCol) mana[a.fcost.xCol] = (mana[a.fcost.xCol] || 0) + x * (a.fcost.xn || 1); else mana.g += x * (a.fcost.xn || 1); }
   if (!await FX.pay(FX.abCost(G, c, a), cx, pid, { mana })) return false; x = item.data.x = cx.x;
   if (a.lim || a.fcost.free) c.flags['turn_' + a.key] = (c.flags['turn_' + a.key] || 0) + 1; c.flags.turn_fxuse = (c.flags.turn_fxuse || 0) + 1;
   if (a.once) c.flags['used_' + a.key] = true;
@@ -341,7 +343,7 @@ FX.half = (def, sp) => {
     if (/^Permanent/.test(p.SP)) { only('permanent spell', p, setOf('SP Cost SpellDescription AILogic')); const c = FX.cost(p.Cost, ab); if (c.x) uns('permanent X cost'); (im.fxAdd ||= []).push(c); continue; }
     if (im.root || im.modes) uns('two spell abilities');
     if (p.SP === 'Charm') { if ((p.CharmNum && p.CharmNum !== '1') || p.Chooser || p.Random || p.MinCharmNum) uns('charm variant'); im.modes = p.Choices.split(',').map(m => { const q = FX.parse(ab.sv[m.trim()] || uns('svar ' + m)), root = FX.chain(q, ab); return { label: shortText(q.SpellDescription || q.DB, def), root }; }); if (p.Cost && FX.cost(p.Cost, ab).parts.length) (im.fxAdd ||= []).push(FX.cost(p.Cost, ab)); continue; }
-    im.root = FX.chain(p, ab); if (p.XPer) im.xPer = FX.cost(p.XPer, ab).mana; if (p.XMax) { const f = FX.count(p.XMax, ab); im.capX = (G, pid, card) => f(cxOf(G, card, pid)); } if (p.Cost) { const c = FX.cost(p.Cost, ab); if (c.parts.length || c.dyn) (im.fxAdd ||= []).push(c); } const on = FX.presence(p, ab, false); if (on) im.castIf = (G, pid, card) => on(cxOf(G, card, pid)); if (p.ActivationPhases) { const ph = phaseTest(p.ActivationPhases), f = im.castIf; im.castIf = (G, pid, card) => ph(G) && (!f || f(G, pid, card)); } if (p.ActivationLimit || p.Activator) uns('spell limit');
+    im.root = FX.chain(p, ab); if (p.XPer) im.xPer = FX.cost(p.XPer, ab).mana; if (p.XMax) { const f = FX.count(p.XMax, ab); im.capX = (G, pid, card) => f(cxOf(G, card, pid)); } if (p.Cost) { const c = FX.cost(p.Cost, ab); if (c.parts.length || c.dyn) (im.fxAdd ||= []).push(c); } const on = FX.presence(p, ab, false); if (on) im.castIf = (G, pid, card) => on(cxOf(G, card, pid)); if (p.ActivationPhases) { const ph = phaseTest(p.ActivationPhases), f = im.castIf; im.onlyWhen = true; im.castIf = (G, pid, card) => ph(G) && (!f || f(G, pid, card)); } if (p.ActivationLimit || p.Activator) uns('spell limit');
   }
   FX.finish(im);
   const X = def.cost && def.cost.X; if (X && X > 1) im.xMult = X; const add = im.fxAdd || []; for (const c of add) for (const q of c.parts) if (q.isX && !X) im.chooseX = (G, pid, card) => q.max(cxOf(G, card, pid, { paid: FX.paid() }), pid);

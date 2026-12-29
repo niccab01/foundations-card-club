@@ -341,7 +341,7 @@ FX.cost = (str, ab) => {
     else if ((m = /^XMin(\d+)$/.exec(tok))) out.xmin = +m[1];
     else if (tok === 'Mandatory') out.mandatory = true;
     else if ((m = /^([A-Za-z]+)<([^>]*)>$/.exec(tok))) out.parts.push(costPart(m[1], m[2].split('/'), ab, out));
-    else if (tok === 'X' && ab && /^Count\$xPaid/.test(ab.sv.X || '')) { out.x = out.manaX = true; }
+    else if (tok === 'X' && ab && /^Count\$xPaid/.test(ab.sv.X || '')) { out.x = out.manaX = true; out.xn = (out.xn || 0) + 1; } // {X}{X} costs X twice
     else if (FX.X.dynMana[tok]) (out.dynM ||= []).push(FX.X.dynMana[tok]);
     else out.dyn = (out.dyn || []).concat(FX.count(tok, ab)); // mana equal to a counted number
   }
@@ -411,6 +411,6 @@ FX.pay = async (cost, cx, pid, opts = {}) => {
   for (const p of cost.parts) await p.pay(cx, pid);
   return true;
 };
-FX.costText = (cost) => { const l = []; const t = costTextFX(cost.mana); if (t !== '{0}' || (!cost.tap && !cost.parts.length)) l.push((cost.manaX ? '{X}' : '') + (t === '{0}' && cost.manaX ? '' : t)); if (cost.tap) l.push('{T}'); if (cost.untap) l.push('{Q}'); for (const p of cost.parts) l.push(p.label); return l.join(', '); };
+FX.costText = (cost) => { const l = []; const t = costTextFX(cost.mana); if (t !== '{0}' || (!cost.tap && !cost.parts.length)) l.push((cost.manaX ? '{X}'.repeat(cost.xn || 1) : '') + (t === '{0}' && cost.manaX ? '' : t)); if (cost.tap) l.push('{T}'); if (cost.untap) l.push('{Q}'); for (const p of cost.parts) l.push(p.label); return l.join(', '); };
 const costTextFX = (k) => { let s = ''; if (k.g) s += `{${k.g}}`; for (const x of ['S', 'W', 'U', 'B', 'R', 'G', 'C']) for (let i = 0; i < (k[x] || 0); i++) s += `{${x}}`; for (const h of k.hy || []) s += `{${h[0]}/${h[1]}}`; return s || '{0}'; };
 if (typeof module !== 'undefined') { module.exports = { FX }; global.FX = FX; }

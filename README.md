@@ -204,6 +204,7 @@ python test/coinflip.py       # opening coin flip animation and the play/draw ch
 node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
 node test/unit_fx.js       # card translator
 node test/unit_more.js     # the rarer cards
+node test/unit_rare.js     # cards that need a special situation (counterspells, combat timing, X = mana value) and whether the AI uses them
 node test/smoke_fx.js 0/4  # casts and activates every translated card (quarters 0 to 3)
 node test/sim_blocks.js iceage,tempest,home,leaders 2   # AI duels for whole blocks
 node test/sim_leaders.js 6 # Tower Leaders against their tower's precons

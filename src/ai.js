@@ -218,6 +218,10 @@ class AI {
         case 'removal': {
           if (!(main || oppEnd || (myCombat && !myTurn))) return 0;
           if (name === 'Uncharted Voyage' || name === 'Unsummon') { if (main) return 0; }
+          if (name === 'Creeping Mold' || ((name === 'Befoul' || name === 'Make Your Move') && (!bo || value(G, bo) < 4))) { // also hits lands, artifacts or enchantments
+            const l = G.targetCandidates(G.spellSlots(c, v)[0], pid, [], { self: c, card: c, v }).filter(o => o.controller === opp && !G.isCreature(o)), t = main && bestBy(l, x => value(G, x));
+            return t ? 36 + value(G, t) : 0;
+          }
           if (!bo || value(G, bo) < 4) return 0;
           if (name === 'Eaten Alive') {
             if (v.alt === 'sac') { const fod = bestBy(G.creatures(pid), x => -value(G, x)); if (!fod || value(G, fod) > value(G, bo) * 0.5 || value(G, bo) < 6) return 0; }

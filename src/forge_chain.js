@@ -50,7 +50,7 @@ FX.chain = (raw, ab) => {
   Object.assign(node, A.make(p, ab, node));
   node.cond = FX.presence(p, ab, true); node.kickOnly = p.Condition === 'Kicked' ? true : /^Kicked \d$/.test(p.Condition || '') ? +p.Condition.slice(7) : false;
   if (p.UnlessCost) {
-    const cost = FX.cost(p.UnlessCost, ab); if (cost.manaX) { cost.x = cost.parts.some(q => q.isX); cost.manaX = false; cost.dyn = (cost.dyn || []).concat((cx) => cx.x || 0); }
+    const cost = FX.cost(p.UnlessCost, ab); if (cost.manaX) { cost.x = cost.parts.some(q => q.isX); cost.manaX = false; cost.dyn = (cost.dyn || []).concat((cx) => (cx.x || 0) * (cost.xn || 1)); }
     const who = p.UnlessPayer ? FX.defined(p.UnlessPayer, ab) : FX.defined('TargetedController', ab); if (cost.tap || cost.untap || cost.x) uns('unless cost ' + p.UnlessCost);
     if (p.UnlessResolveSubs && !['WhenPaid', 'WhenNotPaid'].includes(p.UnlessResolveSubs)) uns('unless subs'); node.unless = { cost, who, sw: p.UnlessSwitched === 'True', subs: p.UnlessResolveSubs };
   }

@@ -41,11 +41,11 @@
     const mine = G.active === pid, st = G.step, main = G.canSorcery(pid), top = G.stack[G.stack.length - 1], topOpp = top && top.controller !== pid ? top : null, end = !mine && st === 'end' && !G.stack.length, fight = G.combat && st === 'blockers' && !G.stack.length;
     if (w >= 400) return o.slow && !main ? 0 : 500; if (time === 'counter') return topOpp && w >= 2 ? 55 + w : 0;
     if (topOpp) return time === 'save' && w >= 1.5 ? 50 + w : 0;
-    if (o.slow && !main) return 0; const late = main && st === 'main2', cheap = o.free ? 0.5 : 0;
+    if (o.slow && !main) return 0; const late = (main && st === 'main2') || (o.now && !top), cheap = o.free ? 0.5 : 0;
     switch (time) {
       case 'save': return w >= 1 - cheap ? 40 + w : 0;
       case 'pump': return o.slow ? (st === 'main1' && w >= 1 ? 30 + w : 0) : fight && w >= (o.ability ? 0.5 : 1.8) ? 35 + w : mine && main && st === 'main1' && w >= 1.2 ? 24 + w : 0;
-      case 'removal': case 'sweep': return (main || end || (fight && !mine)) && w >= (o.ability ? 1.2 : 3) - cheap ? 40 + w : 0;
+      case 'removal': case 'sweep': return (main || end || (fight && !mine)) && w >= (o.ability ? 1.2 : o.low || 3) - cheap ? 40 + w : 0;
       case 'tap': return w >= (o.ability ? 1.2 : 2.2) ? 30 + w : 0;
       case 'threaten': case 'animate': return main && st === 'main1' && w >= 1.2 ? 30 + w : 0;
       case 'untap': return w >= 0.8 && (end || late || fight) ? 16 + w : 0;
@@ -75,7 +75,11 @@
     if (c.def.cost && c.def.cost.X && !v.free) { const base = G.spellCost(pid, c, { ...v, x: 0 }), used = Object.values(base).reduce((x, y) => x + y, 0), mx = Math.floor(Math.max(0, G.availableMana(pid) - used) / (c.im.xMult || 1)); if (mx < 1) return 0; w = this.fxBestX(G, pid, c, v, mx)[1]; }
     else if (c.im.chooseX) w = this.fxBestX(G, pid, c, v, Math.max(0, c.im.chooseX(G, pid, c) | 0))[1];
     else { const r = FX.evalPlan(root, { G, self: c, pid, x: 0, item: { kind: 'spell', v, kicked: v.kicked }, paid: FX.paid() }, v); if (!r) return 0; w = r.value; }
-    w -= extra; if (w <= 0) return 0; const s = this.fxWhen(G, pid, timeOf(root), w, { slow }); return s ? s + (v.buyback ? 1 : 0) + (v.flashback ? 0.5 : 0) : 0;
+    w -= extra; if (w <= 0) return 0; let low = 0; const time = timeOf(root);
+    if (time === 'removal' && w < 3 && w >= 0.9) { // cards that can only hit lands, artifacts or enchantments: those are worth less than creatures, so the bar is lower
+      const sl = G.spellSlots(c, v)[0], l = sl ? G.targetCandidates(sl, pid, [], { self: c, card: c, v }) : []; if (l.length && !l.some(o => !o.card && !o.zone || G.isCreature(o))) low = root.unless ? 0.9 : 1.8;
+    }
+    const s = this.fxWhen(G, pid, time, w, { slow, low, now: !!c.im.onlyWhen }); return s ? s + (v.buyback ? 1 : 0) + (v.flashback ? 0.5 : 0) : 0;
   };
   A.prototype.fxAbility = function (G, pid, c, ab) {
     if (ab.isManaAbility) return 0; if (G.stack.length && G.stack[G.stack.length - 1].controller === pid) return 0; if ((c.flags.turn_fxuse || 0) >= 8) return 0;
