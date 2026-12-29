@@ -1,0 +1,62 @@
+{
+ "breakdown": {
+  "name": "Breakdown",
+  "set": "nem",
+  "desc": "Breakdown combines blue control with green creatures. Counter threats and overwhelm with efficient beaters."
+ },
+ "deepwoodmenace": {
+  "name": "Deepwood Menace",
+  "set": "mmq",
+  "desc": "Deepwood Menace unleashes the dangers of the Deepwood. Aggressive creatures and combat tricks crush unprepared opponents."
+ },
+ "disrupter": {
+  "name": "Disrupter",
+  "set": "mmq",
+  "desc": "Lay down some good old-fashioned, gruesome carnage. The \"Disrupter\" is all about punishment and pain, with land and hand destruction galore."
+ },
+ "distress": {
+  "name": "Distress",
+  "set": "pcy",
+  "desc": "Distress grinds opponents down with removal and life drain. Inevitability through attrition."
+ },
+ "eruption": {
+  "name": "Eruption",
+  "set": "nem",
+  "desc": "Eruption explodes with aggressive creatures and direct damage. Fast and furious, this deck ends games quickly."
+ },
+ "mercenaries": {
+  "name": "Mercenaries",
+  "set": "nem",
+  "desc": "With \"Mercenaries,\" you enlist an infantry of vile fiends to do your bidding. Where there is one, there are many as you use these creatures' recruiting ability to spawn other monstrosities until the victory is secured."
+ },
+ "pummel": {
+  "name": "Pummel",
+  "set": "pcy",
+  "desc": "The bigger they come, the harder they fall on your opponents. That's the basic idea of the \"Pummel\" deck, with some of the most powerful Prophecy brutes waiting for thumpin' to happen."
+ },
+ "rebelscall": {
+  "name": "Rebel's Call",
+  "set": "mmq",
+  "desc": "Rebel's Call assembles an army of Rebels. Search your deck for the right soldier at the right time."
+ },
+ "replicator": {
+  "name": "Replicator",
+  "set": "nem",
+  "desc": "Your opponents will have double the trouble defending against the duplicating creatures of \"Replicator\". What little more it costs to play these harbingers of doom is well worth the suffering they inflict."
+ },
+ "slither": {
+  "name": "Slither",
+  "set": "pcy",
+  "desc": "Slither combines green's creatures with red's aggression. Fast, efficient, and deadly."
+ },
+ "tidalmastery": {
+  "name": "Tidal Mastery",
+  "set": "mmq",
+  "desc": "Tidal Mastery commands the seas. Blue-white control with powerful flying creatures dominates the battlefield."
+ },
+ "turnaround": {
+  "name": "Turnaround",
+  "set": "pcy",
+  "desc": "Turnaround reverses your opponent's momentum. Blue-white control stabilizes the board and takes over."
+ }
+}

@@ -997,4 +997,4 @@ AI.prototype.cardVIS = function (G, pid, req) {
     return undefined;
   };
 }
-if (typeof module !== 'undefined') module.exports = { AI, value };
+if (typeof module !== 'undefined') { module.exports = { AI, value }; require('./ai_fx.js'); }

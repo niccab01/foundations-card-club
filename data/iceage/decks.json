@@ -1,0 +1,22 @@
+{
+ "aurochsstampede": {
+  "name": "Aurochs Stampede",
+  "set": "csp",
+  "desc": "Aurochs like two things: frenzied stampedes and more Aurochs. Neither is in short supply during their winter migration-- and during an ice age, winter never ends. Rumble along with the herd that puts the \"wild\" back in wildlife."
+ },
+ "beyondthegrave": {
+  "name": "Beyond the Grave",
+  "set": "csp",
+  "desc": "Everything is scarce during an ice age except snow and death, which makes it a great time to be a necromancer! Slay your own minions for fun and profit, because their deaths unleash your power-- and resurrect your recover cards."
+ },
+ "kjeldorancunning": {
+  "name": "Kjeldoran Cunning",
+  "set": "csp",
+  "desc": "The formidable Kjeldoran army reached the height of its power during the ice age. Enlist to learn the secrets of their battle tactics, including the crafty ripple mechanic that can magnify your spells two-, three-, or even fourfold."
+ },
+ "snowscape": {
+  "name": "Snowscape",
+  "set": "csp",
+  "desc": "There's an old saying about life during an ice age: Those that adapt survive, but those that harness its chill power to fuel their cryptic magic thrive. Join the Rimewind mages deep amid the snow-covered terrain."
+ }
+}

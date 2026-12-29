@@ -1,0 +1,62 @@
+{
+ "callofthekor": {
+  "name": "Call of the Kor",
+  "set": "sth",
+  "desc": "The en-Kor nomads have mastered the art of redirecting damage. Call of the Kor assembles these warriors to protect each other while striking at foes."
+ },
+ "deepfreeze": {
+  "name": "Deep Freeze",
+  "set": "tmp",
+  "desc": "On the shadow plane of Rath, the flying ship Weatherlight encounters chilling new forces of magic. \"Deep Freeze\" uses new Tempest cards to set up your opponent's permanents, then lock them down. When you want to be cold and calculating, bring out the \"Deep Freeze.\""
+ },
+ "dominator": {
+  "name": "Dominator",
+  "set": "exo",
+  "desc": "The Dominator deck establishes complete control over the game. Counter spells, bounce permanents, and dominate the board with evasive creatures."
+ },
+ "groundbreaker": {
+  "name": "Groundbreaker",
+  "set": "exo",
+  "desc": "With massive land-destruction capability, \"Groundbreaker\" will keep your opponent powerless until you've set up the finishing blow. Explore the strength of \"Groundbreaker\" and leave your opponent in the dirt."
+ },
+ "migraine": {
+  "name": "Migraine",
+  "set": "sth",
+  "desc": "In the second episode of the Rath Cycle, Gerrard and the heroes of the Weatherlight penetrate Volrath's stronghold on the plane of Rath. With discard spells and fast creatures, \"Migraine\" gives you control of one valuable resource. Your opponent's mind."
+ },
+ "theflamesofrath": {
+  "name": "The Flames of Rath",
+  "set": "tmp",
+  "desc": "The Flames of Rath deck harnesses the power of fire and fury. With Furnace of Rath doubling all damage, burn your opponents to cinders."
+ },
+ "theslivers": {
+  "name": "The Slivers",
+  "set": "tmp",
+  "desc": "The Slivers are a hive-minded race of creatures that share abilities. Build your swarm and watch as each Sliver makes all others more powerful."
+ },
+ "thesparkler": {
+  "name": "The Sparkler",
+  "set": "sth",
+  "desc": "The Sparkler combines blue control magic with red direct damage. Counter threats and burn your opponents with lightning and fire."
+ },
+ "thespikes": {
+  "name": "The Spikes",
+  "set": "sth",
+  "desc": "In the second episode of the Rath Cycle, Gerrard and the heroes of the Weatherlight confront perplexing powers inside Volrath's stronghold. \"The Spikes\" introduces new creatures that sling counters around the table, creating fresh strategies and unique situations."
+ },
+ "theswarm": {
+  "name": "The Swarm",
+  "set": "tmp",
+  "desc": "From the shadow plane of Rath emerges \"The Swarm,\" a preconstructed deck designed to engulf your opponents with a relentless army of creatures. Loaded with strategy and packed with new creatures, \"The Swarm\" is fast, furious, and fun."
+ },
+ "whiteheat": {
+  "name": "White Heat",
+  "set": "exo",
+  "desc": "White Heat combines efficient white creatures with red's direct damage. Swarm the board and burn away any resistance."
+ },
+ "widowmaker": {
+  "name": "Widowmaker",
+  "set": "exo",
+  "desc": "Widowmaker uses blue-black control to slowly strangle opponents. Card advantage and removal ensure victory through attrition."
+ }
+}

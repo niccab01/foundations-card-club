@@ -1,5 +1,5 @@
 'use strict';
-const titleCase = (s) => s.toLowerCase().replace(/(^|[\s-])[a-z]/g, m => m.toUpperCase()).replace(/ (Of|The|A) /g, m => m.toLowerCase());
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s-])[a-z]/g, m => m.toUpperCase()).replace(/ (Of|The|A)(?= )/g, m => m.toLowerCase());
 // ============ Ground floors of the towers still waiting for their duelists (islands 1 and 2) ============
 // One floor plan (entrance, hall, dueling room, library) dressed by a spec: colours, props, centrepiece, tapestries and
 // books. No duelists, decks or boosters yet: when a set's cards are ready, give the tower its decks in towers.js, its
@@ -67,27 +67,29 @@ function planeEntranceBg(o) {
   bottomExit(x, 144, 32, P.carpet.slice(0, 2));
   return c;
 }
-function planeHallLabels(x) {
+function planeHallLabels(x, ups) {
+  if (ups) { outlineRect(x, 200, 34, miniWidth(ups) + 8, 11, '#f0d878'); drawMini(x, ups, 204, 37, INK); }
   for (const [s, a] of [['DUELS', 4], ['LIBRARY', 315 - miniWidth('LIBRARY')]]) { R(x, INK, a, 81, miniWidth(s) + 3, 8); drawMini(x, s, a + 2, 82, '#f8f0d8'); }
 }
-function planeHallBg(o) {
+// up: label beside the open stairs (none = barricade), down: label of the stairs down (none = door out), mid: centrepiece
+function planeHallBg(o, { up = null, down = null, mid = null } = {}) {
   const c = mkCanvas(320, 192), x = c.getContext('2d'), P = o.pal;
   floorFlag(x, 16, P.floor);
   for (let r = 14; r < 48; r += 5) for (let i = 0; i < r * 6; i++) { const a = i / (r * 6) * Math.PI * 2; x.fillStyle = r % 2 ? P.carpet[3] : P.wall[3]; x.fillRect(Math.round(160 + Math.cos(a) * r * 1.4), Math.round(114 + Math.sin(a) * r * 0.8), 1, 1); }
   carpet(x, 144, 144, 32, 48, P.carpet); carpet(x, 4, 98, 108, 12, P.carpet); carpet(x, 208, 98, 108, 12, P.carpet);
-  wallStone(x, P.wall); propStairs(x, 128, 64); propBarricade(x, 128, 48, 64);
+  wallStone(x, P.wall); propStairs(x, 128, 64); if (up) carpet(x, 144, 40, 32, 40, P.carpet); else propBarricade(x, 128, 48, 64);
   o.motifs.forEach(([m, col], i) => tapestry(x, [1, 3, 5, 14, 16, 18][i] * 16 + 1, 2, col, m));
   for (const wx of [100, 202]) stainedWindow(x, wx, 1, [P.carpet[3], P.wall[3], P.glass[0], P.carpet[0]]);
   hline(x, P.wall[3], 0, 15, 320);
   sideEdges(x, P.edge, [{ side: 'left', row: 6 }, { side: 'right', row: 6 }]);
   sideDoor(x, 'left', 6, P.carpet.slice(0, 2)); sideDoor(x, 'right', 6, P.carpet.slice(0, 2));
-  planeHallLabels(x);
+  planeHallLabels(x, up);
   for (const [a, b] of [[32, 64], [272, 64], [32, 128], [272, 128]]) PROP[o.a](x, a, b);
-  MID[o.b](x, 160, 112);
-  bottomExit(x, 144, 32, P.carpet.slice(0, 2));
+  (mid || MID[o.b])(x, 160, 112);
+  if (down) stairsDown(x, down, '#f8f0d8'); else bottomExit(x, 144, 32, P.carpet.slice(0, 2));
   return c;
 }
-function planeDuelBg(o, tables) {
+function planeDuelBg(o, tables, order) {
   const c = mkCanvas(320, 192), x = c.getContext('2d'), P = o.pal;
   floorParquet(x, 16, P.wood); 
   for (let k = 192; k < 320; k += 16) { R(x, P.carpet[0], k, 98, 16, 12); R(x, P.carpet[3], k, 99, 16, 1); R(x, P.wall[3], k, 98, 16, 1); R(x, P.wall[3], k, 109, 16, 1); }
@@ -95,24 +97,26 @@ function planeDuelBg(o, tables) {
   for (const wx of [40, 248]) archWindow(x, wx, 1, P.glass);
   sideEdges(x, P.edge, [{ side: 'right', row: 6 }]);
   PROP[o.a](x, 0, 0); PROP[o.a](x, 304, 0); PROP[o.a](x, 0, 144); PROP[o.a](x, 304, 144);
-  outlineRect(x, 128, 18, 64, 14, P.acc[0]); R(x, P.acc[1], 129, 19, 62, 3); hline(x, P.acc[2], 129, 30, 62); for (const k of [138, 154, 170]) outlineRect(x, k, 13, 10, 7, '#d8c8a8'); // four stands with no decks on them
-  outlineRect(x, 182, 13, 8, 7, '#d8c8a8');
+  if (order) propDeckCounter(x, 128, 16, order, P.acc);
+  else { outlineRect(x, 128, 18, 64, 14, P.acc[0]); R(x, P.acc[1], 129, 19, 62, 3); hline(x, P.acc[2], 129, 30, 62); for (const k of [138, 154, 170]) outlineRect(x, k, 13, 10, 7, '#d8c8a8'); // four stands with no decks on them
+  outlineRect(x, 182, 13, 8, 7, '#d8c8a8'); }
   for (const t of tables) propDuelTable(x, t.x * 16, t.row * 16, P.acc, ['#6a3a20', '#9a6030', '#2a1808']);
-  for (const [a, b] of [[104, 120], [128, 124], [116, 108]]) { outlineRect(x, a, b, 20, 15, '#b88850'); hline(x, '#8a5c30', a + 1, b + 7, 18); vline(x, '#8a5c30', a + 9, b + 1, 13); } // crates still to be unpacked
+  if (!order) for (const [a, b] of [[104, 120], [128, 124], [116, 108]]) { outlineRect(x, a, b, 20, 15, '#b88850'); hline(x, '#8a5c30', a + 1, b + 7, 18); vline(x, '#8a5c30', a + 9, b + 1, 13); } // crates still to be unpacked
   sideDoor(x, 'right', 6, P.carpet.slice(0, 2)); drawMini(x, 'HALL', 300, 82, '#f8f0d8');
   return c;
 }
-function planeLibraryBg(o) {
+function planeLibraryBg(o, pack, label = o.short) {
   const c = mkCanvas(320, 192), x = c.getContext('2d'), P = o.pal;
   floorParquet(x, 16, P.wood); carpet(x, 40, 52, 240, 40, P.carpet); wallStone(x, [P.wall[1], P.edge[0], P.wall[0], P.wall[3]]);
   archWindow(x, 292, 1, P.glass); sideEdges(x, [P.edge[0], P.wall[3]], [{ side: 'left', row: 6 }]);
   sideDoor(x, 'left', 6, P.carpet.slice(0, 2)); drawMini(x, 'HALL', 2, 82, '#f8f0d8');
-  propShelfRow(x, 16, 16, 7, 5); propShelfRow(x, 160, 16, 8, 9); propChalkboard(x, 128, 16, o.short); lightBeam(x, 292, 16, 12, 70);
+  propShelfRow(x, 16, 16, 7, 5); propShelfRow(x, 160, 16, 8, 9); propChalkboard(x, 128, 16, label); lightBeam(x, 292, 16, 12, 70);
   propShelfRow(x, 32, 128, 4, 17); propShelfRow(x, 192, 128, 4, 21);
   PROP[o.a](x, 32, 48); PROP[o.a](x, 272, 48); PROP[o.a](x, 272, 96);
   propReadingTable(x, 80, 64); propReadingTable(x, 176, 64); propCatalog(x, 0, 144); propDeckDesk(x, 32, 144); propReadingTable(x, 208, 144);
   propCandelabra(x, 128, 160); PROP[o.a](x, 288, 144);
-  propVending(x, 304, 144, ['#6a6470', '#86808c', '#443e4a'], ['#383440', '#383440', '#383440'], o.short); // switched off until its boosters exist
+  if (pack) propVending(x, 304, 144, pack.slice(0, 3), [pack[3], pack[1], '#f8f0d8'], label);
+  else propVending(x, 304, 144, ['#6a6470', '#86808c', '#443e4a'], ['#383440', '#383440', '#383440'], o.short); // switched off until its boosters exist
   return c;
 }
 // ---------- overworld towers ----------
@@ -237,28 +241,50 @@ const PLANES = [
     mech: [['INFECT', ['Damage to creatures is dealt as -1/-1 counters, and damage to players as poison counters. Ten poison counters lose you the game.']], ['PROLIFERATE', ['Choose any players and permanents that have counters, and give each another of a kind already there.']], ['METALCRAFT', ['Cards with metalcraft are better while you control three or more artifacts. It is the Mirrans\' answer.']], ['BATTLE CRY', ['From Mirrodin Besieged. When the creature attacks, each other attacker gets +1/+0.']], ['LIVING WEAPON', ['From Mirrodin Besieged. The Equipment arrives already held by a small 0/0 creature called a Germ.']], ['PHYREXIAN MANA', ['From New Phyrexia. Pay for the symbol with its color or with 2 life. It was as dangerous as it sounds.']]],
     lore: [['THE FIVE PRAETORS', ['Elesh Norn, Jin-Gitaxias, Sheoldred, Urabrask and Vorinclex.', 'They agree on almost nothing, which is the only good news in this book.']], ['A SECRET THIRD SET', ['The name of the last set was kept secret: it would be New Phyrexia or Mirrodin Pure, depending on who won.', 'You have probably seen the sign on 3F.']], ['THREE SETS', ['Scars of Mirrodin came out in 2010, Mirrodin Besieged and New Phyrexia in 2011.']]] },
 ];
+// ---------- pieces shared by the floors that have duelists ----------
+const stairsUp = (to) => [{ cell: [9, 2], to, px: 9, py: 10, dir: 'up' }, { cell: [10, 2], to, px: 10, py: 10, dir: 'up' }];
+const towerLeft = (t) => towerDecks(t).filter(d => !SAVE.beaten[d]).length; // duelists of a tower still to beat
+function gateTalk(t, name, floors) {
+  const L = LEADERS[t], left = towerLeft(t);
+  if (SAVE.medals[t]) return [`Make way for the holder of the ${MEDALS[t].name}! Everyone in the ${name} knows who you are now.`];
+  if (!left) return [`You have beaten every duelist on all ${floors.length} floors! ${L.name}, the leader of this tower, is waiting for you on ${floors.length + 1}F.`];
+  return [`Welcome to the ${name}. Each floor holds one set: ${floors.map((f, i) => `${titleCase(f)} on ${i + 1}F`).join(', ')}.`, 'On every floor the duelists are west of the hall and the Library is east.', `Beat all ${towerDecks(t).length} of them and the stairs to ${L.name}, the tower's leader, will open. ${left === towerDecks(t).length ? '' : `You have ${left} to go.`}`];
+}
+function duelRoom(o, id, floor, setName, F) {
+  return {
+    id: id + '_duel', name: `${floor}  DUELING ROOM`, music: 'room2',
+    map: ['####################', 'g.......SSSS.......g', '....................', '...NN..........NN...', '...TT..........TT...', '....................', '...................D', '....................', '...NN..........NN...', '...TT..........TT...', 'g..................g', '....................'],
+    tables: [{ npc: 0, row: 4, x: 3 }, { npc: 1, row: 4, x: 15 }, { npc: 2, row: 9, x: 3 }, { npc: 3, row: 9, x: 15 }],
+    npcs: () => F.npcs, decks: F.order, shelfX: 8,
+    doors: [{ cell: [19, 6], to: id + '_hall', px: 1, py: 6, dir: 'right' }],
+    drawBg: () => planeDuelBg(o, EMPTY_TABLES, F.order),
+    welcome: () => [`${floor} DUELING ROOM. Four tables, and at last nobody's chair is empty.`, `They play the four ${titleCase(setName)} ${DECK_INFO[F.order[0]].kind}s. You can borrow any of them from the counter at the back.`],
+    look: { g: o.corner },
+  };
+}
 const EMPTY_TABLES = [{ row: 4, x: 3 }, { row: 4, x: 15 }, { row: 9, x: 3 }, { row: 9, x: 15 }];
 function groundFloor(o) {
+  const S1 = SET_FLOOR[o.sets[0]], T1 = S1 && BLOCK_SETS[o.sets[0]], boss = LEADERS[o.id]; // S1: the floor's duelists, if they've moved in
   const say = `${titleCase(o.town)}`, first = o.floors[0], pick = (books, i, n) => bookDialog(books[Math.min(books.length - 1, Math.floor(i * books.length / n))]);
   const ent = {
     id: o.id + '_entrance', name: o.town, music: 'tower',
     map: ['#########DD#########', '....................', '....................', '..WWW...............', 'K..............GGK..', '....................', '......b......b......', '....................', '..p..............p..', 'UU................UU', '....................', '.........EE.........'],
     doors: [{ cell: [9, 0], to: o.id + '_hall', px: 9, py: 10, dir: 'up' }, { cell: [10, 0], to: o.id + '_hall', px: 10, py: 10, dir: 'up' }, { cell: [9, 11], to: 'world', node: o.id }, { cell: [10, 11], to: 'world', node: o.id }],
-    people: [{ name: 'GATEKEEPER', x: 3, y: 2, dir: 'down', talk: () => [`Welcome to the ${say}. The ground floor holds ${titleCase(first)}.`, 'The duelists haven\'t moved in yet. For now you can visit the hall and read in the library.', `When they arrive, only cards from the ${o.block} will be played here.`] }],
+    people: [{ name: 'GATEKEEPER', x: 3, y: 2, dir: 'down', talk: () => S1 ? gateTalk(o.id, say, o.floors) : [`Welcome to the ${say}. The ground floor holds ${titleCase(first)}.`, 'The duelists haven\'t moved in yet. For now you can visit the hall and read in the library.', `When they arrive, only cards from the ${o.block} will be played here.`] }],
     drawBg: () => planeEntranceBg(o), welcome: () => [o.welcome],
-    interact: { W: () => ent.people[0].talk().map(t => 'GATEKEEPER: ' + t), G: () => ['TOWER GUIDE', `1F  ${first} - Hall straight ahead, Library to the east. The dueling room to the west is still empty.`, ...o.floors.slice(1).map((f, i) => `${i + 2}F  ${f} - UNDER CONSTRUCTION.`)] },
+    interact: { W: () => ent.people[0].talk().map(t => 'GATEKEEPER: ' + t), G: () => S1 ? ['TOWER GUIDE', `1F  ${first} - Hall straight ahead, Duels to the west, Library to the east.`, ...o.floors.slice(1).map((f, i) => `${i + 2}F  ${f} - take the stairs in the hall.`), `${o.floors.length + 1}F  ${boss.name}, ${titleCase(boss.title)} - only for those who have beaten every duelist below.`] : ['TOWER GUIDE', `1F  ${first} - Hall straight ahead, Library to the east. The dueling room to the west is still empty.`, ...o.floors.slice(1).map((f, i) => `${i + 2}F  ${f} - UNDER CONSTRUCTION.`)] },
     look: { K: o.corner, b: o.corner, p: o.corner, U: 'A bench for visitors.' },
   };
   const hall = {
     id: o.id + '_hall', name: o.hallName, music: 'tower',
-    map: ['#1#2#3##^^^^##4#5#6#', '........^^^^........', '........^^^^........', '........XXXX........', '....................', '..g..............g..', 'D........oo........D', '........oooo........', '....................', '..A..............A..', '....................', '.........DD.........'],
-    doors: [{ cell: [0, 6], to: o.id + '_duel', px: 18, py: 6, dir: 'left' }, { cell: [19, 6], to: o.id + '_library', px: 1, py: 6, dir: 'right' }, { cell: [9, 11], to: o.id + '_entrance', px: 9, py: 1, dir: 'down' }, { cell: [10, 11], to: o.id + '_entrance', px: 10, py: 1, dir: 'down' }],
-    people: [{ name: 'FOREMAN', x: 13, y: 3, dir: 'down', talk: () => ['Mind the paint! We\'ve only just finished this floor.', `The stairs are closed until we build 2F, ${titleCase(o.floors[1])}. One floor at a time.`] }],
-    drawBg: () => planeHallBg(o), signs: (g) => { drawMini(g, 'CLOSED', 149, 42, INK); planeHallLabels(g); }, anim: o.move, welcome: () => [`The ${o.hallName}. Tapestries tell the story of this place. Stand below one and press A to read it.`],
-    interact: Object.assign({ X: () => ['UNDER CONSTRUCTION', `The stairs to ${o.floors.slice(1).map((f, i) => `${i + 2}F (${f})`).join(', ')} are closed for now.`], '^': () => ['The staircase up. A barricade blocks the way.'], o: () => o.centre.concat([`${titleCase(first)} came out in ${o.year}.`]), g: () => [o.corner], A: () => [o.corner] },
+    map: ['#1#2#3##^^^^##4#5#6#', '........^^^^........', S1 ? '........^EE^........' : '........^^^^........', S1 ? '....................' : '........XXXX........', '....................', '..g..............g..', 'D........oo........D', '........oooo........', '....................', '..A..............A..', '....................', '.........DD.........'],
+    doors: [{ cell: [0, 6], to: o.id + '_duel', px: 18, py: 6, dir: 'left' }, { cell: [19, 6], to: o.id + '_library', px: 1, py: 6, dir: 'right' }, { cell: [9, 11], to: o.id + '_entrance', px: 9, py: 1, dir: 'down' }, { cell: [10, 11], to: o.id + '_entrance', px: 10, py: 1, dir: 'down' }].concat(S1 ? stairsUp(o.sets[1] + '_hall') : []),
+    people: [{ name: 'FOREMAN', x: 13, y: 3, dir: 'down', talk: () => S1 ? ['Told you we\'d finish it! Three floors of duelists, and one more on top for the leader.', towerLeft(o.id) ? `You've got ${towerLeft(o.id)} more to beat before ${boss.name} will see you.` : SAVE.medals[o.id] ? `You beat ${boss.name}! We're putting up a plaque. Don't lean on it, it's wet.` : `Nobody left to beat down here. ${boss.name} is waiting on ${o.floors.length + 1}F.`] : ['Mind the paint! We\'ve only just finished this floor.', `The stairs are closed until we build 2F, ${titleCase(o.floors[1])}. One floor at a time.`] }],
+    drawBg: () => planeHallBg(o, { up: S1 && `2F ${o.sets[1].toUpperCase()}` }), signs: (g) => { if (!S1) drawMini(g, 'CLOSED', 149, 42, INK); planeHallLabels(g, S1 && `2F ${o.sets[1].toUpperCase()}`); }, anim: o.move, welcome: () => [`The ${o.hallName}. Tapestries tell the story of this place. Stand below one and press A to read it.`],
+    interact: Object.assign({ X: () => ['UNDER CONSTRUCTION', `The stairs to ${o.floors.slice(1).map((f, i) => `${i + 2}F (${f})`).join(', ')} are closed for now.`], '^': () => [S1 ? `The staircase. Walk up the middle to reach 2F, ${o.floors[1]}.` : 'The staircase up. A barricade blocks the way.'], o: () => o.centre.concat([`${titleCase(first)} came out in ${o.year}.`]), g: () => [o.corner], A: () => [o.corner] },
       Object.fromEntries(o.story.map((s2, i) => [String(i + 1), () => bookDialog(s2, 'A tapestry: ')]))),
   };
-  const duel = {
+  const duel = S1 ? duelRoom(o, o.id, '1F', T1.name, S1) : {
     id: o.id + '_duel', name: 'DUELING ROOM', music: 'room2',
     map: ['####################', 'g.......SSSS.......g', '....................', '....................', '...TT..........TT...', '....................', '...................D', '.......YYY..........', '.......YYY..........', '...TT..........TT...', 'g..................g', '....................'],
     doors: [{ cell: [19, 6], to: o.id + '_hall', px: 1, py: 6, dir: 'right' }],
@@ -266,17 +292,17 @@ function groundFloor(o) {
     interact: { S: () => ['The counter for the theme decks. It\'s empty for now.'], T: () => ['A brand-new dueling table. Nobody has lost here yet.'], Y: () => [`Crates marked "${o.floors[0]} THEME DECKS". They're nailed shut.`] }, look: { g: o.corner },
   };
   const lib = {
-    id: o.id + '_library', name: 'LIBRARY', music: 'library',
+    id: o.id + '_library', name: 'LIBRARY', music: 'library', set: S1 && o.sets[0],
     map: ['####################', '.BBBBBBBccBBBBBBBB..', '....................', '....................', '..w..tt.....tt...w..', '....................', 'D...................', '.................w..', '..BBBB......BBBB....', 'Y.QQ.........tt...wV', '........n.........wV', '....................'],
     doors: [{ cell: [0, 6], to: o.id + '_hall', px: 18, py: 6, dir: 'left' }],
-    people: [{ name: 'SCHOLAR', x: 10, y: 3, dir: 'down', talk: () => ['Welcome! The books arrived before the duelists did, which is how it should be.', `The back wall explains the mechanics of the ${o.block}. The shelves in the middle tell its story.`, 'The booster machine is still switched off. The deck desk works, though.'] }],
-    drawBg: () => planeLibraryBg(o), welcome: () => [`The LIBRARY. New shelves, new books, and all of them about the ${o.block}.`],
-    interact: { B: (fx, fy) => fy === 1 ? pick(o.mech, fx <= 7 ? fx - 1 : fx - 3, 15) : pick(o.lore, fx <= 5 ? fx - 2 : fx - 8, 8), c: () => [`A chalkboard: "${o.floors.map((f, i) => `${i + 1}F ${f}`).join(', ')}."`], Q: () => new DeckMenu(), Y: () => new CollectionView(), t: () => ['A reading table.'], n: () => ['A brass candelabra.'], V: () => ['OUT OF ORDER', `A booster machine for ${titleCase(first)}. It's switched off until the first delivery.`] },
+    people: [{ name: 'SCHOLAR', x: 10, y: 3, dir: 'down', talk: () => [S1 ? 'Welcome! It\'s got a lot louder since the duelists moved in. The books don\'t mind.' : 'Welcome! The books arrived before the duelists did, which is how it should be.', `The back wall explains the mechanics of the ${o.block}. The shelves in the middle tell its story.`, S1 ? `The machine by the window sells ${titleCase(T1.name)} boosters, and the desk lets you build decks.` : 'The booster machine is still switched off. The deck desk works, though.'] }],
+    drawBg: () => planeLibraryBg(o, T1 && T1.pack), welcome: () => [`The LIBRARY. New shelves, new books, and all of them about the ${o.block}.`],
+    interact: { B: (fx, fy) => fy === 1 ? pick(o.mech, fx <= 7 ? fx - 1 : fx - 3, 15) : pick(o.lore, fx <= 5 ? fx - 2 : fx - 8, 8), c: () => [`A chalkboard: "${o.floors.map((f, i) => `${i + 1}F ${f}`).join(', ')}."`], Q: () => new DeckMenu(), Y: () => new CollectionView(), t: () => ['A reading table.'], n: () => ['A brass candelabra.'], V: () => S1 ? new VendingMenu(o.sets[0]) : ['OUT OF ORDER', `A booster machine for ${titleCase(first)}. It's switched off until the first delivery.`] },
     look: { w: o.corner },
   };
   return { [ent.id]: ent, [hall.id]: hall, [duel.id]: duel, [lib.id]: lib };
 }
 for (const o of PLANES) {
   Object.assign(ROOMS, groundFloor(o));
-  Object.assign(WORLD_NODES[o.id], { desc: `${titleCase(o.place)}. 1F open to visitors, no duelists yet`, open: true, tower: drawPlaneTower(o.tower), enter: () => Room.goto(o.id + '_entrance', 9, 10, 'up') });
+  Object.assign(WORLD_NODES[o.id], { desc: SET_FLOOR[o.sets[0]] ? `${titleCase(o.place)}. ${o.sets.map((s, i) => `${i + 1}F ${(BLOCK_SETS[s].label || BLOCK_SETS[s].name)}`).join(', ')}` : `${titleCase(o.place)}. 1F open to visitors, no duelists yet`, open: true, tower: drawPlaneTower(o.tower), enter: () => Room.goto(o.id + '_entrance', 9, 10, 'up') });
 }

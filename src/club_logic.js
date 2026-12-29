@@ -7,6 +7,7 @@ const MIN_TURNS = 5;                 // a loss or draw pays only after this many
 const TOKEN_CAP = 5;                 // most tokens losses and draws can pay between two wins (= one booster)
 const WIN_PACKS = 2, REMATCH_PACKS = 1;
 const FLOOR_TOKENS = 10;             // once per floor, for beating every duelist on it
+const LEADER_TOKENS = 15;            // once per Tower Leader, on top of the medal
 const OWN_DECK_TOKENS = 2;           // once per duelist, for beating them with a deck you built
 
 // ---------- cards by set ----------
@@ -19,13 +20,15 @@ function poolOf(set) {
   let l;
   if (set === 'tsp') l = Object.keys(C).filter(n => (C[n].set === 'tsp' || C[n].set === 'tsb') && ok(n));
   else if (set === 'start') {
-    const listed = new Set(['tsp'].flatMap(poolOf)); for (const s in DATA.sets) DATA.sets[s].cards.forEach(n => listed.add(n));
+    const listed = new Set(['tsp'].flatMap(poolOf)); for (const s of BINDERS) if (DATA.sets[s]) DATA.sets[s].cards.forEach(n => listed.add(n));
+    // sets whose floor isn't open yet (Future Sight) stay out, except for what the starter decks already play
+    const mine = new Set(['white', 'blue', 'black', 'red', 'green'].flatMap(k => (DATA.decks[k] || []).map(e => e[1]))); for (const s in DATA.sets) if (!BINDERS.includes(s)) DATA.sets[s].cards.forEach(n => { if (!mine.has(n)) listed.add(n); });
     l = Object.keys(C).filter(n => !listed.has(n) && ok(n));
   } else l = [...new Set((DATA.sets[set] || { cards: [] }).cards)].filter(ok);
   const part = (n) => C[n].set === 'tsb' ? 1 : 0;
   return _pools[set] = l.sort((a, b) => part(a) - part(b) || (printIn(a, set).num || 0) - (printIn(b, set).num || 0) || a.localeCompare(b));
 }
-const BINDERS = ['fdn', 'start', 'tsp', 'plc', 'mir', 'vis', 'wth', 'usg', 'ulg', 'uds'];
+const BINDERS = ['fdn', 'start', 'ice', 'all', 'csp', 'mir', 'vis', 'wth', 'tmp', 'sth', 'exo', 'usg', 'ulg', 'uds', 'mmq', 'nem', 'pcy', 'inv', 'pls', 'apc', 'ody', 'tor', 'jud', 'ons', 'lgn', 'scg', 'tsp', 'plc'];
 const binderName = (id) => id === 'start' ? 'STARTER DECKS' : SET_INFO[id].name;
 const collected = (id) => poolOf(id).filter(n => SAVE.coll[n] > 0).length;
 // a binder opens like a book: page 1 alone on the right, then pairs, and the last page alone on the left if one is left over
@@ -86,7 +89,13 @@ function buyPacks(set, n) {
 // result: 'win' | 'lose' | 'draw'. first = first win against this duelist. Returns the lines to show.
 function duelReward(npc, result, ownTurns, first) {
   const out = [], set = setOfDeck(npc.deck);
-  if (result === 'win') {
+  if (result === 'win' && npc.leader) { // a Tower Leader: one booster of each set of the block the first time, one of any of them after that
+    const sets = TOWERS[npc.leader].sets, won = first ? sets : [sets[Math.floor(rng() * sets.length)]];
+    for (const s of won) SAVE.packs[s] = (SAVE.packs[s] || 0) + 1; SAVE.lossTokens = 0;
+    out.push(first ? `You received a booster pack from every set of the ${TOWERS[npc.leader].block}, and ${LEADER_TOKENS} club tokens!` : `You received a ${SET_INFO[won[0]].name} booster pack!`);
+    if (first) SAVE.tokens += LEADER_TOKENS;
+    if (SAVE.custom.some(d => d.id === SAVE.deck) && !SAVE.ownWins[npc.deck]) { SAVE.ownWins[npc.deck] = true; SAVE.tokens += OWN_DECK_TOKENS; out.push(`You beat ${npc.name} with a deck of your own! Bonus: ${OWN_DECK_TOKENS} club tokens.`); }
+  } else if (result === 'win') {
     const n = first ? WIN_PACKS : REMATCH_PACKS;
     SAVE.packs[set] = (SAVE.packs[set] || 0) + n; SAVE.lossTokens = 0;
     out.push(`You received ${n} ${SET_INFO[set].name} booster pack${n > 1 ? 's' : ''}! Let's see what's inside...`);

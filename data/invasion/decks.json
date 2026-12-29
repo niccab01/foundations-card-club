@@ -1,0 +1,62 @@
+{
+ "barrage": {
+  "name": "Barrage",
+  "set": "pls",
+  "desc": "Barrage unleashes a relentless assault. Green creatures and red burn combine for explosive damage."
+ },
+ "blowout": {
+  "name": "Blowout",
+  "set": "inv",
+  "desc": "Blowout explodes with red-black aggression. Burn spells and aggressive creatures end games fast."
+ },
+ "burial": {
+  "name": "Burial",
+  "set": "apc",
+  "desc": "Burial brings creatures back from the dead. Graveyard recursion in three colors."
+ },
+ "comeback": {
+  "name": "Comeback",
+  "set": "pls",
+  "desc": "Comeback recovers from any situation. Card advantage and resilient threats grind out victories."
+ },
+ "dismissal": {
+  "name": "Dismissal",
+  "set": "inv",
+  "desc": "Dismissal bounces and destroys threats while evasive creatures deal damage. Classic blue-black control."
+ },
+ "domain": {
+  "name": "Domain",
+  "set": "pls",
+  "desc": "The \"Domain\" deck lets you bring out all five basic land types in your first few turns, placing your rivals in dangerous territory. And the more lands you get into play, the nastier your spells become."
+ },
+ "heavyduty": {
+  "name": "Heavy Duty",
+  "set": "inv",
+  "desc": "Heavy Duty deploys efficient green-white creatures. Solid bodies and combat tricks win through quality."
+ },
+ "pandemonium": {
+  "name": "Pandemonium",
+  "set": "apc",
+  "desc": "Pandemonium brings chaos to the battlefield. Five-color madness with powerful multicolored spells."
+ },
+ "scout": {
+  "name": "Scout",
+  "set": "pls",
+  "desc": "Scout explores all angles of attack. Three-color aggression with versatile threats."
+ },
+ "spectrum": {
+  "name": "Spectrum",
+  "set": "inv",
+  "desc": "Spectrum harnesses all five colors of magic. Domain cards grow stronger with each basic land type you control."
+ },
+ "swoop": {
+  "name": "Swoop",
+  "set": "apc",
+  "desc": "Swoop attacks from above with flying creatures. Blue-green tempo with evasive threats."
+ },
+ "whirlpool": {
+  "name": "Whirlpool",
+  "set": "apc",
+  "desc": "Whirlpool churns through your deck for answers. Blue-red card selection and burn."
+ }
+}

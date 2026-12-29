@@ -525,7 +525,7 @@ function canvasPNG(c) { return new Promise(res => c.toBlob(b => b.arrayBuffer().
 
 // ---- basic lands by set (files from tools/extra_art.py: land_<set>_<name>_<number>.jpg) ----
 // small sets have no basics of their own: their decks use the ones from the first set of the block
-const LAND_SET = { plc: 'tsp', vis: 'mir', wth: 'mir', ulg: 'usg', uds: 'usg' };
+const LAND_SET = { plc: 'tsp', vis: 'mir', wth: 'mir', ulg: 'usg', uds: 'usg', all: 'ice', csp: 'ice', sth: 'tmp', exo: 'tmp', nem: 'mmq', pcy: 'mmq', pls: 'inv', apc: 'inv', tor: 'ody', jud: 'ody', lgn: 'ons', scg: 'ons' };
 function landSetOf(deck) {
   const mine = typeof SAVE !== 'undefined' && SAVE.custom.find(d => d.id === deck);
   const s = mine ? (mine.tower && TOWERS[mine.tower] ? TOWERS[mine.tower].sets[0] : 'fdn') : setOfDeck(deck);
@@ -555,7 +555,8 @@ const ArtStore = {
   },
   get loaded() { return this.baked ? this.baked.size : 0; },
   // only cards the game can use: the data also lists whole sets whose cards aren't implemented yet
-  names() { return Object.keys(this.data.cards).filter(n => typeof cardIsReady !== 'function' || cardIsReady(n)); },
+  // (and sets whose floor isn't open: those cards are in no binder)
+  names() { const open = typeof BINDERS !== 'undefined' ? new Set(BINDERS.flatMap(poolOf)) : null; return Object.keys(this.data.cards).filter(n => open ? isBasic(n) || open.has(n) : typeof cardIsReady !== 'function' || cardIsReady(n)); },
   missing() { return this.names().filter(n => !this.baked.has(artKey(n, this.data.cards[n]))); },
   url(rel) { return `${Platform.artBase}/${rel}`; },
   // lookups used by the UI: return the art if it's in memory, otherwise start loading it and return a placeholder
@@ -617,7 +618,9 @@ const ArtStore = {
     return new Promise(res => { (this.waiters[n] = this.waiters[n] || []).push(() => res(this.mem.full[n] || placeholderArt(card, FULL_W, FULL_H))); this.request(n, 'full'); });
   },
   wake(n) { const w = this.waiters[n]; if (w && this.mem.full[n]) { delete this.waiters[n]; w.forEach(f => f()); } },
+  urgent: new Set(), // asked for by a screen: kept in memory once baked; the rest goes straight to disk (thousands of cards don't fit)
   enqueue(n, urgent) {
+    if (urgent) this.urgent.add(n);
     if (this.queue.includes(n)) { if (urgent) { this.queue.splice(this.queue.indexOf(n), 1); this.queue.unshift(n); } }
     else if (urgent) this.queue.unshift(n); else this.queue.push(n);
     if (!this.busy) this.pump();
@@ -625,11 +628,18 @@ const ArtStore = {
   async pump() {
     this.busy = true;
     while (this.queue.length) {
-      const n = this.queue.shift();
-      try { await this.bake(n); } catch (e) { this.failed++; console.warn('art failed', n, e); const w = this.waiters[n]; if (w) { delete this.waiters[n]; w.forEach(f => f()); } }
+      const n = this.queue.shift(); this.lookAhead();
+      try { await this.bake(n); } catch (e) { this.failed++; this.early.delete(n); console.warn('art failed', n, e); const w = this.waiters[n]; if (w) { delete this.waiters[n]; w.forEach(f => f()); } }
       await sleep(0);
     }
     this.busy = false; this.current = '';
+  },
+  // the next few downloads start while the current card is being drawn (the exe spaces out the requests to Scryfall)
+  early: new Map(),
+  download(n) { const card = this.data.cards[n]; return Platform.fetchArt({ name: n, set: card.set || null, num: card.num, key: artKey(n, card) }); },
+  lookAhead() {
+    if (this.offline) return; if (!this.have) this.have = new Set(Platform.listArt('src'));
+    for (const n of this.queue.slice(0, 4)) if (n[0] !== '@' && !this.early.has(n) && !this.have.has(artKey(n, this.data.cards[n]) + '.jpg')) { const p = this.download(n); p.catch(() => {}); this.early.set(n, p); }
   },
   // source JPEG (downloading it the first time) -> 4 pixel-art PNGs on disk + in memory
   async bake(n) {
@@ -637,25 +647,28 @@ const ArtStore = {
     const card = this.data.cards[n], key = artKey(n, card);
     this.current = n;
     let img;
+    const early = this.early.get(n); if (early) await early.catch(() => {}); // already on its way
     try { img = await loadImage(this.url(`src/${key}.jpg`), true); }
     catch (e) {
       if (this.offline) throw new Error('offline');
-      try { await Platform.fetchArt({ name: n, set: card.set || null, num: card.num, key }); this.dlFails = 0; }
+      try { await (early || this.download(n)); this.dlFails = 0; }
       catch (err) { if (++this.dlFails >= 5) this.offline = true; throw err; } // 5 failures in a row: stop trying until next launch
       img = await loadImage(this.url(`src/${key}.jpg`) + '?' + Date.now(), true);
     }
     for (const size of ['big', 'mid', 'thumb', 'full']) {
       const c = bakeArt(img, size);
-      this.mem[size][n] = c;
+      if (this.urgent.has(n)) this.mem[size][n] = c;
       await Platform.writeArt(`baked/${ART_STYLE_ID}/${size}/${key}.png`, await canvasPNG(c));
       await sleep(0);
     }
-    this.baked.add(key);
-    this.wake(n);
+    this.early.delete(n); this.baked.add(key);
+    if (this.urgent.has(n)) for (const size of ['big', 'mid', 'thumb', 'full']) if (!this.mem[size][n]) { delete this.req[size + ':' + n]; this.request(n, size); } // asked for halfway through
+    this.urgent.delete(n); this.wake(n);
   },
   dlFails: 0,
   // bakes everything that's missing (first launch); onTick is called after each card
-  prepareAll() { for (const n of this.missing()) this.enqueue(n, false); },
+  // cards of the theme decks first: they're the ones you meet at the tables
+  prepareAll() { const deck = new Set(Object.values(this.data.decks || {}).flat().map(e => e[1])), l = this.missing(); for (const n of l.filter(n => deck.has(n)).concat(l.filter(n => !deck.has(n)))) this.enqueue(n, false); },
 };
 
 // ---------------- flavor text: downloaded once by the exe into art/flavor.json (never part of the repo) ----------------
@@ -766,6 +779,7 @@ const Sound = {
       case 'coin': T(1975, 0.05, 'square', 0.2); T(2637, 0.12, 'square', 0.2, 0.05); this.noise(0.05, 0.2, 0.2, 600); break;
       case 'rip': for (let i = 0; i < 6; i++) this.noise(0.05, 0.3, i * 0.035, 1800 + i * 300); break;
       case 'rare': [784, 988, 1175, 1568].forEach((f, i) => T(f, 0.1, 'square', 0.25, i * 0.07)); T(2093, 0.25, 'triangle', 0.2, 0.28); break;
+      case 'medal': [523, 659, 784, 1046, 1318].forEach((f, i) => T(f, 0.12, 'square', 0.28, i * 0.1)); [1046, 1318, 1568].forEach(f => T(f, 0.9, 'triangle', 0.22, 0.55)); this.noise(0.25, 0.12, 0.55, 5000); break;
       case 'suspend': [1046, 784, 523].forEach((f, i) => T(f, 0.08, 'triangle', 0.3, i * 0.06)); break;
     }
   },
@@ -783,6 +797,8 @@ const Sound = {
       bass: 'G2 - D3 - G2 - D3 - C3 - G3 - C3 - G3 - E3 - B3 - C3 - G3 - D3 - A3 - D3 - F#3 - G2 - D3 - G2 - D3 - C3 - G3 - A2 - E3 - C3 - G3 - D3 - A3 - D3 - F#3 - G2 - D3 -' },
     tower: { bpm: 96, mel: 'D5 - F5 - A5 - G5 F5 E5 - - - C5 - E5 - G5 - F5 E5 D5 - - - A4 - D5 - F5 - E5 D5 C#5 - - - D5 - A5 - G5 - F5 - E5 - G5 - F5 E5 D5 C#5 D5 - - - - - - - - - - -',
       bass: 'D3 - - - A2 - - - C3 - - - G2 - - - A#2 - - - F2 - - - A2 - - - A2 - - - D3 - - - A2 - - - C3 - - - G2 - - - A#2 - - - A2 - - - D3 - - - - - - -' },
+    leader: { bpm: 164, mel: 'E4 E5 - E5 D5 E5 G5 - F#5 - E5 D5 B4 - - - E4 E5 - E5 D5 E5 A5 - G5 F#5 E5 F#5 B5 - - - C6 - B5 A5 G5 - E5 - A5 - G5 F#5 E5 - C5 - B4 D#5 F#5 A5 G5 F#5 D#5 B4 E5 - B4 G4 E4 - - -',
+      bass: 'E2 E3 E2 E3 E2 E3 E2 E3 D2 D3 D2 D3 B2 B3 B2 B3 E2 E3 E2 E3 A2 A3 A2 A3 C3 C4 C3 C4 B2 B3 B2 B3 C3 C4 C3 C4 C3 C4 E3 E4 A2 A3 A2 A3 F#2 F#3 F#2 F#3 B2 B3 B2 B3 B2 B3 D#3 D#4 E2 E3 B2 B3 E2 - - -' },
     library: { bpm: 88, mel: 'A4 - C5 - F5 - E5 - D5 - C5 - A4 - - - G4 - A4 - A#4 - C5 - D5 - C5 - A#4 - A4 - G4 - - - F4 - A4 - C5 - F5 - G5 - F5 - E5 - D5 - C5 - - - E5 - F5 - - - - -',
       bass: 'F2 - - - C3 - - - D3 - - - A2 - - - A#2 - - - F2 - - - C3 - - - C3 - - - F2 - - - C3 - - - D3 - - - A#2 - - - C3 - - - C3 - - - F2 - - - - - - -' },
   },

@@ -364,7 +364,7 @@ function addVIS(IMPL, H) {
     'Uktabi Orangutan': { triggers: [etb('Destroy target artifact.', async (G, item) => { const t = G.tv(item, 0); if (t) { await G.destroy(t); await say(G, `${t.name} is destroyed.`); } }, { targets: [{ prompt: 'Destroy which artifact?', kind: 'perm', hostile: true, filter: (G, c) => G.isType(c, 'Artifact') }] })] },
     'Vodalian Illusionist': { abilities: [{ label: 'Target creature phases out ({U}{U}, T)', cost: { g: 0, U: 2 }, tap: true, targets: [S.creature('Which creature phases out?')], effect: async (G, item) => { const t = G.tv(item, 0); if (t) await G.phaseOut(t); }, ai: 'illusionist' }] },
     'Wall of Roots': { kw: ['defender'], manaNoTap: true, manaFor: (G, c) => c.flags.turn_roots ? null : ({ col: 'G', pri: 6 }),
-      onMana: async (G, c) => { c.flags.turn_roots = true; G.addCtr(c, 'm0m1', 1); }, static: (G, self, c) => c === self && G.ctrOf(self, 'm0m1') ? { t: -G.ctrOf(self, 'm0m1') } : null },
+      onMana: async (G, c) => { c.flags.turn_roots = true; G.addCtr(c, 'm0m1', 1); } },
     'Ward of Lights': { flash: true, auraTarget: S.myCreature('Enchant which creature?'),
       asEnters: async (G, self) => { const col = await G.ask(self.controller, { type: 'color', prompt: 'Ward of Lights: protection from which color?', kind: 'paladin' }); self.flags.color = col || 'B'; await say(G, `Ward of Lights: protection from ${({ W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' })[self.flags.color] || self.flags.color}.`); if (!self.flags.castAsSorcery && self.flags.wasCast) self.flags.cleanupSac = true; },
       static: (G, self, c) => self.attachedTo === c && self.flags.color ? { kw: ['pro:' + self.flags.color] } : null, ai: { kind: 'auraGood' } },

@@ -4,12 +4,12 @@ const {IMPL}=require('../src/cards.js');const {cardReady}=require('../src/auto.j
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL:',m);}};
 const g={DATA,IMPL,cardReady,Math,console,DECK_INFO:{}};vm.createContext(g);let saves=0;g.onsave=()=>saves++;
 vm.runInContext(`var SAVE={}; function fresh(){Object.assign(SAVE,{coll:{},packs:{},tokens:0,lossTokens:0,floorPaid:{},ownWins:{},beaten:{},custom:[],deck:null,trades:0,save(){onsave();}});} fresh();
-var DECK_ORDER5=['burningsky'];`+S('collection.js')+S('club_logic.js')+`;this.X={printIn,fresh,SAVE,poolOf,binderSpreads,spareCount,spareNames,autoPick,rollPrize,doTrade,duelReward,payFloors,floorCleared,owedPacks,buyPacks,openBooster,SET_INFO,FLOORS,TRADERS,BINDERS,tradeTier,collected};`,g);
+var BLOCK_SETS={},TOWERS={mir:{sets:['mir','vis','wth'],block:'Mirage block'}},LEADERS={mir:{deck:'leader_mir',name:'SAFIYA',leader:'mir'}};`+S('blocks_floors.js').replace('const BLOCK_SETS','BLOCK_SETS')+`;`+S('collection.js')+S('club_logic.js')+`;this.X={printIn,fresh,SAVE,poolOf,binderSpreads,spareCount,spareNames,autoPick,rollPrize,doTrade,duelReward,payFloors,floorCleared,owedPacks,buyPacks,openBooster,SET_INFO,FLOORS,TRADERS,BINDERS,tradeTier,collected};`,g);
 const X=g.X,SV=X.SAVE;
 // pools and binders
 const all=X.BINDERS.map(X.poolOf);ok(all.every(l=>l.length>0),'every binder has cards');
 ok(X.BINDERS.every(b=>X.poolOf(b).every(n=>DATA.cards[n].rarity)),'every binder card has a rarity');
-{const have=new Set(all.flat());const ownable=new Set(Object.values(DATA.decks).flat().map(e=>e[1]).filter(n=>!/^(Plains|Island|Swamp|Mountain|Forest)$/.test(n)));const lost=[...ownable].filter(n=>!have.has(n));ok(!lost.length,'every deck card has a binder: '+lost);}
+{const have=new Set(all.flat());const ownable=new Set(Object.entries(DATA.decks).filter(([k])=>!Object.keys(JSON.parse(fs.readFileSync(__dirname+'/../data/future/decks.json'))).includes(k)).map(e=>e[1]).flat().map(e=>e[1]).filter(n=>!/^(Plains|Island|Swamp|Mountain|Forest)$/.test(n)));const lost=[...ownable].filter(n=>!have.has(n));ok(!lost.length,'every deck card has a binder: '+lost);}
 const J=JSON.stringify;ok(J(X.binderSpreads(9))==='[[null,0]]','1 page: alone');ok(J(X.binderSpreads(18))==='[[null,0],[1,null]]','2 pages: first alone, last alone');ok(J(X.binderSpreads(27))==='[[null,0],[1,2]]','3 pages');ok(J(X.binderSpreads(65))==='[[null,0],[1,2],[3,4],[5,6],[7,null]]','8 pages: last alone');
 {const v=X.printIn('Ovinomancer','vis');ok(v.num>0&&v.rarity!=='S'&&X.printIn('Ovinomancer','tsp').rarity==='S','a reprint has its own number and rarity in each set '+J(v));}
 // spares
@@ -27,7 +27,9 @@ SV.coll={};for(const c of ['blue','red']){const n=60000,k={C:0,U:0,R:0};for(let 
 for(const b of X.BINDERS.filter(b=>b!=='start'))ok(!!X.rollPrize('red',b),'prize from '+b);
 // rewards
 const npc={deck:'burningsky',name:'ZAHIR'};X.fresh();
-X.duelReward(npc,'win',9,true);ok(SV.packs.mir===2,'first win 2 packs');X.duelReward(npc,'win',9,false);ok(SV.packs.mir===3,'rematch 1 pack');
+X.FLOORS.push({id:'mir',name:'MIRAGE',npcs:()=>[npc]});X.duelReward(npc,'win',9,true);ok(SV.packs.mir===2,'first win 2 packs');X.duelReward(npc,'win',9,false);ok(SV.packs.mir===3,'rematch 1 pack');
+{const b=JSON.stringify(SV.packs),t=SV.tokens,L={deck:'leader_mir',name:'SAFIYA',leader:'mir'};SV.packs={};X.duelReward(L,'win',9,true);ok(['mir','vis','wth'].every(s=>SV.packs[s]===1)&&SV.tokens===t+15,'a leader pays one pack per set and 15 tokens');X.duelReward(L,'win',9,false);ok(['mir','vis','wth'].reduce((n,s)=>n+SV.packs[s],0)===4&&SV.tokens===t+15,'rematch: one pack');SV.packs=JSON.parse(b);SV.tokens=t;}
+
 {const o=X.owedPacks();ok(o&&o.set==='mir'&&o.n===3,'owed packs found');SV.packs.mir=0;ok(X.owedPacks()===null,'nothing owed');SV.tokens=4;ok(!X.buyPacks('vis',1)&&SV.tokens===4&&!SV.packs.vis,'4 tokens buy nothing');SV.tokens=11;ok(X.buyPacks('vis',2)&&SV.tokens===1&&SV.packs.vis===2,'11 tokens buy 2');SV.tokens=0;SV.packs.vis=0;}
 for(const s in X.SET_INFO){const p=X.openBooster(s);ok(X.SET_INFO[s].ready&&p.length===X.SET_INFO[s].size&&p.every(c=>DATA.cards[c.name]&&c.rarity),s+' booster complete');}
 for(let i=0;i<200;i++){const p=X.openBooster('tsp'),n=r=>p.filter(c=>c.rarity===r).length;if(!(n('C')===10&&n('U')===3&&n('R')===1&&n('S')===1&&new Set(p.map(c=>c.name)).size===15&&p.every(c=>X.poolOf('tsp').includes(c.name)))){ok(false,'tsp booster '+J(p));break;}}
@@ -35,7 +37,7 @@ X.duelReward(npc,'lose',4,false);ok(SV.tokens===0,'short loss pays nothing');X.d
 X.duelReward(npc,'lose',8,false);ok(SV.tokens===5,'capped at 5');X.duelReward(npc,'win',8,false);X.duelReward(npc,'lose',8,false);ok(SV.tokens===7,'a win resets the cap');
 {X.fresh();X.duelReward(npc,'lose',8);X.duelReward(npc,'lose',8);X.duelReward(npc,'lose',8);ok(SV.tokens===5,'2+2+1');}
 SV.custom=[{id:'cust1'}];SV.deck='cust1';SV.tokens=0;X.duelReward(npc,'win',8,true);X.duelReward(npc,'win',8,false);ok(SV.tokens===2,'own-deck bonus once');
-X.FLOORS.push({id:'mir',name:'MIRAGE',npcs:()=>[npc]});SV.tokens=0;ok(!X.payFloors().length,'floor not cleared');SV.beaten.burningsky=true;ok(X.payFloors().length===2&&SV.tokens===10,'floor pays 10');ok(!X.payFloors().length&&SV.tokens===10,'only once');
+SV.tokens=0;ok(!X.payFloors().length,'floor not cleared');SV.beaten.burningsky=true;ok(X.payFloors().length===2&&SV.tokens===10,'floor pays 10');ok(!X.payFloors().length&&SV.tokens===10,'only once');
 // flavor downloader, against a fake Scryfall
 (async()=>{const {fetchFlavor}=require('../electron/flavor.js');const calls=[];
  const post=async(u,b)=>{calls.push(b.identifiers);const data=[];for(const q of b.identifiers){if(q.collector_number==='999')data.push({name:'Wrong Card',flavor_text:'no'});else if(q.collector_number)data.push({name:'Card '+q.collector_number,flavor_text:+q.collector_number%2?'odd "one"':undefined});else if(q.name==='Odd Print'&&q.set)data.push({name:'Odd Print // Back',card_faces:[{name:'Odd Print',flavor_text:'face'},{name:'Back',flavor_text:'back'}]});}return{data,not_found:[]};};

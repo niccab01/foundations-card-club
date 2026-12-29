@@ -117,7 +117,7 @@ class TowerPicker {
 
 // ---------- hook the towers up to their rooms ----------
 function setupTowers() {
-  for (const o of PLANES) TOWERS[o.id] = { name: o.town, block: o.block, sets: o.sets, entrance: o.id + '_entrance', floors: () => [] }; // open to visitors, no decks yet
+  for (const o of PLANES) TOWERS[o.id] = { name: o.town, block: o.block, sets: o.sets, entrance: o.id + '_entrance', floors: () => SET_FLOOR[o.sets[0]] ? o.sets.map((s, i) => [`${i + 1}F ${BLOCK_SETS[s].name}`, SET_FLOOR[s].order]) : [] }; // without duelists: open to visitors
   for (const t in TOWERS) {
     const T = TOWERS[t], rooms = Object.keys(ROOMS).filter(id => [t].concat(T.sets).some(s => id.startsWith(s + '_')));
     for (const id of rooms) ROOMS[id].tower = t;

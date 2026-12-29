@@ -1,0 +1,17 @@
+{
+ "fateblaster": {
+  "name": "Fate Blaster",
+  "set": "fut",
+  "desc": "Harness the future to set up perfect draws, and seal your enemies' fate by manipulating their time streams. When you decide the time is right, unleash a blast of temporal energy that would make any chronomancer proud."
+ },
+ "rebelsunite": {
+  "name": "Rebels Unite",
+  "set": "fut",
+  "desc": "History's greatest victories all began with an act of rebellion. So shouldn't your strategy be to summon all the heroic rebels from throughout history? Punish the dominant paradigm with an unrelenting stream of freedom fighters from past, present, and future."
+ },
+ "suspendedsentence": {
+  "name": "Suspended Sentence",
+  "set": "fut",
+  "desc": "Frustrate your enemies with deception and delay tactics while your powerful suspend cards count down to their doom. You'll be safe behind your defending forces, but once time's up on your incubating monsters, your opponents will be anything but safe."
+ }
+}

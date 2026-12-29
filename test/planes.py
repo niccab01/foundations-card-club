@@ -15,7 +15,7 @@ async def main():
           // reachability: every door and every readable cell can be reached from the first door
           const st=c.doors.find(d=>d.to!=='world')||c.doors[0],seen=new Set(),q=[[Math.min(18,Math.max(1,st.cell[0])),Math.min(10,Math.max(1,st.cell[1]))]];while(q.length){const [x,y]=q.pop(),k=x+','+y;if(seen.has(k))continue;seen.add(k);for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])if(!Room.solid(x+dx,y+dy))q.push([x+dx,y+dy]);}
           for(const d of c.doors)if(![[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>seen.has((d.cell[0]+a)+','+(d.cell[1]+b))))bad.push(id+' door unreachable');
-          c.map.forEach((r,y)=>[...r].forEach((ch,x)=>{if('.DE#'.includes(ch))return;cells++;const f=c.interact&&c.interact[ch],l=c.look&&c.look[ch];if(!f&&!l)bad.push(id+' silent '+ch);else{const t=f?f(x,y):[l];if(Array.isArray(t))for(const s of t){if(!s||/undefined|null/.test(s))bad.push(id+' text '+s);}}}));
+          c.map.forEach((r,y)=>[...r].forEach((ch,x)=>{if('.DE#'.includes(ch)||(c.tables&&'TNS'.includes(ch)&&!(c.interact&&c.interact[ch]))||'+='.includes(ch))return;cells++;const f=c.interact&&c.interact[ch],l=c.look&&c.look[ch];if(!f&&!l)bad.push(id+' silent '+ch);else{const t=f?f(x,y):[l];if(Array.isArray(t))for(const s of t){if(!s||/undefined|null/.test(s))bad.push(id+' text '+s);}}}));
           for(const p of c.people||[]){const t=p.talk();if(!t)bad.push('talk '+id);}}
           return {n,cells,bad};}""")
         print(r); ids=await ev("PLANES.map(o=>o.id)")

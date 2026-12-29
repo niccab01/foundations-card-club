@@ -82,12 +82,14 @@ const NPCS2 = [
 ];
 const SAVE = {
   portrait: null, portraits: [],
-  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
+  deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, medals: {}, awards: [], oldPass: false, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, opts: { msgSpeed: 1, oppStops: true, music: true, sfx: true, popups: true, popMode: 2, drawPopups: true },
   load() { try { const d = JSON.parse(Platform.loadSave() || '{}'); this.deck = d.deck || null; this.beaten = d.beaten || {}; Object.assign(this.opts, d.opts || {});
-    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.testDock = !!d.testDock; this.opened = d.opened || 0; this.tower = d.tower || null; this.homeDeck = d.homeDeck || null; this.towerDeck = d.towerDeck || {}; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
+    this.coll = d.coll || {}; this.gotPrecon = d.gotPrecon || {}; this.custom = d.custom || []; this.nextDeck = d.nextDeck || 1; Object.assign(this.packs, d.packs || {}); this.tokens = d.tokens || 0; this.lossTokens = d.lossTokens || 0; this.floorPaid = d.floorPaid || {}; this.ownWins = d.ownWins || {}; this.trades = d.trades || 0; this.medals = d.medals || {}; this.awards = d.awards || [];
+    // saves from before the medals: whoever already played in the Time Spiral tower keeps the right to sail there
+    this.oldPass = d.oldPass !== undefined ? !!d.oldPass : !!(d.towerDeck && d.towerDeck.tsp !== undefined) || NPCS2.concat(NPCS3).some(n => this.beaten[n.deck]); this.testDock = !!d.testDock; this.opened = d.opened || 0; this.tower = d.tower || null; this.homeDeck = d.homeDeck || null; this.towerDeck = d.towerDeck || {}; this.loc = d.loc || null; this.portrait = d.portrait || null; this.portraits = d.portraits || []; } catch (e) { } },
   // start over: everything except the options goes back to a brand-new save
-  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, loc: null }); this.opts = opts; this.save(); },
-  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, testDock: this.testDock, opened: this.opened, tower: this.tower, homeDeck: this.homeDeck, towerDeck: this.towerDeck, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
+  reset() { const opts = this.opts; Object.assign(this, { portrait: null, portraits: [], deck: null, beaten: {}, coll: {}, gotPrecon: {}, custom: [], nextDeck: 1, packs: { fdn: 0, tsp: 0, plc: 0, usg: 0, mir: 0, vis: 0, wth: 0, ulg: 0, uds: 0 }, tokens: 0, lossTokens: 0, floorPaid: {}, ownWins: {}, trades: 0, medals: {}, awards: [], oldPass: false, testDock: false, opened: 0, tower: null, homeDeck: null, towerDeck: {}, loc: null }); this.opts = opts; this.save(); },
+  save() { try { Platform.writeSave(JSON.stringify({ deck: this.deck, beaten: this.beaten, opts: this.opts, coll: this.coll, gotPrecon: this.gotPrecon, custom: this.custom, nextDeck: this.nextDeck, packs: this.packs, tokens: this.tokens, lossTokens: this.lossTokens, floorPaid: this.floorPaid, ownWins: this.ownWins, trades: this.trades, medals: this.medals, awards: this.awards, oldPass: this.oldPass, testDock: this.testDock, opened: this.opened, tower: this.tower, homeDeck: this.homeDeck, towerDeck: this.towerDeck, loc: this.loc, portrait: this.portrait, portraits: this.portraits })); } catch (e) { } },
 };
 const MSG_FRAMES = [70, 40, 18];
 
@@ -201,7 +203,7 @@ const ArtPrep = {
     ctx.fillStyle = '#48a848'; ctx.fillRect(59, 91, Math.round(202 * got / Math.max(1, tot)), 8);
     const cur = ArtStore.offline ? 'NO CONNECTION: PLACEHOLDERS FOR NOW' : fitMini((ArtStore.current || '').toUpperCase(), 200);
     drawMini(ctx, cur, 160 - miniWidth(cur) / 2, 106, ArtStore.offline ? PAL.red : PAL.mid);
-    drawMini(ctx, 'FIRST LAUNCH ONLY: DOWNLOADS AND PIXELIZES', 160 - miniWidth('FIRST LAUNCH ONLY: DOWNLOADS AND PIXELIZES') / 2, 120, PAL.mid);
+    drawMini(ctx, 'ONCE PER CARD: DOWNLOADS AND PIXELIZES', 160 - miniWidth('ONCE PER CARD: DOWNLOADS AND PIXELIZES') / 2, 120, PAL.mid);
     drawMini(ctx, 'B: SKIP (ART KEEPS LOADING AS YOU PLAY)', 160 - miniWidth('B: SKIP (ART KEEPS LOADING AS YOU PLAY)') / 2, 132, PAL.mid);
   },
 };
@@ -312,6 +314,7 @@ const Room = {
     if (this.fade > 0) { this.fade--; return; }
     if (this.menu) { this.menu.update(); if (this.menu.done) this.menu = null; return; }
     if (this.dialog) { this.dialog.update(); if (this.dialog.done) this.dialog = this.dialog.next || null; return; }
+    if (SAVE.awards.length) { const w = SAVE.awards.shift(); SAVE.save(); this.menu = new AwardView(w); return; } // medals and the ticket
     { const o = owedPacks(); if (o) { Sound.sfx('coin'); this.menu = new PackOpening(o.set, o.n, true); return; } } // boosters open as soon as you get them
     if (Greeter.update()) return;
     if (this.moving) {
@@ -350,7 +353,7 @@ const Room = {
     Sound.sfx('text');
     if (cell === 'V' && this.cfg.set) { this.menu = new VendingMenu(this.cfg.set); return; }
     if (cell === 'S' && this.cfg.shelfX !== undefined) { const deck = this.cfg.decks[fx - this.cfg.shelfX]; if (deck) this.menu = new DeckViewer(deck, true); return; }
-    if (cell === 'C' && this.cfg.trophy) { const n = ALL_NPCS().filter(n => SAVE.beaten[n.deck]).length; this.dialog = new Dialog([`The club trophy case. You have beaten ${n} of ${ALL_NPCS().length} duelists.`, n >= ALL_NPCS().length ? 'Your name is engraved at the top! You are the club champion!' : 'Beat every duelist in the Foundations Spire and the Time Spiral Tower to become the champion.']); return; }
+    if (cell === 'C' && this.cfg.trophy) { const n = ALL_NPCS().filter(n => SAVE.beaten[n.deck]).length; this.dialog = new Dialog([`The club trophy case. You have beaten ${n} of ${ALL_NPCS().length} duelists.`, n >= ALL_NPCS().length ? 'Your name is engraved at the top! You are the club champion!' : 'Beat every duelist in every tower to become the champion.']); return; }
     if (this.cfg.look && this.cfg.look[cell]) { const l = this.cfg.look[cell]; this.dialog = new Dialog(typeof l === 'function' ? l(fx, fy) : [l]); return; }
     if ((cell === 'T' || cell === 'N') && this.cfg.tables) {
       const t = this.cfg.tables.find(t => (fy === t.row || fy === t.row - 1) && (fx === t.x || fx === t.x + 1));
@@ -461,7 +464,7 @@ class PortraitPicker {
   }
 }
 class PauseMenu {
-  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'BINDERS', 'CARD LIST', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
+  constructor() { this.sel = 0; this.done = false; this.sub = null; this.items = ['DECKS', 'BINDERS', 'MEDALS', 'CARD LIST', 'PORTRAIT', 'OPTIONS', 'CLOSE']; }
   update() {
     if (this.sub) { this.sub.update(); if (this.sub.done) this.sub = null; return; }
     this.sel = navUD(this.sel, this.items.length);
@@ -470,6 +473,7 @@ class PauseMenu {
       const it = this.items[this.sel];
       if (it === 'DECKS') this.sub = new DeckMenu();
       else if (it === 'BINDERS') this.sub = new BinderShelf();
+      else if (it === 'MEDALS') this.sub = new MedalCase();
       else if (it === 'CARD LIST') this.sub = new CollectionView();
       else if (it === 'OPTIONS') this.sub = new OptionsView();
       else if (it === 'PORTRAIT') this.sub = new PortraitPicker();
@@ -777,13 +781,13 @@ class Duel {
     this.res = [576, 300];
   }
   enter() {
-    Sound.music('duel');
+    Sound.music(this.npc.leader ? 'leader' : 'duel');
     this.G.start().then(w => this.finish(w)).catch(e => { console.error(e); this.finish(null, true); });
   }
   finish(w, err) {
     this.result = err ? 'error' : (w === 0 ? 'win' : w === 1 ? 'lose' : 'draw');
     this.firstWin = !SAVE.beaten[this.npc.deck];
-    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; this.unlocked = unlockPortrait(this.npc.deck, false); SAVE.save(); }
+    if (this.result === 'win') { SAVE.beaten[this.npc.deck] = true; if (this.npc.leader) winMedal(this.npc.leader); this.unlocked = unlockPortrait(this.npc.deck, false); SAVE.save(); }
     Sound.stopMusic(); Sound.sfx(this.result === 'win' ? 'win' : 'lose');
     this.views = [];
   }
@@ -845,7 +849,7 @@ class Duel {
         optional: req.optional, cancelable: !!req.optional, onPick: (o) => this.answer(o.obj), onCancel: () => this.answer(null) })); break;
       case 'yesno': this.views.push(req.kind === 'mulligan' ? new MulliganView(this, req) : new YesNoView(this, req)); break;
       case 'choice': this.views.push(new ListView(this, req.prompt, req.options.map(o => ({ label: o, obj: o })), { onPick: (o) => this.answer(o.obj) })); break;
-      case 'color': this.views.push(new ListView(this, req.prompt, ['W', 'U', 'B', 'R', 'G'].map(c => ({ label: `{${c}} ${COLOR_NAME[c].toUpperCase()}`, obj: c })), { onPick: (o) => this.answer(o.obj) })); break;
+      case 'color': this.views.push(new ListView(this, req.prompt, (req.options && req.options.every(x => typeof x === 'string') ? req.options : ['W', 'U', 'B', 'R', 'G']).map(c => ({ label: `{${c}} ${COLOR_NAME[c].toUpperCase()}`, obj: c })), { onPick: (o) => this.answer(o.obj) })); break;
       case 'number': this.views.push(new NumberView(this, req)); break;
       case 'attackers': this.views.push(new AttackView(this, req)); break;
       case 'blockers': this.views.push(new BlockView(this, req)); break;
@@ -853,11 +857,11 @@ class Duel {
     }
   }
   isOwnAction(req) { const c = req.ctx; if (!c || this.G.stack.includes(c)) return false; return c.kind === 'spell' || (c.kind === 'ability' && this.activating); }
-  optLabel(o) { if (o.life !== undefined) return `${o.id === 0 ? 'YOU' : o.name} (player)`; if (o.kind === 'spell') return `Spell: ${o.name}`; return o.name; }
+  optLabel(o) { if (o.life !== undefined) return `${o.id === 0 ? 'YOU' : o.name} (player)`; if (o.kind === 'spell') return `Spell: ${o.name}`; if (o.kind === 'ability') return `Ability: ${o.name}`; return o.name; }
   optRight(o) {
     const G = this.G;
     if (o.life !== undefined) return `${o.life} LIFE`;
-    if (o.kind === 'spell') return o.controller === 0 ? 'YOURS' : 'OPP';
+    if (o.kind === 'spell' || o.kind === 'ability') return o.controller === 0 ? 'YOURS' : 'OPP';
     if (o.zone === 'graveyard') return 'GRAVE';
     return (G.isCreature(o) ? `${G.power(o)}/${G.toughness(o)} ` : '') + (o.controller === 0 ? 'YOU' : 'OPP');
   }
@@ -876,7 +880,7 @@ class Duel {
       if (this.resultT > 40 && (Input.p('a') || Input.p('start'))) {
         const npc = this.npc;
         const rmsg = this.result === 'error' ? [] : duelReward(npc, this.result, this.G.P(0).turnsTaken || 0, this.firstWin); // see club_logic.js
-        Room.returnMsg = (this.result === 'win' ? [`${npc.name}: Wow, you beat my ${DECK_INFO[npc.deck].name} deck! Nice dueling!`]
+        Room.returnMsg = (this.result === 'win' ? [npc.bye ? `${npc.name}: ${npc.bye}` : `${npc.name}: Wow, you beat my ${DECK_INFO[npc.deck].name} deck! Nice dueling!`]
           : this.result === 'lose' ? [`${npc.name}: Ha! Better luck next time. Come challenge me again!`]
             : this.result === 'error' ? ['Something went wrong in the duel engine. (See the browser console.)'] : [`${npc.name}: A draw! Let's play again sometime.`]).concat(rmsg);
         setScene(Room);
@@ -1083,7 +1087,7 @@ class Duel {
     if (G.isCreature(c) && c.sick && !G.hasKW(c, 'haste') && G.active === c.controller) { g.fillStyle = INK; g.fillRect(W - 8, artY, 7, 7); drawMini(g, 'Z', W - 6, artY + 1, '#f8f8f8'); }
     const badges = [];
     const CT = { spore: 'S', javelin: 'J', arrowhead: 'A', mining: 'M', storage: 'ST', time: 'TM', stun: 'SN', oil: 'OIL', flying: 'FLY', page: 'PG', verse: 'V', m1: '-1' };
-    for (const k in c.ctr) if (CT[k] && c.ctr[k] > 0) badges.push(CT[k] + (k === 'm1' ? 'x' + c.ctr[k] : c.ctr[k]));
+    for (const k in c.ctr) if (c.ctr[k] > 0) { const pm = /^([pm])(\d)([pm])(\d)$/.exec(k); badges.push(pm ? `${pm[1] === 'p' ? '+' : '-'}${pm[2]}/${pm[3] === 'p' ? '+' : '-'}${pm[4]}x${c.ctr[k]}` : (CT[k] || k.slice(0, 3).toUpperCase()) + (k === 'm1' ? 'x' + c.ctr[k] : c.ctr[k])); }
     if (c.regen > 0) badges.push('RG');
     if (c.isToken) badges.push('TKN');
     badges.slice(0, artH > 14 ? 2 : 1).forEach((b, i) => { const w = miniWidth(b); g.fillStyle = 'rgba(16,16,32,0.85)'; g.fillRect(1, H - 8 - i * 7, w + 2, 7); drawMini(g, b, 2, H - 7 - i * 7, '#f8f0a0'); });
@@ -1163,6 +1167,7 @@ class Duel {
     const ls = String(p.life), lw = richWidth(ls) * 2;
     ctx.save(); ctx.scale(2, 2); drawText(ctx, ls, (66 - lw / 2) / 2, (head + 15) / 2, flash ? PAL.red : PAL.ink); ctx.restore();
     if (G.active === pid) { ctx.fillStyle = blinkOn() ? '#f8c040' : '#c88820'; ctx.fillRect(55, head + 32, 22, 2); }
+    if (p.poison) { outlineRect(ctx, 54, head + 22, 24, 9, '#58a040'); drawMini(ctx, 'PSN' + p.poison, 56, head + 24, '#102008'); }
     let pk = 0;
     for (const col in p.pool) for (let i = 0; i < p.pool[col] && pk < 6; i++, pk++) drawManaSym(ctx, col, 54 + (pk % 3) * 8, head + 37 + Math.floor(pk / 3) * 8);
     if (hl.player === pid && blinkOn()) { ctx.strokeStyle = '#f8f8f8'; ctx.strokeRect(0.5, head + 0.5, 79, 59); ctx.strokeStyle = PAL.red; ctx.strokeRect(1.5, head + 1.5, 77, 57); }
@@ -1482,7 +1487,7 @@ class Duel {
       if (t > 14) { const vs = Math.min(1, (t - 14) / 6); if (vs > 0.5) plaque(ctx, 160, 88, 'VS', PLAQUE_WIN, 2); }
       box(ctx, 0, 160, 320, 40);
       drawText(ctx, 'DUEL START!', 8, 167, PAL.red);
-      drawRich(ctx, fit(`${DECK_INFO[me].kind === 'theme deck' ? 'Theme' : DECK_INFO[me].kind === 'custom deck' ? 'Custom' : 'Starter'} deck duel vs ${this.npc.name}.`, 300), 8, 180);
+      drawRich(ctx, fit(`${DECK_INFO[me].kind === 'theme deck' ? 'Theme' : DECK_INFO[me].kind === 'custom deck' ? 'Custom' : DECK_INFO[me].kind === 'club deck' ? 'Club' : 'Starter'} deck duel vs ${this.npc.name}${this.npc.title ? ', ' + titleCase(this.npc.title) : ''}.`, 300), 8, 180);
       if (t > 24 && blinkOn()) drawText(ctx, '▼', 306, 190);
     } else {
       if (t > 14) {
@@ -1501,13 +1506,13 @@ class Duel {
   // ---- manual mana: tap a land (or other mana source) and leave the mana floating in your pool ----
   manaOf(card) { return this.G.manaSources(0).filter(s => s.c === card && !s.storage && !s.pool); }
   canTapForMana(card) {
-    return !!(this.req && this.req.type === 'priority' && card.controller === 0 && !card.tapped && !card.im.manaFor && this.manaOf(card).length);
+    return !!(this.req && this.req.type === 'priority' && card.controller === 0 && !card.tapped && (!card.im.manaFor || card.im.fxMana) && this.manaOf(card).length);
   }
   tapForMana(card) {
     const G = this.G, src = this.manaOf(card); if (!src.length) return;
     const col = src[0].col, n = src.length;
-    const apply = (c) => { G.payPlan([src[0]]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); }); };
-    const opts = col === 'any' ? ['W', 'U', 'B', 'R', 'G'] : (/^[WUBRGC]{2}$/.test(col) ? col.split('') : null);
+    const apply = src[0].alts ? (c) => { G.payPlan([{ ...src[0], use: c }]).then(() => { G.addPool(0, c, 1); Sound.sfx('land'); }); } : (c) => { G.payPlan([src[0]]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); }); };
+    const opts = col === 'any' ? ['W', 'U', 'B', 'R', 'G'] : (/^[WUBRGC]{2,}$/.test(col) ? col.split('') : null);
     if (!opts) { apply(col); return; }
     this.views.push(new ListView(this, `${card.name}: add which color?`, opts.map(c => ({ label: `{${c}} ${COLOR_NAME[c] ? COLOR_NAME[c].toUpperCase() : 'COLORLESS'}`, obj: c })),
       { cancelable: true, onPick: (o) => { this.views.pop(); apply(o.obj); }, onCancel: () => this.views.pop() }));
@@ -1529,20 +1534,23 @@ class Duel {
       if (a.kind === 'cast') {
         const v = a.v; let label;
         const cst = () => costString(G.spellCost(0, card, v)) || '{0}';
-        if (v.free) label = 'CAST FREE (OMNISCIENCE)';
+        const xc = () => { const l = G.fxCosts(card, v).flatMap(k => k.parts.map(q => q.label)); return cst() + (l.length ? ', ' + l.join(', ').toUpperCase() : ''); };
+        if (v.may) label = (v.free ? 'CAST FOR FREE' : 'CAST FROM ' + v.from.toUpperCase() + ' ' + cst()) + (v.mode !== undefined ? ': ' + card.im.modes[v.mode].label.toUpperCase() : '') + (v.kicked ? ' KICKED' : '');
+        else if (v.free) label = 'CAST FREE (OMNISCIENCE)';
         else if (v.suspend) label = 'SUSPEND';
         else if (v.morph) label = 'CAST FACE DOWN {3}';
-        else if (v.buyback) label = 'BUYBACK ' + cst();
-        else if (v.altCost) label = 'CAST ALT. COST ' + cst();
+        else if (v.buyback) label = 'BUYBACK ' + xc();
+        else if (v.altCost) label = 'CAST ALT. COST ' + xc();
         else if (v.gyCast || v.muldrotha) label = 'CAST FROM GRAVE ' + cst();
         else if (v.from === 'exile' && v.mode === undefined) label = 'CAST FROM EXILE ' + cst();
-        else if (v.kicked) label = 'CAST KICKED ' + costString(G.spellCost(0, card, v));
+        else if (v.flashed) label = 'CAST AS AN INSTANT ' + xc();
+        else if (v.kicked) label = 'CAST KICKED ' + xc() + (v.mode !== undefined ? ': ' + card.im.modes[v.mode].label.toUpperCase() : '');
         else if (v.alt === 'sac') label = 'CAST (SAC A CREATURE)';
         else if (v.alt === 'pay') label = 'CAST (PAY ' + costString(G.spellCost(0, card, v)) + ')';
-        else if (v.flashback) label = 'FLASHBACK ' + costString(G.spellCost(0, card, v));
+        else if (v.flashback) label = 'FLASHBACK ' + xc();
         else if (v.mode !== undefined) label = 'MODE: ' + card.im.modes[v.mode].label.toUpperCase();
         else if (v.from === 'library') label = 'CAST FROM LIBRARY';
-        else label = 'CAST ' + costString(G.spellCost(0, card, v));
+        else label = 'CAST ' + (card.im.fxAdd ? xc() : costString(G.spellCost(0, card, v)));
         out.push({ label, short: richWidth(label) > 100 ? 'CAST' : label, fn: () => this.withPool(() => this.answer(a)) });
       }
       if (a.kind === 'discard') out.push({ label: 'DISCARD IT', short: 'DISCARD', fn: () => this.answer(a) });
@@ -1556,16 +1564,17 @@ function poolString(pool) { let s = ''; for (const c of ['W', 'U', 'B', 'R', 'G'
 
 // ---------------- duel views ----------------
 class MenuView {
+  foeHand() { const G = this.d.G; return G.P(1).hand.length > 0 && (G.controls(0, c => c.name === 'Telepathy') || G.P(1).hand.some(c => G.hit('Look', c))); }
   constructor(d) { this.d = d; this.sel = 0; this.opts = null; }
   items() {
     const G = this.d.G, myTurn = G.active === 0;
     let pass = 'PASS';
     if (myTurn && !G.stack.length) pass = G.step === 'main1' ? 'COMBAT' : G.step === 'main2' ? 'END TURN' : 'PASS';
     if (G.stack.length) pass = 'RESOLVE';
-    return ['HAND', 'FIELD', 'GRAVE', 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE'];
+    return ['HAND', 'FIELD', 'GRAVE', 'EXILE', 'LOG', pass, 'STACK', 'OPTIONS', 'CONCEDE', ...(this.foeHand() ? ['FOE HAND'] : [])];
   }
   update() {
-    const d = this.d, n = 9; // two rows of five (the last slot is empty)
+    const d = this.d, n = this.items().length; // two rows of five (the last slot shows the opponent's hand when you may see it)
     if (Input.p('left')) { this.sel = (this.sel + n - 1) % n; Sound.sfx('move'); }
     if (Input.p('right')) { this.sel = (this.sel + 1) % n; Sound.sfx('move'); }
     if (Input.p('up') || Input.p('down')) { this.sel = this.sel < 5 ? Math.min(n - 1, this.sel + 5) : this.sel - 5; Sound.sfx('move'); }
@@ -1580,6 +1589,7 @@ class MenuView {
       else if (it === 'GRAVE') d.views.push(new GraveView(d));
       else if (it === 'EXILE') { const v = new GraveView(d); v.exile = true; d.views.push(v); }
       else if (it === 'LOG') d.views.push(new LogView(d));
+      else if (it === 'FOE HAND') d.views.push(new ListView(d, `${d.G.P(1).name}'s hand`, d.G.P(1).hand.map(o => ({ label: o.name, right: '', obj: o })), { cancelable: true, onPick: (o) => d.views.push(new CardDetailView(d, o.obj, [])), onCancel: () => d.views.pop() }));
       else if (it === 'STACK') d.views.push(new StackView(d));
       else if (it === 'OPTIONS') { const ov = new OptionsView(() => d.views.pop()); d.views.push({ full: true, update: () => ov.update(), draw: () => ov.draw() }); }
       else if (it === 'CONCEDE') d.views.push(new ConfirmView(d, 'Concede this duel?', () => { d.conceded = true; d.G.P(0).lost = true; d.G.over = true; d.G.winner = 1; d.answer({ kind: 'pass' }); if (d.pendingSay) { d.pendingSay.res(); d.pendingSay = null; } if (d.anim) { const a = d.anim; d.anim = null; a.res(); } }));
@@ -1813,7 +1823,7 @@ class ListView {
     this.items.slice(this.scroll, this.scroll + this.nvis()).forEach((it, i) => {
       const y = yi + i * 8;
       const cw = it.cost ? richWidth(it.cost) : (it.right ? miniWidth(it.right) + 4 : 0);
-      drawRich(ctx, fit(it.label, PTW - 8 - cw), 15, y);
+      { let lb = it.label; if (this.scroll + i === this.sel && richWidth(lb) > PTW - 8 - cw) { const tk = lb.match(/\{[^}]*\}|./g), over = tk.length - Math.floor(tk.length * (PTW - 8 - cw) / richWidth(lb)) + 2, k = Math.max(0, Math.min(over, Math.floor((frame % ((over + 16) * 10)) / 10) - 6)); lb = tk.slice(k).join(''); } drawRich(ctx, fit(lb, PTW - 8 - cw), 15, y); } // a long line scrolls while it's selected
       if (it.cost) drawRich(ctx, it.cost, PTR - cw, y);
       else if (it.right) drawMini(ctx, it.right, PTR - miniWidth(it.right), y + 1, it.right.endsWith('OPP') ? PAL.red : PAL.mid);
       if (this.scroll + i === this.sel) drawText(ctx, '▶', 7, y);
