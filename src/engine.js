@@ -115,9 +115,9 @@ class Game {
   // effects that rewrite what a permanent is (types, colors, base size): from statics (`im.layer`) and from its own mods
   // permanents whose statics matter for a question, remembered until something changes zones
   srcs() {
-    const k = this._src; if (k && k.v === this.bfVer && k.n === this.battlefield.length && k.e === this.emblems.length) return k;
-    const all = this.emblems.length ? this.battlefield.concat(this.emblems) : this.battlefield, gy = []; for (const q of this.players) for (const g of q.graveyard) if (g.im.gyStatic) gy.push(g);
-    return this._src = { v: this.bfVer, n: this.battlefield.length, e: this.emblems.length, layer: all.filter(s => s.im.layer), over: this.battlefield.filter(s => s.im.overrideTo), stat: all.filter(s => s.im.static && !s.im.gyStatic).concat(gy), rules: all.filter(s => s.im.rules), repl: all.filter(s => s.im.repl) };
+    const k = this._src; if (k && k.v === this.bfVer && k.n === this.battlefield.length && k.e === this.emblems.length && k.s === this.stack.length) return k;
+    const all = this.emblems.length ? this.battlefield.concat(this.emblems) : this.battlefield, gy = []; for (const q of this.players) for (const g of q.graveyard) if (g.im.gyStatic) gy.push(g); for (const s of this.stack) if (s.kind === 'spell' && s.card.im.stackStatic) gy.push(s.card);
+    return this._src = { v: this.bfVer, n: this.battlefield.length, e: this.emblems.length, s: this.stack.length, layer: all.filter(s => s.im.layer), over: this.battlefield.filter(s => s.im.overrideTo), stat: all.filter(s => s.im.static && !s.im.gyStatic).concat(gy), rules: all.filter(s => s.im.rules), repl: all.filter(s => s.im.repl) };
   }
   layers(c) {
     if (!c.mods) return null;
@@ -260,15 +260,17 @@ class Game {
     return [...own, ...(c.zone === 'battlefield' || c.zone === 'graveyard' || c.zone === 'exile' || c.zone === 'library' || c.zone === 'hand' ? this.staticMods(c).triggers : [])];
   }
   // protection from colors: keywords 'pro:W' .. 'pro:G' (and 'pro:artifact'/'pro:creature')
-  proFrom(c, src) {
+  // the colors a card has as a source of damage (Ghostly Flame: black and red permanents and spells have none)
+  sourceColors(c) { const l = this.colorsOf(c); return l.length && this.hit('ColorlessSource', c.kind ? c.card || c.source : c, l) ? [] : l; }
+  proFrom(c, src, damage) {
     if (!c || !src || src.life !== undefined || c.zone !== 'battlefield') return false;
     if (src.im && src.im.wardAura && src.attachedTo === c) return false;
-    const cols = src.kind === 'spell' ? this.colorsOf(src.card) : (src.def ? this.colorsOf(src) : []);
+    const cols = src.kind === 'spell' ? this.colorsOf(src.card) : (src.def ? (damage ? this.sourceColors(src) : this.colorsOf(src)) : []);
     for (const col of cols) if (this.hasKW(c, 'pro:' + col)) return true;
     if (src.def && this.isType(src, 'Artifact') && this.hasKW(c, 'pro:artifact')) return true;
     if (src.def && this.isType(src, 'Creature') && this.hasKW(c, 'pro:creature')) return true;
     if (src.def) for (const t of src.def.sub) if (this.hasKW(c, 'pro:sub:' + t)) return true;
-    if (typeof FX !== 'undefined' && FX.proV) for (let i = 0; i < FX.proV.length; i++) if (this.hasKW(c, 'pro:v' + i) && FX.proV[i](this, src, c)) return true;
+    if (typeof FX !== 'undefined' && FX.proV) for (let i = 0; i < FX.proV.length; i++) if (this.hasKW(c, 'pro:v' + i) && FX.proV[i](this, src, c, cols)) return true;
     return false;
   }
   hexproofFrom(c, pid, ctx) {
@@ -924,7 +926,7 @@ class Game {
     if (source.def && (this.isType(source, 'Instant') || this.isType(source, 'Sorcery'))) { const k = this.battlefield.filter(u => u.im.spellDamageMinus1 && !this.blanked(u)).length; if (k) { n -= k; if (n <= 0) { this.log(`Benevolent Unicorn prevents the damage from ${source.name}.`); return 0; } } }
     if (source.flags && source.flags.turn_shadowbane !== undefined) {
       const pid = source.flags.turn_shadowbane, hit = target.life !== undefined ? target.id === pid : target.controller === pid;
-      if (hit) { delete source.flags.turn_shadowbane; await this.msg(`Shadowbane prevents ${n} damage from ${source.name}.`); if (this.isColor(source, 'B')) await this.gainLife(pid, n); return 0; }
+      if (hit) { delete source.flags.turn_shadowbane; await this.msg(`Shadowbane prevents ${n} damage from ${source.name}.`); if (this.sourceColors(source).includes('B')) await this.gainLife(pid, n); return 0; }
     }
     if (source.flags && source.flags.turn_preventNext) { delete source.flags.turn_preventNext; await this.msg(`Damage from ${source.name} is prevented.`); return 0; }
     if (opts.combat && source.flags && (source.flags.turn_noCombatDealt || (source.im && source.im.noCombatDealt && !this.blanked(source)))) return 0;
@@ -933,7 +935,7 @@ class Game {
       if (par) { await this.msg(`Pariah: the damage is dealt to ${par.attachedTo.name} instead.`); target = par.attachedTo; }
     }
     if (target.life !== undefined) {
-      const cols = source.def ? this.colorsOf(source) : [];
+      const cols = source.def ? this.sourceColors(source) : [];
       if (source.def && this.isType(source, 'Artifact') && (target.runes || {}).A > 0) { target.runes.A--; await this.msg(`Rune of Protection prevents the damage from ${source.name}.`); return 0; }
       for (const col of cols) if ((target.runes || {})[col] > 0) { target.runes[col]--; await this.msg(`Rune of Protection prevents the damage from ${source.name}.`); return 0; }
       for (const s of this.perms(target.id)) if (s.im.armor && !this.blanked(s)) n -= s.im.armor;
@@ -959,7 +961,7 @@ class Game {
     if (target.life === undefined) {
       if (target.zone !== 'battlefield') return 0;
       if (this.hasKW(target, 'protall')) return 0;
-      if (this.proFrom(target, source)) { this.log(`Protection: damage to ${target.name} is prevented.`); return 0; }
+      if (this.proFrom(target, source, true)) { this.log(`Protection: damage to ${target.name} is prevented.`); return 0; }
       if (target.im.noCombatDmgTaken && opts.combat) return 0;
       if (opts.combat && target.flags.turn_noCombatDmg) return 0;
       if (!opts.combat && this.isCreature(target) && this.battlefield.some(s => s.im.preventNoncombatOthers && s.controller === target.controller && s !== target && !this.blanked(s))) return 0;

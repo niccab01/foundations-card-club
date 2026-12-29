@@ -123,6 +123,8 @@ def decks(codes):
                     'cards': [[c, n] for n, c in cards.items()]}
     return out
 
+NEVER = {'Amulet of Quoz'}  # this game is never played for ante
+
 def main():
     block = sys.argv[1]
     sets = BLOCKS[block]
@@ -132,7 +134,7 @@ def main():
     for code, (file, title) in sets.items():
         names = []
         for num, rar, n in edition(file):
-            if n in names: continue
+            if n in names or n in NEVER: continue
             names.append(n)
             d, lines = script(fname(n))
             raw[n] = lines

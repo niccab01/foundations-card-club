@@ -63,7 +63,7 @@ const proV = (src, relTo) => { const v = FX.valid(src, { sv: {} }); FX.proV.push
 X.kw = (k) => {
   let m; if (k === 'Protection:Artifact') return 'pro:artifact'; if (k === 'Protection:Snow:snow') return proV('Card.Snow'); if (k === 'Protection:Creature.Legendary:legendary creatures') return proV('Creature.Legendary');
   if (/^Protection:Enchantment:/.test(k)) return proV('Enchantment'); if (/^Protection:Spell\.Instant,Spell\.Sorcery/.test(k)) return proV('Instant,Sorcery'); if ((m = /^Protection:Card\.cmcGE(\d)/.exec(k))) return proV('Card.cmcGE' + m[1]);
-  if (k === 'OnlyAlone') return 'onlyalone'; if (k === 'Protection from cardColors') { FX.proV.push((G, o, c) => { const mine = G.colorsOf(c); return FX.cols(G, cardOf(o)).some(x => mine.includes(x)); }); return 'pro:v' + (FX.proV.length - 1); }
+  if (k === 'OnlyAlone') return 'onlyalone'; if (k === 'Protection from cardColors') { FX.proV.push((G, o, c, cols) => { const mine = G.colorsOf(c); return cols.some(x => mine.includes(x)); }); return 'pro:v' + (FX.proV.length - 1); }
   if (/^Protection:Card\.ColorsYouCtrl/.test(k)) return (self) => { const G = FX.G; if (!G) return null; const s = new Set(); for (const c of G.perms(self.controller)) for (const x of G.colorsOf(c)) s.add(x); return [...s].map(x => 'pro:' + x); };
   return null;
 };

@@ -200,13 +200,13 @@ const AFFECTED = 'RemoveType Affected AffectedDefined AffectedZone AddPower AddT
 FX.addContinuous = (p, ab, im) => {
   only('static', p, setOf(SCOMMON + AFFECTED)); if (p.AddKeyword && /(^| & )(Cumulative upkeep|Provoke)/.test(p.AddKeyword)) { const l = p.AddKeyword.split(' & '), g = l.filter(k => /^(Cumulative upkeep|Provoke)/.test(k)), rest = l.filter(k => !g.includes(k)); p = { ...p, AddKeyword: rest.join(' & ') || undefined }; if (!p.AddKeyword) delete p.AddKeyword; ab = { ...ab, sv: { ...ab.sv } }; g.forEach((k, i) => { ab.sv['kwt' + i] = 'KW$ ' + k; p.AddTrigger = (p.AddTrigger ? p.AddTrigger + ' & ' : '') + 'kwt' + i; }); }
   { const m = /^CARDNAME count as (.+)\.$/.exec(p.AddHiddenKeyword || ''); if (m) { im.countsAs = m[1]; return; } }
-  if (p.EffectZone === 'Graveyard') { if ( p.GainControl || p.AddType || p.SetPower) uns('static zone Graveyard'); im.gyStatic = true; }
+  if (p.EffectZone === 'Graveyard') { if ( p.GainControl || p.AddType || p.SetPower) uns('static zone Graveyard'); im.gyStatic = true; } if (p.EffectZone === 'Stack') im.stackStatic = true;
   if (p.MayPlay || p.MayLookAt) {
     const z = (p.AffectedZone || 'Battlefield').split(',').map(x => x.trim().toLowerCase()), v = FX.valid(p.Affected, ab), on0 = FX.presence(p, ab, false); if (p.MayLookAt && !p.MayPlay) { (im.rules ||= []).push({ mode: 'Look', zones: z, test: (G, s, c, cx) => v(G, c, cx) }); return; }
     if (p.MayPlayPlayer && !['You', 'Player'].includes(p.MayPlayPlayer) || z.includes('battlefield')) uns('may play variant');
     (im.rules ||= []).push({ mode: 'MayPlay', on: on0, zones: p.MayPlayDontGrantZonePermissions ? ['hand'] : z, all: p.MayPlayPlayer === 'Player', free: !!p.MayPlayWithoutManaCost, exileAfter: !!p.ExileAfter, flash: !!p.MayPlayWithFlash, test: (G, s, c, pid, cx) => (p.MayPlayPlayer === 'Player' || s.controller === pid) && v(G, c, cx) }); return;
   }
-  if (p.EffectZone && !['Battlefield', 'All', 'Graveyard'].includes(p.EffectZone) || p.SharedKeywordsZone) uns('static zone ' + p.EffectZone);
+  if (p.EffectZone && !['Battlefield', 'All', 'Graveyard', 'Stack'].includes(p.EffectZone) || p.SharedKeywordsZone) uns('static zone ' + p.EffectZone);
   const on = FX.presence(p, ab, false);
   if (p.CharacteristicDefining) { if (im.cda || p.AddType || p.SetColor || !(p.SetPower || p.SetToughness)) uns('defining ability'); const a = FX.count(p.SetPower || String(+ab.def.p || 0), ab), b = FX.count(p.SetToughness || String(+ab.def.t || 0), ab); im.cda = (G, c) => { const cx = cxOf(G, c, c.zone === 'battlefield' ? c.controller : c.owner); return { p: a(cx), t: b(cx) }; }; return; }
   if (/^(You|Player|Opponent)$/.test(p.Affected || '') && p.AddKeyword) {

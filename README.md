@@ -91,10 +91,12 @@ before it existed, which completed most of Mirage's and Urza's sets. `node tools
 
 **The rarer cards.** `src/forge_more.js` adds the filters, costs, triggers and rules that only a few cards use, and
 `src/forge_scripts.js` rewrites single cards in terms of the common effects (`patch`, `whole`) or with a short function
-(`X.js`). With them every card of the open floors can be played except four: Amulet of Quoz (ante), Ghostly Flame,
-Shaman's Trance and Torrent of Lava. Future Sight, whose floor isn't open, still lacks 48, and Paradox Haze is missing too.
-Choices worth knowing:
+(`X.js`). With them every card of the open floors can
+be played except Shaman's Trance (it needs flashback on cards you don't own) and Paradox Haze. Future Sight, whose floor
+isn't open, still lacks 48. This game is never played for ante, so Amulet of Quoz isn't in the data at all
+(`NEVER` in `tools/forge_block.py`). Choices worth knowing:
 
+- A card's colors as a *source of damage* come from `G.sourceColors`, not `G.colorsOf`: Ghostly Flame changes only the first.
 - "Outside the game" (the Wishes) is your collection, minus the cards in the deck you're playing. A duelist wishes from
   15 random cards of their deck's sets and colors.
 - Lightning Storm asks both players for lands as it resolves, not while it waits on the stack. Fatal Lore picks its

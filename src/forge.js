@@ -130,7 +130,7 @@ function prop(r, ab, kind) {
     IsRemembered: (G, o, cx) => mem(cx).rem.includes(cardOf(o)), IsNotRemembered: (G, o, cx) => !mem(cx).rem.includes(cardOf(o)), IsImprinted: (G, o, cx) => mem(cx).imp.includes(cardOf(o)),
     IsTriggerRemembered: (G, o, cx) => (cx.delRem || []).includes(cardOf(o)), ExiledWithSource: (G, o, cx) => o.zone === 'exile' && mem(cx).exiled.includes(o),
     ChosenCard: (G, o, cx) => mem(cx).chosen.includes(cardOf(o)), ChosenCardStrict: (G, o, cx) => mem(cx).chosen.includes(cardOf(o)), nonChosenCard: (G, o, cx) => !mem(cx).chosen.includes(o), nonChosenCardStrict: (G, o, cx) => !mem(cx).chosen.includes(o),
-    ChosenColor: (G, o, cx) => FX.cols(G, cardOf(o)).includes(mem(cx).color), ChosenColorSource: (G, o, cx) => FX.cols(G, cardOf(o)).includes(mem(cx).color), ChosenType: (G, o, cx) => !!mem(cx).type && (FXTYPES.includes(mem(cx).type) ? G.isType(cardOf(o), mem(cx).type) : G.hasSub(cardOf(o), mem(cx).type)),
+    ChosenColor: (G, o, cx) => FX.cols(G, cardOf(o)).includes(mem(cx).color), ChosenColorSource: (G, o, cx) => G.sourceColors(cardOf(o)).includes(mem(cx).color), ChosenType: (G, o, cx) => !!mem(cx).type && (FXTYPES.includes(mem(cx).type) ? G.isType(cardOf(o), mem(cx).type) : G.hasSub(cardOf(o), mem(cx).type)),
     NamedCard: (G, o, cx) => cardOf(o).name === mem(cx).name, Chosen: (G, o, cx) => o.id === mem(cx).player, ChosenCtrl: (G, o, cx) => FX.ctl(o) === mem(cx).player,
     EnchantedBy: (G, o, cx) => (cx.self.host || cx.self).attachedTo === o || (cx.self.zone !== 'battlefield' && cx.self.lk && cx.self.lk.attachedTo === o), AttachedBy: (G, o, cx) => (cx.self.host || cx.self).attachedTo === o || ((cx.self.host || cx.self).zone !== 'battlefield' && !!(cx.self.host || cx.self).lk && (cx.self.host || cx.self).lk.attachedTo === o),
     EnchantedController: (G, o, cx) => !!FX.host(cx) && o.id === FX.ctl(FX.host(cx)), AttachedTo: (G, o, cx) => o.attachedTo === cx.self,
@@ -148,7 +148,7 @@ function prop(r, ab, kind) {
     singleTarget: (G, o) => (o.targets || []).filter(Boolean).length === 1, ManaAbility: () => false,
     SharesColorWith: (G, o, cx) => shareColor(G, o, cx.self), sharesCreatureTypeWith: (G, o, cx) => shareType(G, o, cx.self), sharesNameWith: (G, o, cx) => o.name === cx.self.name,
     wasCastFromYourHandByYou: (G, o, cx) => !!o.flags.castFromHand && !!o.flags.wasCast, IsUnearthed: null,
-    BlackSource: (G, o) => FX.cols(G, cardOf(o)).includes('B'), RedSource: (G, o) => FX.cols(G, cardOf(o)).includes('R'), BlueSource: (G, o) => FX.cols(G, cardOf(o)).includes('U'), GreenSource: (G, o) => FX.cols(G, cardOf(o)).includes('G'), WhiteSource: (G, o) => FX.cols(G, cardOf(o)).includes('W'),
+    BlackSource: (G, o) => G.sourceColors(cardOf(o)).includes('B'), RedSource: (G, o) => G.sourceColors(cardOf(o)).includes('R'), BlueSource: (G, o) => G.sourceColors(cardOf(o)).includes('U'), GreenSource: (G, o) => G.sourceColors(cardOf(o)).includes('G'), WhiteSource: (G, o) => G.sourceColors(cardOf(o)).includes('W'),
     attackedLastTurn: null, CanBeEnchantedBy: null, Activator: (G, o, cx) => o.id === cx.pid,
   };
   if (P[r]) return P[r];
