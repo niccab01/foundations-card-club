@@ -8,7 +8,7 @@ const ce = console.error; console.error = (...a) => note(a[1] || a[0]);
 (async () => {
   let games = 0, turns = 0, bad = 0; const lines = [], wins = {}, used = {}, t0 = Date.now();
   for (const b of names) {
-    const ds = data.decks[b] ? [b] : Object.keys(JSON.parse(fs.readFileSync(__dirname + `/../data/${b}/decks.json`)).decks || JSON.parse(fs.readFileSync(__dirname + `/../data/${b}/decks.json`)));
+    const ds = b === 'leaders' ? Object.keys(data.decks).filter(k => k.startsWith('leader_')) : b === 'home' ? ['kjeldorslegion', 'limdulsarmy', 'yavimayawilds', 'zuranswhispers', 'soldeviexcavation', 'balduvianraiders', 'gorillachieftains', 'heroesandghouls'] : data.decks[b] ? [b] : Object.keys(JSON.parse(fs.readFileSync(__dirname + `/../data/${b}/decks.json`)).decks || JSON.parse(fs.readFileSync(__dirname + `/../data/${b}/decks.json`)));
     for (let i = 0; i < ds.length; i++) for (let j = 0; j < N; j++) {
       const x = ds[i], y = ds[(i + 1 + j) % ds.length], cx = colorsOf(x), cy = colorsOf(y);
       const G = new Game(data, IMPL, [{ list: data.decks[x], color: cx[0], colors: cx }, { list: data.decks[y], color: cy[0], colors: cy }], [new AI(), new AI()], { seed: i * 7919 + j * 104729 + 3, names: [x, y] });

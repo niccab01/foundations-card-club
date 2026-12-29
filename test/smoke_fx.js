@@ -2,8 +2,8 @@
 const { mk, data, IMPL } = require('./unit_fx.js'); const errs = {}, note = (n, w, e) => { const k = w + ': ' + String(e && e.stack || e).split('\n').slice(0, 3).map(s => s.trim()).join(' | ').slice(0, 330); (errs[k] = errs[k] || []).push(n); };
 console.error = (...a) => note(cur, 'AI', a[1] || a[0]); let cur = '';
 (async () => {
-  const names = Object.keys(data.cards).filter(n => IMPL[n] && IMPL[n].fxCard && (!process.argv[2] || n.includes(process.argv[2]))); let done = 0, uncast = [];
-  for (const n of names) { cur = n; try {
+  const names = Object.keys(data.cards).filter(n => IMPL[n] && IMPL[n].fxCard && (!process.argv[2] || (/^\d+\/\d+$/.test(process.argv[2]) ? true : n.includes(process.argv[2])))).filter((n, i) => { const m = /^(\d+)\/(\d+)$/.exec(process.argv[2] || ''); return !m || i % +m[2] === +m[1]; }); let done = 0, uncast = [];
+  const wd = process.argv[3]; for (const n of names) { cur = n; if (wd) require('fs').writeFileSync(wd, n); try {
     const g = mk(), { G } = g; const race = async () => {
       for (const l of ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']) { await g.lands(4, l); await g.lands(2, l, 1); }
       for (const [c, p] of [['Muscle Sliver', 0], ['Wind Drake', 0], ['Gravedigger', 0], ['Ramosian Sergeant', 0], ['Goblin Warchief', 0], ['Elvish Warrior', 0], ['Metallic Sliver', 0], ['Wind Drake', 1], ['Trained Armodon', 1], ['Fireslinger', 1], ['Metallic Sliver', 1], ['Pit Imp', 1], ['Glory Seeker', 1], ['Seal of Doom', 1], ['Coastal Piracy', 1]]) await g.put(c, p);

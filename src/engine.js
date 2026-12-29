@@ -30,7 +30,7 @@ class Game {
     this.turn = 0; this.active = 0; this.step = '';
     this.combat = null;
     this.spellsThisTurn = 0;
-    this.emblems = []; this.delayed = []; this.watchers = []; this.phased = []; this.fxDelayed = []; this.ctlFx = []; this.extraTurns = []; this.moveSeq = 1; this.dmgBatch = 1; this.diedThisTurn = 0; this.endTurn = false;
+    this.emblems = []; this.delayed = []; this.watchers = []; this.phased = []; this.fxDelayed = []; this.ctlFx = []; this.extraTurns = []; this.moveSeq = 1; this.bfVer = 1; this.modRules = false; this.dmgBatch = 1; this.diedThisTurn = 0; this.endTurn = false;
     this.say = opts.say || (async () => {});
     this.anim = opts.anim || {};          // async visual hooks: cast(pid,card), shuffle(pid), draw(pid,cards), step(step), turn(pid)
     this.fx = opts.fx || (() => {});      // fire-and-forget visual events
@@ -112,10 +112,16 @@ class Game {
 
   // auras like Imprisoned in the Moon / Witness Protection rewrite what a permanent is
   // effects that rewrite what a permanent is (types, colors, base size): from statics (`im.layer`) and from its own mods
+  // permanents whose statics matter for a question, remembered until something changes zones
+  srcs() {
+    const k = this._src; if (k && k.v === this.bfVer && k.n === this.battlefield.length && k.e === this.emblems.length) return k;
+    const all = this.emblems.length ? this.battlefield.concat(this.emblems) : this.battlefield, gy = []; for (const q of this.players) for (const g of q.graveyard) if (g.im.gyStatic) gy.push(g);
+    return this._src = { v: this.bfVer, n: this.battlefield.length, e: this.emblems.length, layer: all.filter(s => s.im.layer), over: this.battlefield.filter(s => s.im.overrideTo), stat: all.filter(s => s.im.static && !s.im.gyStatic).concat(gy), rules: all.filter(s => s.im.rules), repl: all.filter(s => s.im.repl) };
+  }
   layers(c) {
     if (!c.mods) return null;
     let out = null;
-    if (c.zone === 'battlefield') for (const s of this.emblems.length ? this.battlefield.concat(this.emblems) : this.battlefield) if (s.im.layer) {
+    if (c.zone === 'battlefield') for (const s of this.srcs().layer) {
       const key = 'L' + s.id + ':' + c.id; this._sm = this._sm || new Set(); if (this._sm.has(key)) continue;
       this._sm.add(key); let r; try { r = s.zone === 'battlefield' && s !== c && this.blanked(s) ? null : s.im.layer(this, s, c); } finally { this._sm.delete(key); }
       if (r && r.length) out = (out || []).concat(r);
@@ -127,7 +133,7 @@ class Game {
   isSnow(c) { let r = c.def.super.includes('Snow'); const l = this.layers(c); if (l) for (const x of l) { if (x.snow) r = true; if (x.noSnow) r = false; } return r; }
   // rules changed by statics such as "creatures without flying can't attack" (translated cards)
   hit(mode, ...a) { return typeof FX !== 'undefined' ? FX.ruleHit(this, mode, ...a) : null; }
-  override(c) { if (c.zone !== 'battlefield') return null; if (c.faceDown) return 'facedown'; if (c.flags.turn_blank) return 'blank'; if (c.flags.turn_landType) return 'landtype'; { const l = this.layers(c); if (l) { if (l.some(x => x.landType)) return 'landtype'; if (l.some(x => x.blank)) return 'blank'; } } for (const a of this.battlefield) if (a.attachedTo === c && a.im.overrideTo) return a.im.overrideTo; return null; }
+  override(c) { if (c.zone !== 'battlefield') return null; if (c.faceDown) return 'facedown'; if (c.flags.turn_blank) return 'blank'; if (c.flags.turn_landType) return 'landtype'; { const l = this.layers(c); if (l) { if (l.some(x => x.landType)) return 'landtype'; if (l.some(x => x.blank)) return 'blank'; } } for (const a of this.srcs().over) if (a.attachedTo === c) return a.im.overrideTo; return null; }
   blanked(c) { return !!this.override(c); }
   isType(c, t) {
     const ov = this.override(c);
@@ -182,10 +188,9 @@ class Game {
   // ---------------- characteristics ----------------
   staticMods(c) {
     let p = 0, t = 0; const kw = new Set(), kwN = {}, abilities = [], triggers = [];
-    let srcs = this.emblems.length ? this.battlefield.concat(this.emblems) : this.battlefield;
-    for (const q of this.players) for (const g of q.graveyard) if (g.im.gyStatic) srcs = srcs.concat(g);
+    const srcs = this.srcs().stat;
     this._sm = this._sm || new Set();
-    for (const s of srcs) if (s.im.static && !(s.zone === 'battlefield' && this.blanked(s))) {
+    for (const s of srcs) if ( !(s.zone === 'battlefield' && this.blanked(s))) {
       if (!c.def || !c.def.types) continue;
       const key = s.id + ':' + c.id;
       if (this._sm.has(key)) continue; // a static that asks about its own effect (e.g. "creatures with flying get +1/+1")
@@ -288,6 +293,7 @@ class Game {
     if (this.hasKW(a, 'forestwalk') && this.controls(b.controller, l => this.isLand(l) && this.hasSub(l, 'Forest'))) return false;
     if (this.hasKW(a, 'swampwalk') && this.controls(b.controller, l => this.isLand(l) && this.hasSub(l, 'Swamp'))) return false;
     for (const [kw, sub] of [['islandwalk', 'Island'], ['mountainwalk', 'Mountain'], ['plainswalk', 'Plains']]) if (this.hasKW(a, kw) && this.controls(b.controller, l => this.isLand(l) && this.hasSub(l, sub))) return false;
+    for (const t of ['Swamp', 'Forest']) if (this.hasKW(a, 'snowwalk:' + t) && this.controls(b.controller, l => this.isLand(l) && this.isSnow(l) && this.hasSub(l, t))) return false;
     if (this.hasKW(a, 'snowwalk') && this.controls(b.controller, l => this.isLand(l) && this.isSnow(l))) return false;
     if (this.hasKW(a, 'shadow') !== this.hasKW(b, 'shadow')) return false;
     if (this.hasKW(a, 'fear') && !this.isType(b, 'Artifact') && !this.isColor(b, 'B')) return false;
@@ -466,6 +472,7 @@ class Game {
     else if (v.x && !card.im.chooseX && !(v.flashback && card.im.flashbackFx && !card.im.flashbackFx.manaX)) { if (card.im.xColor) cost[card.im.xColor] = (cost[card.im.xColor] || 0) + v.x; else cost.g += v.x * (card.im.xMult || 1); }
     for (const k of card.im.fxAdd || []) if (k.raise) cost = this.addCost(cost, k.mana);
     if (v.flashed) cost = this.addCost(cost, card.im.flashFor);
+    if (typeof FX !== 'undefined') for (const [s, r] of FX.rules(this, 'SpellColor')) if (r.test(this, s, card, pid, { G: this, self: s, pid: s.controller, x: 0 })) cost = this.addCost(cost, r.mana);
     let red = -this.taxOn(pid, card);
     for (const s of this.perms(pid)) if (s.im.reduce && !this.blanked(s)) red += s.im.reduce(this, s, card);
     if (card.im.selfReduce) red += card.im.selfReduce(this, pid, card, v);
@@ -562,6 +569,7 @@ class Game {
     return { library: p.library, hand: p.hand, graveyard: p.graveyard, exile: p.exile, battlefield: this.battlefield }[zone];
   }
   removeFromZone(c) {
+    this.bfVer++;
     if (c.zone === 'phased') { const i = this.phased.indexOf(c); if (i >= 0) this.phased.splice(i, 1); return; }
     if (c.zone === 'stack') { const i = this.stack.findIndex(s => s.card === c); if (i >= 0) this.stack.splice(i, 1); }
     else if (c.zone) { const a = this.zoneArr(c, c.zone); const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); }
@@ -573,7 +581,7 @@ class Game {
     const lki = from === 'battlefield' ? { controller: c.controller, power: this.power(c), creature: this.isCreature(c), sub: c.def.sub.slice().concat(c.flags.addSub || []), colors: this.colorsOf(c), token: !!c.isToken, aura: this.hasSub(c, 'Aura'), ctr: { ...c.ctr }, counters: c.counters, flags: { ...c.flags }, ver: c.ver, cmc: this.cmc(c) } : null;
     this.removeFromZone(c);
     if (from === 'battlefield') {
-      if (c.cloned) { Object.assign(c, c.cloned); c.cloned = null; } c.shields = null; c.regenFx = null;
+      if (c.cloned) { this.bfVer++; Object.assign(c, c.cloned); c.cloned = null; } c.shields = null; c.regenFx = null;
       c.tapped = false; c.damage = 0; c.dt = false; c.counters = 0; c.ctr = {}; c.mods = []; c.attachedTo = null; c.flags = {}; c.faceDown = false; c.regen = 0; c.prevent = 0; c.redirect = [];
       if (this.combat) { for (const a of this.combat.attackers) a.blockers = a.blockers.filter(b => b !== c); this.combat.attackers = this.combat.attackers.filter(a => a.c !== c); }
     }
@@ -581,7 +589,7 @@ class Game {
     if (from === 'exile') { c.suspended = false; c.playUntil = 0; c.stash = false; }
     if (zone === 'graveyard' && c.im.shuffleInsteadOfGy) { zone = 'library'; opts = { ...opts, shuffleIn: true }; }
     if (zone === 'graveyard' && from === 'battlefield' && c.im.topInsteadOfDying && !c.isToken) { zone = 'library'; opts = { ...opts, bottom: false }; }
-    c.ver++;
+    c.ver++; this.bfVer++;
     c.zone = zone;
     if (zone === 'graveyard') c.gyTurn = this.turn;
     if (zone !== 'battlefield') c.controller = c.owner;
@@ -644,6 +652,7 @@ class Game {
   canRegen(c) { return !this.hit('CantRegenerate', c) && !c.flags.noRegenTurn && (c.regen > 0 || !!c.im.alwaysRegen); }
   // ---- phasing: a phased-out permanent is set aside (it keeps its counters, auras, tapped state and so on) ----
   async phaseOut(c, quiet) {
+    this.bfVer++;
     if (c.zone !== 'battlefield') return;
     const group = [c]; for (let i = 0; i < group.length; i++) for (const a of this.battlefield) if (a.attachedTo === group[i] && !group.includes(a)) group.push(a);
     for (const x of group) {
@@ -655,6 +664,7 @@ class Game {
     this.onUpdate();
   }
   phaseIn(c) {
+    this.bfVer++;
     const group = [c].concat(this.phased.filter(x => x.phasedIndirect && x.attachedTo === c));
     for (const x of group) { const i = this.phased.indexOf(x); if (i >= 0) this.phased.splice(i, 1); x.zone = 'battlefield'; x.phasedIndirect = false; x.damage = 0; x.dt = false; x.mods = x.mods.filter(m => m.perm); this.battlefield.push(x); }
   }
@@ -823,7 +833,7 @@ class Game {
     if (card.im.madness && card.zone === 'hand') {
       this.rawMove(card, 'exile'); card.madnessPending = true;
       await this.msg(`${p.name} discards ${card.name} (madness).`);
-      this.emit({ type: 'discard', pid, card });
+      this.emit({ type: 'discard', pid, card, cause: this.resolving });
       const cost = { ...card.im.madness };
       const canCast = !!this.planPayment(pid, cost, { card }) && this.canChooseTargets(this.spellSlots(card, { madness: true }), pid, { self: card, v: { madness: true } });
       let cast = false;
@@ -834,7 +844,7 @@ class Game {
     }
     await this.move(card, 'graveyard');
     await this.msg(`${p.name} discards ${card.name}.`);
-    this.emit({ type: 'discard', pid, card });
+    this.emit({ type: 'discard', pid, card, cause: this.resolving });
   }
   async loot(pid) { await this.draw(pid, 1); await this.discard(pid, 1); }
   async surveil(pid, n = 1) {
@@ -1420,7 +1430,7 @@ class Game {
         return;
       }
     }
-    this.stack.pop();
+    this.stack.pop(); this.resolving = item;
     if (this.anim.resolve) await this.anim.resolve(item); // spell effects, drawn before anything happens
     if (item.kind === 'ability') { if (item.resolve) await item.resolve(this, item, item.source); return; }
     const card = item.card;
@@ -1508,6 +1518,7 @@ class Game {
     let p = this.active, passes = 0, guard = 0, fails = 0;
     while (!this.over) {
       if (guard++ > 3000) throw new Error('priority loop guard');
+      this.resolving = null;
       if (this.endTurn) { this.stack.length = 0; return; }
       await this.settle(); if (this.over) return;
       const acts = this.legalActions(p);

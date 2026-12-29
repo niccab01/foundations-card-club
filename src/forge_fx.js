@@ -43,6 +43,7 @@ FX.dur = (p, cx) => {
   return { perm: true, until: (G) => !(G.turn > t && G.active === pid && G.step !== 'untap') };
 };
 FX.addMod = (G, c, mod, dur) => {
+  if (mod.rules || mod.repl) G.modRules = true;
   if (!onBF(c)) return;
   c.mods.push({ p: 0, t: 0, kw: [], ...mod, ...(dur.perm ? { perm: true, until: dur.until } : {}) });
   if (mod.kw && mod.kw.includes('flying')) delete c.flags.turn_noFly;
@@ -223,7 +224,7 @@ def('PeekAndReveal', 'PeekAmount RevealValid RevealOptional RememberRevealed Imp
     remember(p, 'RememberRevealed', cx, r); if (p.RememberPeeked) pushRem(cx, l); if (p.ImprintRevealed) FX.mem(cx.self).imp.push(...r);
   } }, gv: () => 0.3 };
 });
-def('NameCard', 'ValidCards ValidDesc SelectPrompt', (p, ab, node) => {
+def('NameCard', 'ValidDescription ValidCards ValidDesc SelectPrompt', (p, ab, node) => {
   const who = objsOf(p, ab, node, 'You'), v = p.ValidCards ? FX.valid(p.ValidCards, ab) : null;
   return { run: async (cx) => {
     const G = cx.G, q = toPlayers(cx, who(cx))[0]; if (!q) return; const set = new Map();
@@ -336,7 +337,7 @@ def('ChangeZone', 'Reorder ForgetOtherRemembered ThisDefinedAndTgts StaticEffect
     return { time: dest === 'battlefield' ? 'main' : 'removal', bounce: dest === 'hand', run: async (cx) => {
       const G = cx.G, done = [];
       for (const c of (also ? who(cx).concat(also(cx)) : who(cx)).filter(o => !isP(o))) {
-        const z = isS(c) ? 'stack' : c.zone, real = isS(c) ? c.card || c.source : c; if (!origin.includes('any') && !origin.includes('all') && !origin.includes(z)) continue; if (z === dest && dest !== 'library' && dest !== 'battlefield') continue;
+        if (c === cx.replaced && dest === 'battlefield') continue; const z = isS(c) ? 'stack' : c.zone, real = isS(c) ? c.card || c.source : c; if (!origin.includes('any') && !origin.includes('all') && !origin.includes(z)) continue; if (z === dest && dest !== 'library' && dest !== 'battlefield') continue;
         if (p.Optional && !await yes(cx, cx.pid, `${c.name}: ${dest === 'battlefield' ? 'put it onto the battlefield' : dest === 'hand' ? 'return it to hand' : 'move it to the ' + dest}?`, 'fxmay', real)) continue;
         const ctl = gc ? (toPlayers(cx, gc(cx))[0] || G.P(real.owner)).id : p.GainControl ? cx.pid : real.owner;
         if (await FX.moveTo(cx, c, dest, p, { controller: ctl, host: att ? att(cx)[0] : undefined, nctr: cty ? cty(cx) : 1, shuffle: p.Shuffle === 'True' && dest === 'library' })) { done.push(real); await G.msg(`${real.name} ${dest === 'library' ? (p.Shuffle === 'True' ? "is shuffled into its owner's library" : p.LibraryPosition === '-1' ? "goes to the bottom of its owner's library" : "goes on top of its owner's library") : WHERE[dest]}.`); }
@@ -412,7 +413,7 @@ def('Sacrifice', 'ChangeNum SacValid Amount Optional RememberSacrificed SacMessa
 });
 def('SacrificeAll', 'ValidCards RememberSacrificed', (p, ab) => {
   const d = p.Defined ? FX.defined(p.Defined, ab) : null, v = p.ValidCards ? FX.valid(p.ValidCards, ab) : null, list = (cx) => d ? cardsOnly(d(cx)).filter(c => onBF(c) && (!v || v(cx.G, c, cx))) : cx.G.battlefield.filter(c => v(cx.G, c, cx)); if (!d && !v) uns('sacrifice all');
-  return { run: async (cx) => { const l = list(cx); if (p.RememberSacrificed) pushRem(cx, l); await cx.G.putIntoGraveyard(l, { reason: 'SACRIFICED' }); if (l.length) await cx.G.msg(`${names(l)} ${l.length > 1 ? 'are' : 'is'} sacrificed.`); }, gv: (cx) => list(cx).reduce((t, c) => t + side(cx, c) * V(cx, c), 0) };
+  return { run: async (cx) => { const l = list(cx).filter(c => c !== cx.replaced); if (p.RememberSacrificed) pushRem(cx, l); await cx.G.putIntoGraveyard(l, { reason: 'SACRIFICED' }); if (l.length) await cx.G.msg(`${names(l)} ${l.length > 1 ? 'are' : 'is'} sacrificed.`); }, gv: (cx) => list(cx).reduce((t, c) => t + side(cx, c) * V(cx, c), 0) };
 });
 
 // ---- pumping ----
@@ -482,13 +483,13 @@ FX.ctrName = (k) => k === 'p1' ? '+1/+1' : k === 'm1' ? '-1/-1' : /^[pm]\d[pm]\d
 const ptCtr = (key) => /^[pm]1$|^[pm]\d[pm]\d$/.test(key);
 const ctrTV = (cx, o, key, k) => { if (isP(o) || !onBF(o)) return 0.5; if (!ptCtr(key)) return 0.9 * (o.controller === cx.pid ? 1 : -0.2); const good = key[0] === 'p'; if (!good && key !== 'm1m0' && need(cx.G, o) <= k) return side(cx, o) * V(cx, o); return (good ? -1 : 1) * side(cx, o) * k * 2; };
 def('PutCounter', 'RemovePhase CounterType CounterNum ETB Choices ChoiceTitle ChoiceOptional UpTo DividedAsYouChoose RememberCards RememberPut Optional', (p, ab, node) => {
-  if (!p.CounterType || /,|EACHTYPE/.test(p.CounterType)) uns('counter type ' + p.CounterType); const key = FX.ctrKey(p.CounterType), n = FX.count(p.CounterNum || '1', ab), who = objsOf(p, ab, node, 'Self'), chv = p.Choices && !node.tgt ? FX.valid(p.Choices, ab) : null;
+  if (p.RemovePhase && p.RemovePhase !== 'Cleanup') uns('remove phase'); if (!p.CounterType || /,|EACHTYPE/.test(p.CounterType)) uns('counter type ' + p.CounterType); const key = FX.ctrKey(p.CounterType), n = FX.count(p.CounterNum || '1', ab), who = objsOf(p, ab, node, 'Self'), chv = p.Choices && !node.tgt ? FX.valid(p.Choices, ab) : null;
   return { time: 'main', run: async (cx) => {
     const G = cx.G; let l = cardsOnly(who(cx)).filter(c => onBF(c) || c.suspended), k = n(cx); if (k <= 0) return;
     if (chv) { const o = G.battlefield.filter(c => chv(G, c, cx)), c = o.length ? await G.ask(cx.pid, { type: 'card', prompt: 'Put the counter on what?', options: o, optional: !!p.ChoiceOptional, kind: 'fxpick', fxScore: (x) => ctrTV(cx, x, key, k) }) : null; l = c && o.includes(c) ? [c] : p.ChoiceOptional ? [] : o.slice(0, 1); }
     if (p.Optional && l.length && !await yes(cx, cx.pid, `Put a counter on ${names(l)}?`)) return;
     if (p.UpTo) { k = await G.ask(cx.pid, { type: 'number', prompt: 'How many counters?', min: 0, max: k, card: cx.self, kind: 'fxmax' }); k = Math.max(0, Math.min(n(cx), k | 0)); }
-    let left = k; for (let i = 0; i < l.length; i++) { let q = k; if (p.DividedAsYouChoose) { q = left; if (i < l.length - 1) { q = await G.ask(cx.pid, { type: 'number', prompt: `Counters on ${l[i].name} (${left} left)`, min: 1, max: Math.max(1, left - (l.length - 1 - i)), card: cx.self, kind: 'fxshare', share: Math.ceil(k / l.length) }); q = Math.max(0, Math.min(left, q | 0)); } left -= q; } if (q > 0) { await FX.putCtr(G, l[i], key, q); if (p.RemovePhase) { if (p.RemovePhase !== 'Cleanup') uns('remove phase'); const c = l[i], ver = c.ver; G.fxDelayed.push({ step: 'cleanup', ok: () => true, make: () => ({ source: cx.self, controller: cx.pid, text: `Remove the counters from ${c.name}.`, immediate: true, resolve: async (G2) => { if (onBF(c) && c.ver === ver) G2.removeCtr(c, key, q); } }) }); } await G.msg(`${l[i].name} gets ${q === 1 ? 'a' : q} ${FX.ctrName(key)} counter${q > 1 ? 's' : ''}.`); } }
+    let left = k; for (let i = 0; i < l.length; i++) { let q = k; if (p.DividedAsYouChoose) { q = left; if (i < l.length - 1) { q = await G.ask(cx.pid, { type: 'number', prompt: `Counters on ${l[i].name} (${left} left)`, min: 1, max: Math.max(1, left - (l.length - 1 - i)), card: cx.self, kind: 'fxshare', share: Math.ceil(k / l.length) }); q = Math.max(0, Math.min(left, q | 0)); } left -= q; } if (q > 0) { await FX.putCtr(G, l[i], key, q); if (p.RemovePhase) { const c = l[i], ver = c.ver; G.fxDelayed.push({ step: 'cleanup', ok: () => true, make: () => ({ source: cx.self, controller: cx.pid, text: `Remove the counters from ${c.name}.`, immediate: true, resolve: async (G2) => { if (onBF(c) && c.ver === ver) G2.removeCtr(c, key, q); } }) }); } await G.msg(`${l[i].name} gets ${q === 1 ? 'a' : q} ${FX.ctrName(key)} counter${q > 1 ? 's' : ''}.`); } }
     if (p.RememberCards || p.RememberPut) pushRem(cx, l);
   }, tv: (cx, o) => ctrTV(cx, o, key, Math.max(0, n(cx))) };
 });
@@ -588,10 +589,11 @@ def('ChooseType', 'Type InvalidTypes ValidTypes', (p, ab, node) => {
     const k = await G.ask(q.id, { type: 'choice', prompt: `Choose a ${p.Type.toLowerCase()} type`, options: opts, kind: 'fxchoice', best }); m.type = opts.includes(k) ? k : best || opts[0]; if (h.flags) h.flags.type = m.type; await G.msg(`${q.name} chooses ${m.type}.`);
   }, gv: () => 0 };
 });
-def('ChooseCard', 'DefinedCards EachBasicType Choices ChoiceZone Amount ChoiceTitle Mandatory MinAmount RememberChosen ImprintChosen AtRandom Reveal ControlledByPlayer', (p, ab, node) => {
+def('ChooseCard', 'ChooseEach DefinedCards EachBasicType Choices ChoiceZone Amount ChoiceTitle Mandatory MinAmount RememberChosen ImprintChosen AtRandom Reveal ControlledByPlayer', (p, ab, node) => {
   if (p.ControlledByPlayer && p.ControlledByPlayer !== 'Chooser') uns('choose card for'); const who = objsOf(p, ab, node, 'You'), v = FX.valid(p.Choices || 'Card', ab), zs = (p.ChoiceZone || 'Battlefield').split(',').map(s => s.trim().toLowerCase()), n = FX.count(p.Amount || '1', ab), curse = /Worst|Curse/i.test(p.AILogic || ''), dc = p.DefinedCards ? FX.defined(p.DefinedCards, ab) : null; if (zs.some(z => !ZONES.includes(z))) uns('choice zone');
   return { run: async (cx) => { const G = cx.G, m = FX.mem(cx.self); m.chosen = []; for (const q of toPlayers(cx, who(cx))) {
     const l = dc ? cardsOnly(dc(cx)) : []; if (!dc) for (const z of zs) l.push(...(z === 'battlefield' ? G.battlefield : [].concat(...G.players.map(y => y[z]))).filter(c => v(G, c, cx) && !m.chosen.includes(c) && (!p.ControlledByPlayer || c.controller === q.id)));
+    if (p.ChooseEach) { for (const t of p.ChooseEach.split(' & ')) { const o = l.filter(c => G.isType(c, t)); if (!o.length) continue; const c = await G.ask(q.id, { type: 'card', prompt: `Keep which ${t.toLowerCase()}?`, options: o, kind: 'fxpick', fxScore: (x) => FXV(G, x) + 0.1 }), z = o.includes(c) ? c : o[0]; if (!m.chosen.includes(z)) m.chosen.push(z); } continue; }
     if (p.EachBasicType) { for (const t of LANDT) { const o = l.filter(c => G.hasSub(c, t)); if (!o.length) continue; const c = await G.ask(q.id, { type: 'card', prompt: `Choose a land of type ${t}`, options: o, kind: 'fxpick', fxScore: (x) => m.chosen.includes(x) ? 2 : 1 }), z = o.includes(c) ? c : o[0]; if (!m.chosen.includes(z)) m.chosen.push(z); } continue; }
     for (let i = 0, k = n(cx); i < k && l.length; i++) { const c = p.AtRandom ? l[Math.floor(G.rng() * l.length)] : await G.ask(q.id, { type: 'card', prompt: p.ChoiceTitle || 'Choose a card', options: l.slice(), optional: p.Mandatory !== 'True', kind: 'fxpick', fxScore: (o) => ((o.zone === 'battlefield' ? o.controller : o.owner) === q.id ? (curse ? -1 : 1) : (curse ? 1 : 0.5)) * FXV(G, o) + 0.01 }); const z = l.includes(c) ? c : p.Mandatory === 'True' ? l[0] : null; if (!z) break; m.chosen.push(z); l.splice(l.indexOf(z), 1); }
   } if (p.RememberChosen) pushRem(cx, m.chosen); if (p.ImprintChosen) m.imp.push(...m.chosen); if (m.chosen.length) await G.msg(`Chosen: ${names(m.chosen)}.`); }, gv: () => 0.1 };
@@ -621,9 +623,9 @@ def('Charm', 'Choices CharmNum', (p, ab, node) => {
   if (p.CharmNum && p.CharmNum !== '1') uns('charm number'); const opts = p.Choices.split(',').map(s => FX.chain(ab.sv[s.trim()] || uns('svar ' + s), ab)); node.kids = opts; if (opts.some(FX.hasTgt)) uns('modal trigger with targets');
   return { run: async (cx) => { const labels = opts.map(o => FX.clean(o.p.SpellDescription || o.api, cx.self).slice(0, 80)), s = opts.map(o => FX.evalChain(o, cx)), k = await cx.G.ask(cx.pid, { type: 'choice', prompt: cx.self.name, options: labels, kind: 'fxchoice', best: labels[s.indexOf(Math.max(...s))] }), i = Math.max(0, labels.indexOf(k)); await cx.G.msg(`${cx.G.P(cx.pid).name} chooses: ${labels[i]}`); await FX.run(opts[i], cx); }, gv: (cx) => Math.max(...opts.map(o => FX.evalChain(o, cx))) };
 });
-def('CopySpellAbility', 'Controller MayChooseTarget Amount', (p, ab, node) => {
+def('CopySpellAbility', 'Optional Controller MayChooseTarget Amount', (p, ab, node) => {
   const who = objsOf(p, ab, node, 'TriggeredSpellAbility'), ctl = p.Controller ? FX.defined(p.Controller, ab) : null, n = FX.count(p.Amount || '1', ab);
-  return { time: 'main', run: async (cx) => { const G = cx.G, pid = ctl ? (toPlayers(cx, ctl(cx))[0] || G.P(cx.pid)).id : cx.pid; for (const s of who(cx).filter(isS)) for (let i = 0, k = n(cx); i < k; i++) {
+  return { time: 'main', run: async (cx) => { const G = cx.G, pid = ctl ? (toPlayers(cx, ctl(cx))[0] || G.P(cx.pid)).id : cx.pid; if (p.Optional && !await yes(cx, pid, `Copy ${cx.self.name}?`)) return; for (const s of who(cx).filter(isS)) for (let i = 0, k = n(cx); i < k; i++) {
     const c = { ...s, id: G.nextId++, copy: true, controller: pid, name: s.name.replace(/ \(copy\)$/, '') + ' (copy)' };
     if (p.MayChooseTarget && c.slots && c.slots.length && await G.ask(pid, { type: 'yesno', prompt: 'Choose new targets for the copy?', kind: 'fxmay', card: s.card || s.source })) { const t = await G.chooseTargets(c.slots, pid, c); if (t) c.targets = t; }
     G.stack.push(c); await G.msg(`${G.P(pid).name} copies ${s.name.replace(/ \(copy\)$/, '')}.`); G.emitTargeted(c);
@@ -633,8 +635,20 @@ def('SetState', 'Mode NewState', (p, ab, node) => {
   const k = p.Mode || p.NewState, down = ['TurnFaceDown', 'FaceDown'].includes(k); if (!down && !['TurnFaceUp', 'FaceUp'].includes(k)) uns('state ' + k); const who = objsOf(p, ab, node, 'Self');
   return { run: async (cx) => { for (const c of cardsOnly(who(cx)).filter(onBF)) { if (!down) { await cx.G.turnFaceUp(c, true); continue; } if (c.faceDown) continue; c.faceDown = true; await cx.G.msg(`${c.name} is turned face down.`); cx.G.onUpdate(); } }, tv: (cx, o) => down ? side(cx, o) * (V(cx, o) - 5) * 0.4 : 0.1 };
 });
-FX.become = (G, c, src) => { if (!c.cloned) c.cloned = { def: c.def, im: c.im, name: c.name }; c.def = src.cloned && src.zone !== 'battlefield' ? src.cloned.def : src.def; c.im = src.im; c.name = src.name; if (c.isToken) c.def = { ...c.def, token: true }; };
-def('Clone', '', (p, ab, node) => { const who = objsOf(p, ab, node, 'Targeted'); return { run: async (cx) => { const s = cardsOnly(who(cx))[0], c = cx.self.host || cx.self; if (!s || !onBF(c)) return; const old = c.name; FX.become(cx.G, c, s); await cx.G.msg(`${old} becomes a copy of ${s.name}.`); }, tv: (cx, o) => V(cx, o) }; });
+FX.become = (G, c, src) => { G.bfVer++; if (!c.cloned) c.cloned = { def: c.def, im: c.im, name: c.name }; c.def = src.cloned && src.zone !== 'battlefield' ? src.cloned.def : src.def; c.im = src.im; c.name = src.name; if (c.isToken) c.def = { ...c.def, token: true }; };
+def('Clone', 'Choices', (p, ab, node) => { if (p.Choices) { const v = FX.valid(p.Choices, ab); return { run: async (cx) => { const G = cx.G, c = cx.self.host || cx.self, l = G.battlefield.filter(o => o !== c && v(G, o, cx)); if (!l.length) return; const o = await G.ask(cx.pid, { type: 'card', prompt: `${c.name}: copy what?`, options: l, optional: true, kind: 'fxpick', fxScore: (x) => FXV(G, x) }); if (!o || !l.includes(o)) return; const old = c.name; FX.become(G, c, o); await G.msg(`${old} enters as a copy of ${o.name}.`); await FX.onEnter(G, c); }, gv: () => 3 }; } const who = objsOf(p, ab, node, 'Targeted'); return { run: async (cx) => { const s = cardsOnly(who(cx))[0], c = cx.self.host || cx.self; if (!s || !onBF(c)) return; const old = c.name; FX.become(cx.G, c, s); await cx.G.msg(`${old} becomes a copy of ${s.name}.`); }, tv: (cx, o) => V(cx, o) }; });
+def('Nothing', '', () => ({ quiet: true, run: async () => {}, gv: () => 0 }));
+def('TwoPiles', 'DefinedCards ValidCards Zone Separator ChosenPile UnchosenPile Chooser', (p, ab, node) => {
+  const who = objsOf(p, ab, node, 'You'), dc = p.DefinedCards ? FX.defined(p.DefinedCards, ab) : null, v = p.ValidCards ? FX.valid(p.ValidCards, ab) : null, sep = FX.defined(p.Separator || 'You', ab), z = (p.Zone || 'Battlefield').toLowerCase(), A = p.ChosenPile ? FX.chain(ab.sv[p.ChosenPile], ab) : null, B = p.UnchosenPile ? FX.chain(ab.sv[p.UnchosenPile], ab) : null, ch = p.Chooser ? FX.defined(p.Chooser, ab) : null; node.kids = [A, B].filter(Boolean); if (node.kids.some(FX.hasTgt)) uns('piles with targets');
+  return { run: async (cx) => { const G = cx.G, m = FX.mem(cx.self); for (const q of toPlayers(cx, who(cx))) {
+    const all = dc ? cardsOnly(dc(cx)) : (z === 'battlefield' ? G.perms(q.id) : q[z]).filter(c => v(G, c, cx)), sp = toPlayers(cx, sep(cx))[0], cp = ch ? toPlayers(cx, ch(cx))[0] : q, one = []; if (!all.length) continue;
+    const val = (c) => G.isLand(c) ? 2 : FXV(G, c), tot = all.reduce((t, c) => t + val(c), 0), left = all.slice();
+    while (left.length) { const c = await G.ask(sp.id, { type: 'card', prompt: 'Separate into two piles: add to the first pile (B: done)', options: left.slice(), optional: true, kind: 'fxpick', fxScore: (o) => { const t = one.reduce((a, x) => a + val(x), 0); return Math.abs(tot / 2 - t) - Math.abs(tot / 2 - t - val(o)); } }); if (!c || !left.includes(c)) break; one.push(c); left.splice(left.indexOf(c), 1); }
+    const lab = [`PILE 1: ${names(one) || 'empty'}`, `PILE 2: ${names(left) || 'empty'}`], s = (l) => l.reduce((t, c) => t + val(c), 0), bad = /Worst/.test(p.AILogic || ''), first = bad ? s(one) <= s(left) : s(one) >= s(left);
+    const k = await G.ask(cp.id, { type: 'choice', prompt: `${cx.self.name}: choose a pile`, options: lab, kind: 'fxchoice', best: lab[first ? 0 : 1] }), P = k === lab[1] ? [left, one] : [one, left]; await G.msg(`${cp.name} chooses: ${names(P[0]) || 'the empty pile'}.`);
+    const rem0 = m.rem; m.rem = P[0].slice(); if (A) await FX.run(A, { ...cx }); FX.mem(cx.self).rem = P[1].slice(); if (B) await FX.run(B, { ...cx }); FX.mem(cx.self).rem = dc ? [] : rem0;
+  } }, tv: () => 4, gv: () => 4 };
+});
 def('Bookkeeping', 'RememberObjects ForgetObjects ImprintCards', (p, ab) => { const r = p.RememberObjects ? FX.defined(p.RememberObjects, ab) : null, f = p.ForgetObjects ? FX.defined(p.ForgetObjects, ab) : null, i = p.ImprintCards ? FX.defined(p.ImprintCards, ab) : null; return { quiet: true, run: async (cx) => { const m = FX.mem(cx.self); if (r) pushRem(cx, r(cx)); if (f) { const l = f(cx); m.rem = m.rem.filter(o => !l.includes(o)); } if (i) m.imp.push(...i(cx)); }, gv: () => 0 }; });
 def('AddPhase', 'ExtraPhase FollowedBy', (p) => { if (p.ExtraPhase !== 'Combat' || (p.FollowedBy && p.FollowedBy !== 'Main2')) uns('extra phase'); return { run: async (cx) => { cx.G.extraCombats = (cx.G.extraCombats || 0) + 1; await cx.G.msg('There will be an additional combat phase this turn.'); }, gv: (cx) => cx.G.creatures(cx.pid).filter(c => c.flags.turn_attacked).length * 0.8 }; });
 def('ManaReflected', 'ColorOrType ReflectProperty Valid', (p, ab, node) => { if (p.ReflectProperty !== 'Produced' || p.Valid) uns('reflected mana effect'); const who = objsOf(p, ab, node, 'You'); return { mana: true, run: async (cx) => { const k = (cx.t && cx.t.mana) || 'C'; for (const q of toPlayers(cx, who(cx))) { cx.G.addPool(q.id, k, 1); await cx.G.msg(`${q.name} adds {${k}}.`); } }, gv: () => 0.3 }; });

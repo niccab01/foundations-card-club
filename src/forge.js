@@ -37,10 +37,10 @@ FX.ctrs = (G, c, k) => c.zone === 'battlefield' || c.suspended ? G.ctrOf(c, k) :
 FX.cols = (G, c) => c.zone !== 'battlefield' && c.lk && c.zone !== 'stack' && c.lk.colors ? c.lk.colors : G.colorsOf(c);
 
 // ---- keywords ----
-const FXKW = { ...{ 'Flying': 'flying', 'Trample': 'trample', 'Haste': 'haste', 'First Strike': 'first strike', 'Double Strike': 'double strike', 'Defender': 'defender', 'Vigilance': 'vigilance', 'Reach': 'reach', 'Shroud': 'shroud', 'Fear': 'fear', 'Shadow': 'shadow', 'Menace': 'menace', 'Flanking': 'flanking', 'Banding': 'banding', 'Deathtouch': 'deathtouch', 'Lifelink': 'lifelink', 'Hexproof': 'hexproof', 'Indestructible': 'indestructible', 'Provoke': 'provoke' },
+const FXKW = { ...{ 'Flying': 'flying', 'Trample': 'trample', 'Haste': 'haste', 'First Strike': 'first strike', 'Double Strike': 'double strike', 'Defender': 'defender', 'Vigilance': 'vigilance', 'Reach': 'reach', 'Shroud': 'shroud', 'Fear': 'fear', 'Shadow': 'shadow', 'Menace': 'menace', 'Flanking': 'flanking', 'Banding': 'banding', 'Deathtouch': 'deathtouch', 'Lifelink': 'lifelink', 'Hexproof': 'hexproof', 'Indestructible': 'indestructible' },
   "HIDDEN CARDNAME can't block.": 'cantblock', "CARDNAME can't block.": 'cantblock', "HIDDEN CARDNAME can't attack.": 'cantattack', "HIDDEN CARDNAME can't attack or block.": 'pacified',
   'Prevent all damage that would be dealt to CARDNAME.': 'nodmgto', 'Prevent all damage that would be dealt by CARDNAME.': 'nodmgby', 'Unblockable': 'unblockable',
-  'Prevent all combat damage that would be dealt to and dealt by CARDNAME.': 'nocombatdmg', 'Prevent all combat damage that would be dealt by CARDNAME.': 'nocombatby', 'Phasing': 'phasing', 'All creatures able to block CARDNAME do so.': 'lure', 'Landwalk:Land.Snow:snow Land': 'snowwalk' };
+  'Prevent all combat damage that would be dealt to and dealt by CARDNAME.': 'nocombatdmg', 'Prevent all combat damage that would be dealt by CARDNAME.': 'nocombatby', 'Phasing': 'phasing', 'All creatures able to block CARDNAME do so.': 'lure', 'Landwalk:Land.Snow:snow Land': 'snowwalk', 'Landwalk:Swamp.Snow:snow Swamp': 'snowwalk:Swamp', 'Landwalk:Forest.Snow:snow Forest': 'snowwalk:Forest' };
 // a keyword line -> engine keyword; may be a function of the source card (chosen color or land type)
 FX.kw = (k) => {
   if (FXKW[k]) return FXKW[k];
@@ -81,6 +81,7 @@ function baseOf(b) {
   if (b === 'Triggered') return ['spell', (G, o) => o.kind === 'ability' && !!o.trigger];
   if (b === 'SpellAbility') return ['spell', (G, o) => isS(o)];
   if (FXTYPES.includes(b)) return [b === 'Creature' ? 'creature' : 'perm', (G, o) => !!o && !isP(o) && G.isType(isS(o) ? o.card || o.source : o, b)];
+  if (['Snow', 'Legendary', 'World'].includes(b)) return ['perm', (G, o) => !!o.def && o.def.super.includes(b)];
   if (b === 'Basic') return ['perm', (G, o) => !!o.def && o.def.super.includes('Basic')];
   if (FX.subs.has(b)) return ['perm', (G, o) => !!o && !isP(o) && G.hasSub(isS(o) ? o.card || o.source : o, b)];
   return uns('filter type ' + b);
@@ -136,6 +137,7 @@ function prop(r, ab, kind) {
     attackedThisCombat: (G, o) => !!G.combat && o.flags.turn_atkIn === G.combat, blockedThisCombat: (G, o) => !!G.combat && o.flags.turn_blkIn === G.combat, blockedBySourceLKI: (G, o, cx) => P.blockedBySource(G, o, cx) || !!(cx.self.lk && cx.self.lk.blockedL && cx.self.lk.blockedL.includes(o)),
     blockedBySourceThisTurn: (G, o, cx) => ((cx.self.zone === 'battlefield' ? cx.self.flags.turn_blockedL : cx.self.lk && cx.self.lk.blockedL) || []).includes(o), attackedOrBlockedSinceYourLastUpkeep: (G, o) => o.flags.acted !== undefined && o.flags.acted >= G.turn - 2,
     greatestPower: (G, o) => G.isCreature(o) && G.creatures().every(x => G.power(x) <= G.power(o)), hasFewerLandsInPlayThanYou: (G, o, cx) => G.lands(o.id).length < G.lands(cx.pid).length, 'sharesCreatureTypeWithAll Tapped': (G, o, cx) => ((cx.paid && cx.paid.tapped) || []).every(x => shareType(G, o, x)),
+    hasFewerCreaturesInPlayThanYou: (G, o, cx) => G.creatures(o.id).length < G.creatures(cx.pid).length, withMoreCreaturesThanTriggeredPlayer: (G, o, cx) => G.creatures(o.id).length > G.creatures(cx.t.player.id).length, withMoreLandsThanTriggeredPlayer: (G, o, cx) => G.lands(o.id).length > G.lands(cx.t.player.id).length, hasMoreLifeThanTriggeredPlayer: (G, o, cx) => o.life > cx.t.player.life,
     hasMoreCardsInHandThanTriggeredPlayer: (G, o, cx) => o.hand.length > cx.t.player.hand.length, hasNoAbilities: null,
     singleTarget: (G, o) => (o.targets || []).filter(Boolean).length === 1, ManaAbility: () => false,
     SharesColorWith: (G, o, cx) => shareColor(G, o, cx.self), sharesCreatureTypeWith: (G, o, cx) => shareType(G, o, cx.self), sharesNameWith: (G, o, cx) => o.name === cx.self.name,
@@ -286,6 +288,7 @@ function countOf(w, ab) {
     YourTurns: null, ManaCostPaid: null, AttackersDeclared: null, YourStartingLife: () => 20, CastTotalManaSpent: null,
   };
   if (T[w]) return T[w];
+  if ((m = /^LastStateGraveyardWithFallback (.+)$/.exec(w))) w = 'ValidGraveyard ' + m[1];
   if ((m = /^LastStateBattlefieldWithFallback (.+)$/.exec(w))) w = 'Valid ' + m[1];
   if ((m = /^ValidBattlefield,Graveyard (.+)$/.exec(w))) { const v = FX.valid(m[1], ab); return (cx) => [...cx.G.battlefield, ...zoneCards(cx.G, 'Graveyard')].filter(c => v(cx.G, c, cx)).length; }
   if ((m = /^ThisTurnCast_(.+)$/.exec(w))) { const v = FX.valid(m[1], ab); return (cx) => (cx.G.castList || []).filter(c => v(cx.G, c, cx)).length; }
