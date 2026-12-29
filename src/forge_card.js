@@ -95,6 +95,7 @@ FX.trigItem = (G, self, pid, root, data, text, optional) => {
     } };
 };
 FX.evalBound = (root, cx) => { let t = 0, last = cx.targeted || []; for (let n = root; n; n = n.sub) { const own = n.tgt ? (cx.bound && cx.bound.get(n)) || [] : null; if (own) last = own; const c = { ...cx, own, targeted: last, parentTarget: last }; let w = FX.evalNode(n, c); if (n.unless && n.unless.sw) { const can = FX.canPay(n.unless.cost, { ...c, paid: FX.paid() }, cx.pid); w = can ? Math.max(0, w - FX.price(n.unless.cost, c, cx.pid)) : 0; } t += w; } return t; };
+const SELFLESS = new Set(['cast', 'draw', 'discard', 'zone', 'cycle']);
 const TKEYS = 'Mode Execute TriggerDescription TriggerZones OptionalDecider Secondary Static IsPresent PresentCompare PresentZone PresentPlayer OneOff PresentDefined CheckSVar SVarCompare Condition PlayerTurn OpponentTurn ActivationLimit AILogic NoResolvingCheck References LifeTotal LifeAmount IsPresent2 PresentCompare2 ';
 // Mode -> [extra parameters, make(p, ab) -> (G, s, ev, cx) => trigger info or null]
 const vOpt = (p, k, ab) => p[k] ? FX.valid(p[k], ab) : null, okV = (v, G, o, cx) => !v || (!!o && v(G, o, cx));
@@ -142,6 +143,7 @@ FX.addTrigger = (raw, ab, im, isEffect) => {
   if (manaTrig) { let ok = true; FX.each(root, n => { if (n.tgt) ok = false; }); if (!ok) uns('mana trigger targets'); }
   (im.triggers ||= []).push((G, s, ev, ctl) => {
     const own = ev.card === s; if (s.zone === 'graveyard' && !own && !gy) return null; if (gy && !zone.includes('Battlefield') && s.zone !== 'graveyard') return null; if (s.zone !== 'battlefield' && s.zone !== 'graveyard' && s.zone !== 'command' && !(s.zone === 'exile' && zone.includes('Exile')) && !own && !(s.lk && s.lk.at === G.moveSeq)) return null;
+    if (own && !gy && SELFLESS.has(ev.type) && !['battlefield', 'command'].includes(s.zone) && ev.from !== 'battlefield' && !/Self/.test(p.ValidCard || '')) return null; // an ability that works on the battlefield doesn't see its own card being cast, drawn, discarded or milled
     const pid = isEffect ? s.controller : ctl === undefined ? FX.ctl(s) : ctl, cx = cxOf(G, s, pid), t = match(G, s, ev, cx); if (!t) return null; cx.t = t;
     if (once) { const k = 'fxonce' + idx, prev = s[k]; if (prev && prev.batch === G.dmgBatch && (p.Mode === 'DamageDealtOnce' || (prev.t.source === t.source && prev.t.target === t.target))) { prev.t.amount += t.amount; return null; } s[k] = { batch: G.dmgBatch, t }; }
     if (cond && !cond(cx)) return null; if (lim) { const k = 'turn_fxt' + idx; if ((s.flags[k] || 0) >= lim) return null; s.flags[k] = (s.flags[k] || 0) + 1; }
@@ -351,7 +353,7 @@ FX.half = (def, sp) => {
   const wire = (o, root) => { o.resolve = async (G, item, card) => { FX.fresh(card); await FX.run(root, spellCx(G, item, card)); }; FX.each(root, n => { n.sorc = def.types.includes('Sorcery'); }); };
   if (im.root) { wire(im, im.root); im.slotsFor = (G, v) => FX.slots(im.root, { G, self: v._card || { flags: {}, name: def.name, im }, pid: v._pid === undefined ? G.active : v._pid, x: v.x || 0, item: { kind: 'spell', v, kicked: v.kicked } }, v); }
   if (im.modes) for (const m of im.modes) { wire(m, m.root); Object.defineProperty(m, 'targets', { enumerable: true, get: () => FX.slots(m.root, { self: { flags: {}, name: def.name, im }, x: 0 }, null) }); }
-  im.ai = { kind: 'fx', fxBad: sv.AttachAILogic ? !/^(Pump|SpecificCard|Animate|InstantReequip)/.test(sv.AttachAILogic) : !!im.fxNeg };
+  im.ai = { kind: 'fx', fxBad: sv.AttachAILogic ? !/^(Pump|SpecificCard|Animate|InstantReequip|Curiosity)/.test(sv.AttachAILogic) : !!im.fxNeg || R.some(r => /Event\$ ?Untap.*EnchantedBy/.test(r)) };
   return im;
 };
 FX.compile = (def) => { const im = FX.compile0(def); if (FX.X.post[def.name]) FX.X.post[def.name](im, def); return im; };

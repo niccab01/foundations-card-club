@@ -23,6 +23,7 @@
       if (k === 'revealCost') return req.options[0];
     }
     if (req.type === 'choice' && k === 'fxchoice') return req.best;
+    if (req.type === 'color' && req.card && req.card.name === 'Dromar, the Banisher') return best(req.options, c => G.battlefield.reduce((t, o) => t + (G.isCreature(o) && G.isColor(o, c) ? (o.controller === pid ? -1 : 1) * val(G, o) : 0), 0))[0];
     if (req.type === 'color' && k === 'fxcolor') { const dc = G.P(pid).deckColors || []; return (req.options || []).includes(dc[0]) ? dc[0] : (req.options || ['W'])[0]; }
     if (req.type === 'number') {
       if (k === 'fxX') { let b = req.min, v = -Infinity; for (let i = req.min; i <= Math.min(req.max, req.min + 30); i++) { const w = req.fxEval(i); if (w > v + 1e-9) { v = w; b = i; } } return b; }
@@ -31,7 +32,9 @@
     }
     return decide0.call(this, G, pid, req);
   };
+  const XCAP = { 'Read the Runes': 3 };
   A.prototype.fxBestX = function (G, pid, c, v, max) {
+    if (XCAP[c.name]) max = Math.min(max, XCAP[c.name]);
     const root = rootOf(c, v), base = { G, self: c, pid, item: { kind: 'spell', v, kicked: v.kicked }, paid: FX.paid() }; let b = 0, bv = -Infinity;
     for (let x = 0; x <= Math.min(max, 25); x++) { const r = FX.evalPlan(root, { ...base, x }, v), w = r ? r.value - x * 0.08 - FX.xPain(G.fxCosts(c, v), x, G, pid) : -99; if (w > bv) { bv = w; b = x; } } return [b, bv];
   };
@@ -57,11 +60,13 @@
   const HOLD = {
     'Worldgorger Dragon': (G, p) => G.P(G.opp(p)).life <= 14 && G.creatures(p).length <= 1, 'Phyrexian Dreadnought': () => false, 'Overlaid Terrain': () => false, 'Insidious Dreams': () => false, 'Cannibalize': () => false,
     'Death Pit Offering': (G, p) => !G.creatures(p).length, 'Cataclysm': (G, p) => mineN(G, p) < mineN(G, G.opp(p)) - 2, 'Limited Resources': (G, p) => landN(G, p) <= Math.min(5, landN(G, G.opp(p))),
+    'Phyrexian Purge': (G, p) => G.P(p).life > 3 * G.creatures(G.opp(p)).length + 3, 'Natural Emergence': (G, p) => G.perms(p).some(c => G.isType(c, 'Enchantment') && (G.isColor(c, 'R') || G.isColor(c, 'G'))), 'Donate': () => false, 'Ancestral Knowledge': () => false, 'Doomsday': () => false,
     'Bend or Break': (G, p) => landN(G, p) < landN(G, G.opp(p)), 'Keldon Firebombers': (G, p) => landN(G, p) <= landN(G, G.opp(p)), 'Heightened Awareness': (G, p) => G.P(p).hand.length <= 2,
   };
   A.prototype.score = function (G, pid, a) {
     if (a.kind === 'cast' && !a.v.morph && Object.hasOwn(HOLD, a.card.name) && !HOLD[a.card.name](G, pid)) return 0;
     const c = a.card;
+    if (a.kind === 'cast' && !a.v.morph && c.im.always && c.im.always.some(w => { let bad = false; FX.each(w.root, n => { if (n.api === 'Sacrifice' && (!n.p.SacValid || n.p.SacValid === 'Self')) bad = true; }); try { return bad && w.cond({ G, self: c, pid, x: 0, paid: FX.paid() }); } catch (e) { return false; } })) return 0; // it would be sacrificed at once
     if (a.kind === 'ability' && a.ab.fx) return this.fxAbility(G, pid, c, a.ab);
     if (a.kind === 'cast' && c.im.fxCard && !a.v.suspend) {
       if (G.stack.length && G.stack[G.stack.length - 1].controller === pid) return 0;
@@ -80,7 +85,7 @@
   A.prototype.fxExtra = function (G, pid, c, v) { const l = G.fxCosts(c, v); if (!l.length) return 0; const cx = { G, self: c, pid, x: 1, paid: FX.paid() }; return l.reduce((t, k) => t + FX.price({ ...k, mana: { g: 0 }, dyn: null }, cx, pid), 0); };
   A.prototype.fxSpell = function (G, pid, c, v, root, extra) {
     const slow = (c.im.modes && c.im.modes[v.mode] && c.im.splitFx ? c.im.modes[v.mode].sorcery : G.isType(c, 'Sorcery')) || false; if (slow && !G.canSorcery(pid)) return 0; let w;
-    if (c.def.cost && c.def.cost.X && !v.free) { const base = G.spellCost(pid, c, { ...v, x: 0 }), used = Object.values(base).reduce((x, y) => x + y, 0), mx = Math.floor(Math.max(0, G.availableMana(pid) - used) / (c.im.xMult || 1)); if (mx < 1) return 0; w = this.fxBestX(G, pid, c, v, mx)[1]; }
+    if (c.def.cost && c.def.cost.X && !v.free && !c.im.fixX) { const base = G.spellCost(pid, c, { ...v, x: 0 }), used = Object.values(base).reduce((x, y) => x + y, 0), mx = Math.floor(Math.max(0, G.availableMana(pid) - used) / (c.im.xMult || 1)); if (mx < 1) return 0; w = this.fxBestX(G, pid, c, v, mx)[1]; }
     else if (c.im.chooseX) w = this.fxBestX(G, pid, c, v, Math.max(0, c.im.chooseX(G, pid, c) | 0))[1];
     else { const r = FX.evalPlan(root, { G, self: c, pid, x: 0, item: { kind: 'spell', v, kicked: v.kicked }, paid: FX.paid() }, v); if (!r) return 0; w = r.value; }
     w -= extra; if (w <= 0) return 0; let low = 0; const time = timeOf(root);

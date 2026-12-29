@@ -6,7 +6,7 @@
 'use strict';
 const FX = { report: {}, subs: new Set(), names: null };
 // tables the last file (forge_more.js) fills with rarer filters, values, costs and keywords
-FX.X = { script: {}, post: {}, js: {}, fix: {}, vas: {}, dynMana: {}, base: {}, prop: {}, propRx: [], def: {}, val: {}, valRx: [], count: {}, countRx: [], cost: {}, line: {}, stat: {}, repl: {}, kw: () => null };
+FX.X = { script: {}, post: {}, js: {}, fix: {}, vas: {}, dynMana: {}, base: {}, prop: {}, propRx: [], def: {}, val: {}, valRx: [], count: {}, countRx: [], cost: {}, line: {}, stat: {}, repl: {}, harm: new Set(), giveAway: new Set(), kw: () => null };
 const xRx = (l, s, ab, z) => { for (const [rx, f] of l) { const m = rx.exec(s); if (m) { const r = f(m, ab, z); if (r) return r; } } return null; };
 FX.xProp = (r, ab, kind) => FX.X.prop[r] || xRx(FX.X.propRx, r, ab, kind); FX.xVal = (h, ab) => xRx(FX.X.valRx, h, ab); FX.xCount = (w, ab) => FX.X.count[w] || xRx(FX.X.countRx, w, ab);
 class Unsup extends Error {}
@@ -192,7 +192,7 @@ FX.defined = (str, ab) => {
   const tg = (cx) => cx.targeted || [], t = (cx) => cx.t || {};
   const D = {
     Self: (cx) => [cx.self.host || cx.self], EffectSource: (cx) => [cx.self.host || cx.self], CorrectedSelf: (cx) => [cx.self.host || cx.self], You: (cx) => [cx.G.P(cx.pid)], Opponent: (cx) => [cx.G.P(cx.G.opp(cx.pid))], Player: (cx) => [cx.G.P(cx.G.active), cx.G.P(cx.G.opp(cx.G.active))],
-    Targeted: tg, TargetedPlayer: (cx) => tg(cx).filter(isP), ThisTargetedCard: (cx) => (cx.own || []).filter(o => !isP(o)), ThisTargetedPlayer: (cx) => (cx.own || []).filter(isP), ParentTarget: (cx) => cx.parentTarget || [], TargetedController: ctlP(tg), TargetedOwner: (cx) => tg(cx).filter(o => !isP(o)).map(o => cx.G.P(cardOf(o).owner)), TargetedOrController: ctlP(tg), TargetedAndYou: (cx) => [cx.G.P(cx.pid)].concat(tg(cx)), TargetedSource: (cx) => tg(cx).map(cardOf),
+    Targeted: tg, AllTargets: (cx) => cx.allT || [], TargetedPlayer: (cx) => tg(cx).filter(isP), ThisTargetedCard: (cx) => (cx.own || []).filter(o => !isP(o)), ThisTargetedPlayer: (cx) => (cx.own || []).filter(isP), ParentTarget: (cx) => cx.parentTarget || [], TargetedController: ctlP(tg), TargetedOwner: (cx) => tg(cx).filter(o => !isP(o)).map(o => cx.G.P(cardOf(o).owner)), TargetedOrController: ctlP(tg), TargetedAndYou: (cx) => [cx.G.P(cx.pid)].concat(tg(cx)), TargetedSource: (cx) => tg(cx).map(cardOf),
     Remembered: (cx) => FX.mem(cx.self).rem.slice(), RememberedLKI: (cx) => FX.mem(cx.self).rem.slice(), DirectRemembered: (cx) => FX.mem(cx.self).rem.slice(), RememberedCard: (cx) => FX.mem(cx.self).rem.filter(o => !isP(o)), RememberedController: ctlP((cx) => FX.mem(cx.self).rem), RememberedFirst: (cx) => FX.mem(cx.self).rem.slice(0, 1), RememberedOwner: (cx) => FX.mem(cx.self).rem.map(o => cx.G.P(o.owner)),
     Imprinted: (cx) => FX.mem(cx.self).imp.slice(), ImprintedLKI: (cx) => FX.mem(cx.self).imp.slice(), ImprintedController: ctlP((cx) => FX.mem(cx.self).imp), ImprintedOwner: (cx) => FX.mem(cx.self).imp.map(o => cx.G.P(o.owner)),
     ChosenCard: (cx) => FX.mem(cx.self).chosen.slice(), ChosenPlayer: (cx) => FX.mem(cx.self).player === null ? [] : [cx.G.P(FX.mem(cx.self).player)], ExiledWith: (cx) => FX.mem(cx.self).exiled.filter(c => c.zone === 'exile'), ExiledCards: (cx) => FX.mem(cx.self).exiled.filter(c => c.zone === 'exile'),

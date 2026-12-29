@@ -161,7 +161,7 @@ class Game {
     if (l) { let r = null; for (const x of l) { if (x.noSubs && !LAND_TYPES.includes(s)) r = false; if (x.addSub && x.addSub.includes(s)) r = true; } if (r !== null) return r; }
     if (c.def.sub.includes(s) || (c.flags.animated && c.flags.animated.sub && (c.flags.animated.sub.includes(s) || c.flags.animated.sub.includes('*')))) return true;
     if (c.flags.addSub && c.flags.addSub.includes(s)) return true;
-    if (c.im.allTypes && this.isCreature(c)) return true;
+    if (c.im.allTypes && this.isCreature(c) && !LAND_TYPES.includes(s) && !['Aura', 'Equipment', 'Lair', 'Curse', 'Saga', 'Vehicle', "Urza's"].includes(s)) return true; // every CREATURE type
     if (c.im.subIf) { const r = c.im.subIf(this, c); if (r && r.includes(s)) return true; }
     return false;
   }
@@ -484,7 +484,7 @@ class Game {
     if (v.flashback) cost = card.im.flashback ? { ...card.im.flashback } : { g: 0 };
     else if (v.mode !== undefined && card.im.modes && card.im.modes[v.mode].cost) cost = { ...card.im.modes[v.mode].cost };
     else cost = { ...(card.def.cost || { g: 0 }) };
-    delete cost.X;
+    delete cost.X; if (card.im.fixX && !v.flashback) cost.g = (cost.g || 0) + card.im.fixX(this, pid, card); // X is fixed by the board and has to be paid
     if (v.k) { v.k.forEach((on, i) => { if (on) cost = this.addCost(cost, card.im.kickers[i].mana); }); } else if (v.kicked) cost = this.addCost(cost, card.im.kicker);
     if (v.buyback) cost = this.addCost(cost, card.im.buyback);
     if (v.alt === 'pay') cost = this.addCost(cost, card.im.altPay);
@@ -1293,7 +1293,7 @@ class Game {
     v = { ...v, _pid: pid };
     if (v.suspend) return this.suspendCard(pid, card);
     card.flags.castAsSorcery = this.canSorcery(pid);
-    const kx = v.k && v.k.some((on, i) => on && card.im.kickers[i].x), fx0 = v.flashback && card.im.flashbackFx, hasX = v.morph ? false : kx || card.im.xPer || (fx0 ? fx0.x : card.def.cost && card.def.cost.X && !v.altCost);
+    const kx = v.k && v.k.some((on, i) => on && card.im.kickers[i].x), fx0 = v.flashback && card.im.flashbackFx, hasX = v.morph ? false : kx || card.im.xPer || (fx0 ? fx0.x : card.def.cost && card.def.cost.X && !v.altCost && !card.im.fixX);
     if (hasX && !v.free && kx && card.im.xDistinct) { // each X from a different color
       const base = this.spellCost(pid, card, { ...v, x: 0 }), sets = []; for (let b = 0; b < 32; b++) { const l = COLORS.filter((_, i) => b & 1 << i); if (this.planPayment(pid, this.addCost(base, Object.fromEntries(l.map(c => [c, 1]))))) sets.push(l); }
       const max = Math.max(...sets.map(l => l.length)); v.x = Math.max(0, Math.min(max, await this.ask(pid, { type: 'number', prompt: 'Choose X (each a different color of mana)', min: 0, max, card, v }) | 0)); v.xCols = sets.find(l => l.length === v.x);
@@ -1314,8 +1314,17 @@ class Game {
     const item = { kind: 'spell', id: this.nextId++, card, controller: pid, name: card.name, slots, v, x: v.x || 0, kicked: !!v.kicked, buyback: !!v.buyback, fromHand: v.from === 'hand', inMain: this.active === pid && (this.step === 'main1' || this.step === 'main2') };
     const targets = await this.chooseTargets(slots, pid, item);
     if (!targets) return false;
-    item.targets = targets; this.emitTargeted(item);
-    if (typeof FX !== 'undefined') { const l = this.fxCosts(card, v); item.data = { paid: FX.paid(), x: v.x || 0 }; if (l.length) { const cx = { G: this, self: card, pid, x: v.x || 0, item, paid: item.data.paid }; for (const k of l) for (const q of k.parts) { if (!q.can(cx, pid)) return false; await q.pay(cx, pid); } } }
+    item.targets = targets; v._targets = targets;
+    // the mana is worked out and paid before the other costs, so that a land can be tapped first and then sacrificed, and nothing is lost when the mana isn't there
+    const isDragonCreature = this.isCreature(card) && this.hasSub(card, 'Dragon'), anyColor = (this.isCreature(card) && this.controls(pid, c => c.im.anyColorCreatures)) || v.stash;
+    const plan = this.planPayment(pid, this.spellCost(pid, card, v), { anyColor, preferOrb: isDragonCreature, card });
+    if (!plan) return false;
+    if (typeof FX !== 'undefined') { const cx = { G: this, self: card, pid, x: v.x || 0, item, paid: FX.paid(), targeted: targets.filter(Boolean).map(t => t.o) }; if (!this.fxCosts(card, v).every(k => k.parts.every(q => q.can(cx, pid)))) return false; }
+    if (card.im.xHy || card.im.xPer) item.xBlack = plan.firstHalf || 0;
+    await this.payPlan(plan);
+    if (isDragonCreature && plan.some(s => s.c && s.c.name === 'Carnelian Orb of Dragonkind')) item.orbHaste = true;
+    this.emitTargeted(item);
+    if (typeof FX !== 'undefined') { const l = this.fxCosts(card, v); item.data = { paid: FX.paid(), x: v.x || 0 }; if (l.length) { const cx = { G: this, self: card, pid, x: v.x || 0, item, paid: item.data.paid, targeted: targets.filter(Boolean).map(t => t.o) }; for (const k of l) for (const q of k.parts) if (q.can(cx, pid)) await q.pay(cx, pid); } }
     // additional / alternative costs
     if (v.alt === 'sac') {
       const cs = this.creatures(pid);
@@ -1351,15 +1360,6 @@ class Game {
       const picks = await this.chooseN(pid, opts, this.addlOf(card, v).tapWhite, 'Tap an untapped white creature', 'tapCost');
       for (const c of picks) this.tap(c);
     }
-    v._targets = targets;
-    const cost = this.spellCost(pid, card, v);
-    const isDragonCreature = this.isCreature(card) && this.hasSub(card, 'Dragon');
-    const anyColor = (this.isCreature(card) && this.controls(pid, c => c.im.anyColorCreatures)) || v.stash;
-    const plan = this.planPayment(pid, cost, { anyColor, preferOrb: isDragonCreature, card });
-    if (!plan) return false;
-    if (card.im.xHy || card.im.xPer) item.xBlack = plan.firstHalf || 0;
-    await this.payPlan(plan);
-    if (isDragonCreature && plan.some(s => s.c && s.c.name === 'Carnelian Orb of Dragonkind')) item.orbHaste = true;
     this.removeFromZone(card); card.zone = 'stack'; card.controller = pid; card.ver++;
     item.uncounterable = !!card.im.uncounterable || ((this.isType(card, 'Instant') || this.isType(card, 'Sorcery')) && this.controls(pid, c => c.im.protectsSpells));
     this.stack.push(item);

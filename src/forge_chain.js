@@ -66,10 +66,13 @@ FX.hasTgt = (n) => { let r = false; FX.each(n, x => { if (x.tgt) r = true; }); r
 // the target slots of a chain, in the shape the engine expects
 const slotCx = (cx, G, pid, ctx, chosen) => {
   const d = (ctx && ctx.data) || {}, s = (ctx && (ctx.source || ctx.card || ctx.self)) || cx.self;
-  return { G, self: cx.self && (cx.self.host || cx.self.im && cx.self.zone === 'command') ? cx.self : s, pid, item: ctx && ctx.id ? ctx : null, t: d.t || cx.t, x: d.x !== undefined ? d.x : ctx && ctx.x !== undefined ? ctx.x : cx.x, paid: d.paid || cx.paid, delRem: cx.delRem, chooser: cx.chooser, targeted: (chosen && chosen.length ? chosen : (ctx && ctx.targets) || []).filter(Boolean).map(t => t.o) };
+  return { G, self: cx.self && (cx.self.host || cx.self.im && cx.self.zone === 'command') ? cx.self : s, pid, item: ctx && ctx.id ? ctx : null, t: d.t || cx.t, x: d.x !== undefined ? d.x : ctx && ctx.x !== undefined ? ctx.x : cx.x, paid: d.paid || cx.paid, delRem: cx.delRem, chooser: cx.chooser, targeted: (chosen && chosen.length ? chosen : (ctx && ctx.targets) || []).filter(Boolean).map(t => t.o), parentTarget: [] };
 };
+const HARM = new Set(['DealDamage', 'DamageAll', 'Destroy', 'DestroyAll', 'Tap', 'TapAll', 'Mill', 'Discard', 'ChangeZoneAll', 'LoseLife', 'Sacrifice', 'SacrificeAll', 'GainControl', 'PeekAndReveal', 'Debuff', 'SkipTurn', 'SkipPhase']);
 FX.slots = (root, cx, v) => {
   const out = [];
+  // what the effect before the one now looking for targets has already been given
+  const before = (slots, chosen, n, ctx) => { if (!chosen || !chosen.length) chosen = ctx && ctx.targets; if (!chosen) return []; let f = slots.findIndex(x => x && x.fx === n); if (f < 1) return []; const m = slots[f - 1].fx; return chosen.filter((x, i) => x && i < f && slots[i].fx === m).map(x => x.o); };
   for (let n = root; n; n = n.sub) {
     if (!n.tgt || (v && n.kickOnly && !(n.kickOnly === true ? v.kicked : v.k && v.k[n.kickOnly - 1]))) continue;
     const T = n.tgt, mx = Math.max(0, Math.min(12, T.max(cx))), mn = Math.min(mx, T.min(cx)), group = [], K = T.kinds;
@@ -79,13 +82,14 @@ FX.slots = (root, cx, v) => {
       group.push(sl);
       sl.filter = (G, o, pid, chosen, ctx) => {
         const slots = (ctx && ctx.slots) || out; if (chosen) for (let j = 0; j < chosen.length; j++) if (chosen[j] && chosen[j].o === o && (group.includes(slots[j]) || n.p.TargetUnique)) return false;
-        const c2 = slotCx(cx, G, pid, ctx, chosen); if (T.tt && !T.tt(G, o, c2)) return false; const mates = chosen && (T.v, n.p.TargetsWithSameController) ? chosen.filter((x, j) => x && group.includes(slots[j])).map(x => x.o) : null; return T.v(G, o, c2) && T.extra(G, o, c2, mates);
+        const c2 = slotCx(cx, G, pid, ctx, chosen); c2.parentTarget = before(slots, chosen, n, ctx); if (T.tt && !T.tt(G, o, c2)) return false; const mates = chosen && (T.v, n.p.TargetsWithSameController) ? chosen.filter((x, j) => x && group.includes(slots[j])).map(x => x.o) : null; return T.v(G, o, c2) && T.extra(G, o, c2, mates);
       };
       // for the AI: this effect on that object, plus the later effects that refer back to it
       sl.aiTV = (G, o, pid, ctx, chosen) => {
-        const c2 = slotCx(cx, G, pid, ctx, chosen); c2.own = [o]; c2.targeted = [o]; let t = 0;
-        for (let y = n; y; y = y.sub) { if (y !== n && (y.tgt || !y.p.Defined || !/^(Targeted|ParentTarget|ThisTargeted)/.test(y.p.Defined))) { if (y !== n && y.tgt) break; continue; } if (!y.tv) continue; try { t += y === n ? y.tv(c2, o) : FX.defined(y.p.Defined)(c2).reduce((a, z) => a + y.tv(c2, z), 0); } catch (e) { /* depends on something not known yet */ } }
-        return t;
+        const c2 = slotCx(cx, G, pid, ctx, chosen); c2.own = [o]; c2.mates = (chosen || []).filter((x, j) => x && (((ctx && ctx.slots) || out)[j] || {}).fx === n).map(x => x.o); c2.targeted = [o]; c2.parentTarget = before((ctx && ctx.slots) || out, chosen, n, ctx); let t = 0;
+        for (let y = n; y; y = y.sub) { if (y !== n && (y.tgt || !y.p.Defined || !/^(Targeted|ParentTarget|ThisTargeted)/.test(y.p.Defined))) { if (y !== n && y.tgt) break; continue; } if (!y.tv) { if (y === n && y.gv) try { t += y.gv(c2) || 0; } catch (e) { /* not known yet */ } continue; } try { t += y === n ? y.tv(c2, o) : FX.defined(y.p.Defined)(c2).reduce((a, z) => a + y.tv(c2, z), 0); } catch (e) { /* depends on something not known yet */ } }
+        // worth nothing right now, but it needs a target: harmful effects still go to the opponent's side, the others to mine
+        return t || sl.optional ? t : side(c2, o) * (HARM.has(n.api) || n.p.IsCurse || (n.api === 'Effect' && FX.X.harm.has(c2.self.name)) ? 1 : -1) * 0.001;
       };
       out.push(sl);
     }
@@ -101,7 +105,7 @@ FX.run = async (root, cx) => {
   for (let n = root; n; n = n.sub) {
     if (G.over) return;
     let own = null; if (n.tgt) { own = (cx.bound && cx.bound.get(n)) || []; parent = last; last = own; }
-    const c = { ...cx, own, targeted: last, parentTarget: n.tgt ? parent : parent.length ? parent : last }; let stop = false;
+    const c = { ...cx, own, targeted: last, parentTarget: n.tgt ? parent : parent.length ? parent : last, allT: cx.bound ? [...cx.bound.values()].flat() : last }; let stop = false;
     if (n.cond && !n.cond(c)) continue;
     if (n.unless && n.unless.x) { // "you may pay {X}"
       const base = n.unless.cost.mana; let mx = 0; while (mx < 40 && G.planPayment(c.pid, { ...base, g: base.g + mx + 1 })) mx++; const k = mx ? await G.ask(c.pid, { type: 'number', prompt: `${c.self.name}: pay {X}? (0 = no)`, min: 0, max: mx, card: c.self.host || c.self, kind: 'fxX', fxEval: (q) => q ? FX.evalNode(n, { ...c, x: q }) - q * 0.05 : 0 }) | 0 : 0; if (k <= 0 || k > mx) return;
@@ -124,7 +128,7 @@ FX.run = async (root, cx) => {
 // ---- for the AI ----
 // how much paying a cost hurts, on the same scale as the values of effects
 // what X costs the AI besides mana: life (never the last few points) and cards; `counted` when 1 per X was already taken off
-FX.xPain = (costs, x, G, pid, counted) => { let t = 0; for (const k of costs) for (const q of k.parts) if (q.isX) { if (q.life) { if (x > Math.max(0, G.P(pid).life - 5)) return 99; t += x * (counted ? 0 : 0.6) + Math.max(0, x - 6) * 2.5; } else if (!counted && /^Disc/.test(q.k)) t += x * 1.5; } return t; };
+FX.xPain = (costs, x, G, pid, counted) => { let t = 0; for (const k of costs) for (const q of k.parts) if (q.isX) { if (q.life) { if (x > Math.max(0, G.P(pid).life - 5)) return 99; t += x * (counted ? 0 : 0.6) + Math.max(0, x - 6) * 2.5; } else if (!counted && /^Disc/.test(q.k)) t += x * 1.5; else if (q.k === 'Sac') t += x * (counted ? 1.3 : 2.3); } return t; };
 FX.price = (cost, cx, pid) => {
   const G = cx.G, m = FX.manaOf(cost, cx); let t = Object.values(m).reduce((a, b) => a + b, 0) * 0.35;
   for (const p of cost.parts) {
