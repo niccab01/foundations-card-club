@@ -205,6 +205,10 @@ node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
 node test/unit_fx.js       # card translator
 node test/unit_more.js     # the rarer cards
 node test/unit_rare.js     # cards that need a special situation (counterspells, combat timing, X = mana value) and whether the AI uses them
+node test/unit_text.js     # bugs found by comparing cards with their printed text
+node test/transcript.js "Card;Card"   # what a card really does, next to its printed text (EXTRA=1: threshold, morph, counterspells)
+node test/check_text.js    # keywords, costs, sizes and colors of every Island 1 card against the printed text
+node test/ai_sense.js      # cards the AI casts that leave it worse off
 node test/smoke_fx.js 0/4  # casts and activates every translated card (quarters 0 to 3)
 node test/sim_blocks.js iceage,tempest,home,leaders 2   # AI duels for whole blocks
 node test/sim_leaders.js 6 # Tower Leaders against their tower's precons

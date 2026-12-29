@@ -78,6 +78,7 @@ class AI {
     const mine = opts.filter(o => (o.life !== undefined ? o.id === pid : (o.kind ? o.controller === pid : o.controller === pid)));
     const theirs = opts.filter(o => !mine.includes(o));
     let friendly = !HOSTILE.has(name) || (name === 'Bite Down' && idx === 0) || (name === 'Primal Might' && idx === 0) || (name === 'Bushwhack' && idx === 0);
+    if (ctx.card && ctx.card.im.ai && /^aura(Bad|Steal)$/.test(ctx.card.im.ai.kind)) friendly = false;
     if (req.slot && req.slot.hostile !== undefined) friendly = !req.slot.hostile;
     if (req.slot && req.slot.kind === 'gyAny') { const th = opts.filter(c => c.owner !== pid); const own = opts.filter(c => c.owner === pid && G.isCreature(c)); return bestBy(th.length ? th : own, c => value(G, c)) || (req.optional ? null : opts[0]); }
     if (req.slot && req.slot.kind === 'perm' && friendly) { const m = opts.filter(o => o.controller === pid); return bestBy(m, c => value(G, c)) || (req.optional ? null : opts[0]); }

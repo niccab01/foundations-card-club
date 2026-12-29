@@ -123,6 +123,8 @@ FX.run = async (root, cx) => {
 
 // ---- for the AI ----
 // how much paying a cost hurts, on the same scale as the values of effects
+// what X costs the AI besides mana: life (never the last few points) and cards; `counted` when 1 per X was already taken off
+FX.xPain = (costs, x, G, pid, counted) => { let t = 0; for (const k of costs) for (const q of k.parts) if (q.isX) { if (q.life) { if (x > Math.max(0, G.P(pid).life - 5)) return 99; t += x * (counted ? 0 : 0.6) + Math.max(0, x - 6) * 2.5; } else if (!counted && /^Disc/.test(q.k)) t += x * 1.5; } return t; };
 FX.price = (cost, cx, pid) => {
   const G = cx.G, m = FX.manaOf(cost, cx); let t = Object.values(m).reduce((a, b) => a + b, 0) * 0.35;
   for (const p of cost.parts) {

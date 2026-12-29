@@ -1308,7 +1308,7 @@ class Game {
     }
     if (card.im.chooseX && !v.free) { // X that isn't mana (Firestorm: the number of cards discarded)
       const max = Math.max(0, card.im.chooseX(this, pid, card) | 0);
-      v.x = Math.max(0, Math.min(max, (await this.ask(pid, { type: 'number', prompt: card.im.chooseXPrompt || 'Choose X', min: 0, max, card })) | 0));
+      v.x = Math.max(0, Math.min(max, (await this.ask(pid, { type: 'number', prompt: card.im.chooseXPrompt || 'Choose X', min: 0, max, card, v })) | 0));
     }
     const slots = this.spellSlots(card, v);
     const item = { kind: 'spell', id: this.nextId++, card, controller: pid, name: card.name, slots, v, x: v.x || 0, kicked: !!v.kicked, buyback: !!v.buyback, fromHand: v.from === 'hand', inMain: this.active === pid && (this.step === 'main1' || this.step === 'main2') };

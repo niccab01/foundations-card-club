@@ -33,7 +33,7 @@
   };
   A.prototype.fxBestX = function (G, pid, c, v, max) {
     const root = rootOf(c, v), base = { G, self: c, pid, item: { kind: 'spell', v, kicked: v.kicked }, paid: FX.paid() }; let b = 0, bv = -Infinity;
-    for (let x = 0; x <= Math.min(max, 25); x++) { const r = FX.evalPlan(root, { ...base, x }, v), w = r ? r.value - x * 0.08 : -99; if (w > bv) { bv = w; b = x; } } return [b, bv];
+    for (let x = 0; x <= Math.min(max, 25); x++) { const r = FX.evalPlan(root, { ...base, x }, v), w = r ? r.value - x * 0.08 - FX.xPain(G.fxCosts(c, v), x, G, pid) : -99; if (w > bv) { bv = w; b = x; } } return [b, bv];
   };
   const timeOf = (root) => { for (let n = root; n; n = n.sub) if (n.time) return n.time; return null; };
   // turn "worth w, of this kind" into a score for this moment of the turn; 0 = not now
@@ -52,7 +52,15 @@
       default: return (late || end || (main && !o.ability && w >= 4)) && w >= (o.ability ? 0.8 : 1) - cheap ? 22 + w : 0;
     }
   };
+  // cards that wreck their own side: only when that hurts the opponent more
+  const mineN = (G, p) => G.perms(p).filter(c => !c.attachedTo).length, landN = (G, p) => G.lands(p).length;
+  const HOLD = {
+    'Worldgorger Dragon': (G, p) => G.P(G.opp(p)).life <= 14 && G.creatures(p).length <= 1, 'Phyrexian Dreadnought': () => false, 'Overlaid Terrain': () => false, 'Insidious Dreams': () => false, 'Cannibalize': () => false,
+    'Death Pit Offering': (G, p) => !G.creatures(p).length, 'Cataclysm': (G, p) => mineN(G, p) < mineN(G, G.opp(p)) - 2, 'Limited Resources': (G, p) => landN(G, p) <= Math.min(5, landN(G, G.opp(p))),
+    'Bend or Break': (G, p) => landN(G, p) < landN(G, G.opp(p)), 'Keldon Firebombers': (G, p) => landN(G, p) <= landN(G, G.opp(p)), 'Heightened Awareness': (G, p) => G.P(p).hand.length <= 2,
+  };
   A.prototype.score = function (G, pid, a) {
+    if (a.kind === 'cast' && !a.v.morph && Object.hasOwn(HOLD, a.card.name) && !HOLD[a.card.name](G, pid)) return 0;
     const c = a.card;
     if (a.kind === 'ability' && a.ab.fx) return this.fxAbility(G, pid, c, a.ab);
     if (a.kind === 'cast' && c.im.fxCard && !a.v.suspend) {
@@ -84,7 +92,7 @@
   A.prototype.fxAbility = function (G, pid, c, ab) {
     if (ab.isManaAbility) return 0; if (G.stack.length && G.stack[G.stack.length - 1].controller === pid) return 0; if ((c.flags.turn_fxuse || 0) >= 8) return 0;
     const cx = FX.abCx(G, pid, c), k = ab.fcost; let w, r;
-    if (k.x) { const mx = FX.maxX(G, pid, c, ab); w = -1; for (let x = k.xmin; x <= Math.min(mx, 20); x++) { const q = FX.evalPlan(ab.root, { ...cx, x }); if (q) w = Math.max(w, q.value - x * (k.manaX ? 0.1 : 1)); } } else { r = FX.evalPlan(ab.root, cx); if (!r) return 0; w = r.value; }
+    if (k.x) { const mx = FX.maxX(G, pid, c, ab); w = -1; for (let x = k.xmin; x <= Math.min(mx, 20); x++) { const q = FX.evalPlan(ab.root, { ...cx, x }); if (q) w = Math.max(w, q.value - x * (k.manaX ? 0.1 : 1) - FX.xPain([k], x, G, pid, true)); } } else { r = FX.evalPlan(ab.root, cx); if (!r) return 0; w = r.value; }
     const price = FX.price({ ...k, mana: { g: 0 }, dyn: null }, cx, pid) + Object.values(k.mana).reduce((a, b) => a + b, 0) * 0.08; if (w < 400) w -= price;
     if (w <= 0.05) return 0; const time = timeOf(ab.root);
     // a creature that could attack or block doesn't tap for small gains before the turn is over
