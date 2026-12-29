@@ -128,7 +128,7 @@ const TM = {
   LifeLost: ['ValidPlayer', (p, ab) => { const vp = vOpt(p, 'ValidPlayer', ab); return (G, s, ev, cx) => ev.type === 'lifeloss' && okV(vp, G, G.P(ev.pid), cx) ? { player: G.P(ev.pid), amount: ev.amount } : null; }],
   LifeGained: ['ValidPlayer', (p, ab) => { const vp = vOpt(p, 'ValidPlayer', ab); return (G, s, ev, cx) => ev.type === 'lifegain' && okV(vp, G, G.P(ev.pid), cx) ? { player: G.P(ev.pid), amount: ev.amount } : null; }],
   ChangesController: ['ValidCard ValidOriginalController', (p, ab) => { if (p.ValidOriginalController) uns('original controller'); const v = vOpt(p, 'ValidCard', ab); return (G, s, ev, cx) => ev.type === 'control' && okV(v, G, ev.card, cx) ? { card: ev.card } : null; }],
-  TapsForMana: ['ValidCard Activator Player Produced', (p, ab) => { if (p.Produced) uns('taps for specific mana'); const v = vOpt(p, 'ValidCard', ab), vp = vOpt(p, p.Activator ? 'Activator' : 'Player', ab); return (G, s, ev, cx) => ev.type === 'tapmana' && okV(v, G, ev.card, cx) && okV(vp, G, G.P(ev.pid), cx) ? { card: ev.card, player: G.P(ev.pid), mana: ev.col } : null; }],
+  TapsForMana: ['ValidCard Activator Player Produced', (p, ab) => { if (p.Produced) uns('taps for specific mana'); const v = vOpt(p, 'ValidCard', ab), vp = vOpt(p, p.Activator ? 'Activator' : 'Player', ab); return (G, s, ev, cx) => ev.type === 'tapmana' && okV(v, G, ev.card, cx) && okV(vp, G, G.P(ev.pid), cx) ? { card: ev.card, player: G.P(ev.pid), mana: ev.col, spent: ev.spent } : null; }],
 };
 TM.DamageDoneOnce = TM.DamageDealtOnce = TM.DamageDone;
 FX.addTrigger = (raw, ab, im, isEffect) => {
@@ -146,9 +146,15 @@ FX.addTrigger = (raw, ab, im, isEffect) => {
     if (own && !gy && SELFLESS.has(ev.type) && !['battlefield', 'command'].includes(s.zone) && ev.from !== 'battlefield' && !/Self/.test(p.ValidCard || '')) return null; // an ability that works on the battlefield doesn't see its own card being cast, drawn, discarded or milled
     const pid = isEffect ? s.controller : ctl === undefined ? FX.ctl(s) : ctl, cx = cxOf(G, s, pid), t = match(G, s, ev, cx); if (!t) return null; cx.t = t;
     if (once) { const k = 'fxonce' + idx, prev = s[k]; if (prev && prev.batch === G.dmgBatch && (p.Mode === 'DamageDealtOnce' || (prev.t.source === t.source && prev.t.target === t.target))) { prev.t.amount += t.amount; return null; } s[k] = { batch: G.dmgBatch, t }; }
-    if (cond && !cond(cx)) return null; if (lim) { const k = 'turn_fxt' + idx; if ((s.flags[k] || 0) >= lim) return null; s.flags[k] = (s.flags[k] || 0) + 1; }
+    if (manaTrig) { t.src = s; t.idx = idx; } if (cond && !cond(cx)) return null; if (lim) { const k = 'turn_fxt' + idx; if ((s.flags[k] || 0) >= lim) return null; s.flags[k] = (s.flags[k] || 0) + 1; }
     const it = FX.trigItem(G, s, pid, root, { t, again: p.NoResolvingCheck ? null : cond }, text, p.OptionalDecider); if (p.Static === 'True' || manaTrig) it.immediate = true; return it;
   });
+  // what this trigger would add if that land were tapped for that mana, so that payments can count on it
+  if (manaTrig) im.triggers[im.triggers.length - 1].adds = (G, s, land, pid, col, ctl) => {
+    const cx = cxOf(G, s, isEffect ? s.controller : ctl), t = match(G, s, { type: 'tapmana', card: land, pid, col }, cx); if (!t) return []; cx.t = t; if (cond && !cond(cx)) return []; const out = [];
+    for (let n = root; n; n = n.sub) if (n.units && !(n.cond && !n.cond(cx)) && !n.unless && n.to(cx).some(q => q.id === pid)) n.units(cx).forEach((u, i) => out.push({ col: u, tag: { src: s, idx, node: n, i } }));
+    return out;
+  };
 };
 
 // ---------------- static abilities ----------------

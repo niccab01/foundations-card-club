@@ -94,6 +94,17 @@ FX.manaRules = (G, pid, out, forCard, why, ex) => {
 };
 X.stat.ManaConvert = (p, ab, im) => { (im.rules ||= []).push({ mode: 'ManaConvert', test: (G, s, q) => q.id === s.controller }); return true; };
 X.stat.UnspentMana = (p, ab, im) => { (im.rules ||= []).push({ mode: 'KeepMana', test: () => true }); return true; };
+// extra mana from "whenever a land is tapped for mana" (Wild Growth, Vernal Bloom...): listed next to the land's own mana so that payments can use it
+FX.spentAlready = (cx, node, i) => !!(cx.t && cx.t.spent && cx.t.spent.some(e => e.src === cx.t.src && e.idx === cx.t.idx && e.node === node && e.i === i));
+FX.manaExtras = (G, pid, out) => {
+  const l = []; for (const e of G.emblems) for (const t of e.im.triggers || []) if (t.adds) l.push([e, t, e.controller]); for (const s of G.battlefield) if (s.im.fxTrigs) for (const t of G.triggersOf(s)) if (t.adds) l.push([s, t, s.controller]); if (!l.length) return out;
+  const seen = new Set(), add = [], conv = G.converts(pid);
+  for (const m of out) {
+    const c = m.c; if (!c || seen.has(c) || m.storage || m.bonus || m.convoke || m.delve || !G.isLand(c)) continue; seen.add(c); const own = out.filter(x => x.c === c && !x.storage && !x.bonus), many = own.length > 1;
+    for (const [s, t, ctl] of l) for (const x of t.adds(G, s, c, pid, m.col, ctl)) add.push({ c, extra: x.tag, pri: m.pri, ...(x.col === 'same' ? { col: many ? [...new Set(own.map(y => y.col))].join('') : m.col, same: !many } : { col: conv ? (/W|any/.test(x.col) ? 'any' : 'C') : x.col }) });
+  }
+  return add.length ? out.concat(add) : out;
+};
 FX.manaOnly = (r, ab) => {
   if (r === 'CumulativeUpkeep') return (G, c, why) => why === 'cum'; if (r === 'Activated.Artifact+inZoneBattlefield') return (G, c, why) => !!(why && why.ability && why.ability.zone === 'battlefield' && G.isType(why.ability, 'Artifact'));
   if (r === 'Spell.Creature') return (G, c) => !!(c && c.def && (c.faceDown || c.def.types.includes('Creature'))); return uns('restricted mana ' + r);

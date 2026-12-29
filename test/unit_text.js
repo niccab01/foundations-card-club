@@ -62,4 +62,27 @@ T.aigoodbad = async () => {
   const g = await own('Gulf Squid', async (h) => { await h.lands(2, 'Island', 1); }); ok(g.G.lands(1).every(l => l.tapped), "Gulf Squid taps the opponent's lands");
   const h = mk(); await all(h); await h.put('Scroll Rack', 0, 'library'); await h.put('Pit Imp', 0, 'library'); await h.cast(await h.put('Enlightened Tutor', 0, 'hand')); ok(h.me.library[0].name === 'Scroll Rack', 'Enlightened Tutor finds something');
 };
+// extra mana (Wild Growth, Vernal Bloom...) counts when paying, once, and what isn't needed floats
+T.extramana = async () => {
+  const pool = (g) => Object.entries(g.me.pool).filter(x => x[1]).map(x => x.join('')).join(), can = (g, c, o) => !!g.G.planPayment(0, c, o), pay = async (g, c) => { const p = g.G.planPayment(0, c); if (!p) return false; await g.G.payPlan(p); await g.stack(); return true; }, tapped = (g) => g.G.lands(0).filter(l => l.tapped).length;
+  const on = async (g, land, ...auras) => { const l = await g.put(land); for (const n of auras) { const c = g.G.makeCard(n, 0); c.zone = 'hand'; g.me.hand.push(c); g.me.pool = { G: 4 }; await g.cast(c, {}, [l]); g.me.pool = {}; l.tapped = false; } return l; };
+  let g = mk(), l = await on(g, 'Forest', 'Wild Growth'); ok(g.G.battlefield.find(c => c.name === 'Wild Growth').attachedTo === l, 'attached'); ok(can(g, { g: 0, G: 2 }) && !can(g, { g: 0, G: 3 }) && can(g, { g: 2 }) && !can(g, { g: 3 }), 'two mana from one Forest'); ok(!can(g, { g: 1 }, { exclude: l.id }), 'not when the land itself is the cost');
+  ok(await pay(g, { g: 0, G: 2 }) && pool(g) === '', 'nothing left over: ' + pool(g)); ok(!can(g, { g: 1 }), 'tapped');
+  g = mk(); await on(g, 'Forest', 'Wild Growth'); await pay(g, { g: 1 }); ok(pool(g) === 'G1', 'one floats: ' + pool(g));
+  g = mk(); await on(g, 'Plains', 'Wild Growth'); ok(can(g, { g: 0, W: 1, G: 1 }) && !can(g, { g: 0, W: 2 }) && !can(g, { g: 0, G: 2 }), '{W} and {G}'); await pay(g, { g: 0, G: 1 }); ok(pool(g) === 'W1', "the land's own mana floats: " + pool(g));
+  g = mk(); await on(g, 'Forest', 'Wild Growth'); await g.put('Island'); await pay(g, { g: 1 }); ok(g.G.lands(0).find(x => x.name === 'Island').tapped && tapped(g) === 1, 'a small cost uses the plain land');
+  g = mk(); await on(g, 'Forest', 'Wild Growth'); await g.lands(2, 'Forest'); await pay(g, { g: 1, G: 1 }); ok(tapped(g) === 1 && pool(g) === '', 'a bigger one taps one land instead of two ' + tapped(g));
+  g = mk(); await on(g, 'Forest', 'Overgrowth'); ok(can(g, { g: 2, G: 1 }) && !can(g, { g: 4 }), 'Overgrowth gives two more'); await pay(g, { g: 2 }); ok(pool(g) === 'G1', 'and one is left ' + pool(g));
+  g = mk(); await on(g, 'Forest', 'Wild Growth', 'Overgrowth'); ok(can(g, { g: 4 }) && !can(g, { g: 5 }), 'both on one land');
+  g = mk(); await on(g, 'Island', 'Fertile Ground'); let asked = 0; g.a.on.color = () => { asked++; return 'R'; }; ok(can(g, { g: 0, U: 1, R: 1 }) && can(g, { g: 0, U: 2 }) && !can(g, { g: 0, R: 2 }), 'Fertile Ground: any color'); await pay(g, { g: 0, U: 1, R: 1 }); ok(pool(g) === '' && !asked, 'no question when the payment already decides');
+  g = mk(); await g.put('Vernal Bloom'); await g.lands(2, 'Forest'); await g.lands(1, 'Island'); ok(can(g, { g: 5 }) && !can(g, { g: 6 }), 'Vernal Bloom: Forests only'); ok(await g.cast(await g.put('Trained Armodon', 0, 'hand')) && tapped(g) === 2 && pool(g) === '', 'a real spell ' + tapped(g) + pool(g));
+  await g.lands(1, 'Forest', 1); ok(!!g.G.planPayment(1, { g: 0, G: 2 }), 'the opponent too');
+  g = mk(); await g.put("Mirari's Wake"); await g.put('Shivan Reef'); ok(can(g, { g: 0, U: 2 }) && can(g, { g: 0, R: 2 }) && !can(g, { g: 0, U: 1, R: 1 }), 'the same type the land made'); await g.lands(1, 'Forest', 1); ok(!g.G.planPayment(1, { g: 0, G: 2 }), 'only for its controller');
+  g = mk(); await g.put('Overabundance'); await g.lands(2, 'Swamp'); await pay(g, { g: 0, B: 4 }); ok(g.me.life === 18 && pool(g) === '', 'Overabundance: 1 damage for each land ' + g.me.life);
+  g = mk(); await g.put('Contamination'); await on(g, 'Forest', 'Wild Growth'); ok(can(g, { g: 0, B: 1, G: 1 }), "Contamination changes the land's mana, not the extra");
+  g = mk(); await on(g, 'Forest', 'Elvish Guidance'); ok(!can(g, { g: 2 }), 'no Elves'); await g.put('Quirion Druid'); const elves = g.G.battlefield.filter(c => g.G.hasSub(c, 'Elf')).length; ok(can(g, { g: 1 + elves }) && !can(g, { g: 2 + elves }), 'one for each Elf ' + elves);
+  g = mk(); await g.lands(3, 'Swamp'); await g.cast(await g.put('Bubbling Muck', 0, 'hand')); ok(tapped(g) === 1 && can(g, { g: 0, B: 4 }) && !can(g, { g: 5 }), 'Bubbling Muck until end of turn');
+  g = mk(); const f = await on(g, 'Forest', 'Wild Growth'); f.tapped = true; ok(!can(g, { g: 1 }), 'a tapped land gives nothing');
+  g = mk(); await on(g, 'Forest', 'Wild Growth'); await g.lands(1, 'Mountain'); let mx = -1; g.a.on.number = (r) => { mx = r.max; return r.max; }; await g.cast(await g.put("Kaervek's Torch", 0, 'hand'), {}, [g.foe]); ok(mx === 2 && g.foe.life === 18, 'X counts it: ' + mx);
+};
 (async () => { const only = process.argv[2]; for (const [n, f] of Object.entries(T)) { if (only && n !== only) continue; const b = fail; try { await f(); } catch (e) { fail++; console.log('  CRASH', String(e.stack).split('\n').slice(0, 4).join(' | ')); } if (fail > b) console.log('^', n); } console.log('text: pass', pass, 'fail', fail); process.exit(); })();

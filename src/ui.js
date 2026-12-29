@@ -1506,14 +1506,14 @@ class Duel {
     ctx.restore();
   }
   // ---- manual mana: tap a land (or other mana source) and leave the mana floating in your pool ----
-  manaOf(card) { return this.G.manaSources(0).filter(s => s.c === card && !s.storage && !s.pool); }
+  manaOf(card) { return this.G.manaSources(0).filter(s => s.c === card && !s.storage && !s.pool && !s.extra); }
   canTapForMana(card) {
     return !!(this.req && this.req.type === 'priority' && card.controller === 0 && !card.tapped && (!card.im.manaFor || card.im.fxMana) && this.manaOf(card).length);
   }
   tapForMana(card) {
     const G = this.G, src = this.manaOf(card); if (!src.length) return;
     const col = src[0].col, n = src.length;
-    const apply = src[0].alts ? (c) => { G.payPlan([{ ...src[0], use: c }]).then(() => { G.addPool(0, c, 1); Sound.sfx('land'); }); } : (c) => { G.payPlan([src[0]]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); }); };
+    const apply = src[0].alts ? (c) => { G.payPlan([{ ...src[0], use: c }]).then(() => { G.addPool(0, c, 1); Sound.sfx('land'); return G.flushMana(); }); } : (c) => { G.payPlan([{ ...src[0], use: c }]).then(() => { G.addPool(0, c, n); Sound.sfx('land'); return G.flushMana(); }); };
     const opts = col === 'any' ? ['W', 'U', 'B', 'R', 'G'] : (/^[WUBRGC]{2,}$/.test(col) ? col.split('') : null);
     if (!opts) { apply(col); return; }
     this.views.push(new ListView(this, `${card.name}: add which color?`, opts.map(c => ({ label: `{${c}} ${COLOR_NAME[c] ? COLOR_NAME[c].toUpperCase() : 'COLORLESS'}`, obj: c })),

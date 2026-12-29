@@ -205,6 +205,7 @@ node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
 node test/unit_fx.js       # card translator
 node test/unit_more.js     # the rarer cards
 node test/unit_rare.js     # cards that need a special situation (counterspells, combat timing, X = mana value) and whether the AI uses them
+python3 test/mana_ui.py      # extra mana (Wild Growth) on the duel screen
 node test/unit_text.js     # bugs found by comparing cards with their printed text
 node test/transcript.js "Card;Card"   # what a card really does, next to its printed text (EXTRA=1: threshold, morph, counterspells)
 node test/check_text.js    # keywords, costs, sizes and colors of every Island 1 card against the printed text

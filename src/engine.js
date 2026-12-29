@@ -354,7 +354,7 @@ class Game {
   // ---------------- mana ----------------
   manaSources(pid, excludeId, forCard, why) {
     const out = this.manaSources0(pid, excludeId, forCard, why); if (typeof FX === 'undefined') return out;
-    return FX.manaRules(this, pid, out, forCard, why, excludeId);
+    return FX.manaExtras(this, pid, FX.manaRules(this, pid, out, forCard, why, excludeId));
   }
   manaSources0(pid, excludeId, forCard, why) {
     const out = [];
@@ -414,7 +414,8 @@ class Game {
   }
   planPayment1(pid, cost, opts = {}) { return cost.S ? this.planPayment2(pid, cost, opts, true) || this.planPayment2(pid, cost, opts, false) : this.planPayment2(pid, cost, opts); }
   planPayment2(pid, cost, opts = {}, snowFirst) {
-    const src = this.manaSources(pid, opts.exclude, opts.card, opts.why).sort((a, b) => a.pri - b.pri);
+    let src = this.manaSources(pid, opts.exclude, opts.card, opts.why).sort((a, b) => a.pri - b.pri);
+    if (src.some(s => s.extra)) { const p = this.planExtra(cost, src, opts, false) || this.planExtra(cost, src, opts, true); if (p) return p; src = src.filter(s => !s.extra); }
     if (opts.preferOrb) src.sort((a, b) => ((b.c && b.c.name === 'Carnelian Orb of Dragonkind') - (a.c && a.c.name === 'Carnelian Orb of Dragonkind')));
     const used = new Set(); const plan = [];
     const snow = () => { let n = cost.S || 0; for (const s of src) { if (!n) break; if (used.has(s) || !s.c || !this.isSnow(s.c)) continue; used.add(s); plan.push(s); n--; } return !n; };
@@ -437,29 +438,45 @@ class Game {
     if (g) return null;
     return plan;
   }
+  // a payment when some lands give extra mana (Wild Growth, Vernal Bloom...). Tapping a land gives all of it, so what a tapped land still has goes first;
+  // a big cost prefers the lands that give more and a small one the plain lands. What isn't needed stays in the pool.
+  planExtra(cost, src, opts, exactFirst) {
+    const used = new Set(), plan = [], open = new Set(), fix = new Map(), rich = new Set(src.filter(s => s.extra).map(s => s.c)), size = new Map(); for (const s of src) if (s.c && !s.storage) size.set(s.c, (size.get(s.c) || 0) + 1);
+    let left = COLORS.reduce((n, c) => n + (cost[c] || 0), 0) + (cost.g || 0) + (cost.S || 0);
+    const col = (s) => s.c && (s.same || (!s.extra && rich.has(s.c) && size.get(s.c))) && fix.has(s.c) ? fix.get(s.c) : s.col;
+    const rank = (s) => !s.c || s.pool ? -1 : open.has(s.c) ? 0 : s.extra ? 3 + s.pri / 100 : rich.has(s.c) ? (left > 1 ? 1 + s.pri / 100 : 2 + s.pri / 100) : (s.pri >= 5 ? 2.5 : 1.5) + s.pri / 100;
+    const take = (k, ok) => { let b = null, bv = Infinity; for (const s of src) { if (used.has(s) || !ok(s)) continue; const v = rank(s) + (exactFirst && k && col(s) !== k ? 10 : k && col(s) !== k ? 0.02 : 0); if (v < bv) { bv = v; b = s; } } if (!b) return false;
+      used.add(b); left--; plan.push(b.pool || b.storage || !k ? b : { ...b, use: k }); if (b.c && !b.storage) { open.add(b.c); const own = src.filter(s => s.c === b.c && !s.extra && !s.storage); if (k && own.length === 1 && (!b.extra || b.same)) fix.set(b.c, k); } return true; };
+    for (let i = 0; i < (cost.S || 0); i++) if (!take(null, s => s.c && !s.extra && this.isSnow(s.c))) return null;
+    for (const k of COLORS) for (let i = 0; i < (cost[k] || 0); i++) if (!take(k, s => this.matches(col(s), k, opts.anyColor))) return null;
+    for (let i = 0; i < (cost.g || 0); i++) if (!take(null, () => true)) return null;
+    for (const c of open) if (rich.has(c)) { const own = src.filter(s => s.c === c && !s.extra && !s.storage), k = fix.get(c), done = plan.find(s => s.c === c && !s.extra); if (done) { if (k && !done.use && own.length === 1) done.use = k; } else if (own.length) plan.push({ ...own[0], ...(k ? { use: k } : {}), float: true }); }
+    return plan.map(s => ({ ...s }));
+  }
   availableMana(pid, excludeId) { return this.manaSources(pid, excludeId).length; }
   async payPlan(plan) {
-    this.lastPaid = plan.map(s => s.use || s.pool || s.col);
-    const storageDone = new Set(), fxDone = new Map(), tapped = [];
+    this.lastPaid = plan.filter(s => !s.float).map(s => s.use || s.pool || s.col);
+    const storageDone = new Set(), fxDone = new Map(), tapped = [], spent = new Map();
     for (const s of plan) {
       if (s.rpool) { const l = this.P(s.pid).rpool, i = l.indexOf(s.rpool); if (i >= 0) l.splice(i, 1); continue; }
       if (s.pool) { const pl = this.P(s.pid).pool; pl[s.pool] = Math.max(0, (pl[s.pool] || 0) - 1); continue; }
-      const c = s.c;
+      const c = s.c; if (s.extra) { if (!spent.has(c)) spent.set(c, []); spent.get(c).push(s.extra); continue; } // its trigger won't add this one again
       if (s.convoke) { this.tap(c); continue; } if (s.delve) { await this.move(c, 'exile'); continue; }
       if (s.storage) { if (!storageDone.has(c)) { storageDone.add(c); c.ctr.storage = 0; } continue; }
       if (!c.tapped && !tapped.some(x => x[0] === c)) tapped.push([c, s.use || (s.col === 'any' ? this.P(c.controller).deckColors[0] || 'C' : s.col[0])]);
       if (s.bonus) { if (!c.tapped) this.tap(c); continue; }
       if (s.alts) { const l = fxDone.get(c); if (l) l.push(s); else fxDone.set(c, [s]); continue; }
+      if (s.float) this.addPool(c.controller, tapped.find(x => x[0] === c)[1], 1);
       if (c.im.onMana && !this.landTypeOf(c)) { await c.im.onMana(this, c); continue; }
       this.tap(c);
       if (c.im.sacOnMana && !this.landTypeOf(c) && c.zone === 'battlefield') { await this.sacrifice(c); continue; }
       if (c.im.mining && !this.landTypeOf(c)) { c.ctr.mining = Math.max(0, (c.ctr.mining || 0) - 1); if (!c.ctr.mining) { await this.sacrifice(c); await this.msg(`${c.name} is sacrificed (no mining counters).`); } }
     }
     for (const [c, l] of fxDone) { // translated sources: run the ability once; mana that wasn't needed stays in the pool
-      const alt = this.altFor(l[0]), left = alt.units.slice(), pid = c.controller; for (const s of l) { let i = s.use ? left.indexOf(s.use) : 0; if (i < 0) i = left.findIndex(u => this.matches(u, s.use)); left.splice(Math.max(0, i), 1); }
+      const alt = this.altFor(l[0]), left = alt.units.slice(), pid = c.controller; for (const s of l) { if (s.float) continue; let i = s.use ? left.indexOf(s.use) : 0; if (i < 0) i = left.findIndex(u => this.matches(u, s.use)); left.splice(Math.max(0, i), 1); }
       if (alt.m.own) this.tap(c); else if (c.im.fxMana && c.im.onMana !== undefined && !alt.m.granted) await c.im.onMana(this, c, { alt }); else await FX.onMana(this, c, { alt }); for (const u of left) this.addPool(pid, u === 'any' ? this.P(pid).deckColors[0] || 'W' : u[0], 1);
     }
-    for (const [c, col] of tapped) if (c.tapped || c.zone !== 'battlefield') this.emit({ type: 'tapmana', card: c, pid: c.controller, col });
+    for (const [c, col] of tapped) if (c.tapped || c.zone !== 'battlefield') this.emit({ type: 'tapmana', card: c, pid: c.controller, col, spent: spent.get(c) });
     for (const p of this.players) p.noPool = false;
     this.onUpdate();
   }
@@ -1042,6 +1059,8 @@ class Game {
       }
     }
   }
+  // mana from "whenever a land is tapped for mana" doesn't use the stack: it arrives at once, also when a land is tapped by hand
+  async flushMana() { for (const t of this.pending.filter(x => x.immediate && !(x.targets && x.targets.length))) { this.pending.splice(this.pending.indexOf(t), 1); await t.resolve(this, { kind: 'ability', trigger: true, id: this.nextId++, source: t.source, controller: t.controller, name: t.source.name, text: t.text, slots: [], data: t.data || {} }, t.source); } this.onUpdate(); }
   async flushTriggers() {
     while (this.pending.length) {
       const order = [this.active, this.opp(this.active)];
