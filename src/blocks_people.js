@@ -137,19 +137,24 @@ const EXTRA_NPCS = [];
   const GEAR = { CELESTE: 'circlet', MARIN: 'glasses', FERN: 'leaf', SPORA: 'mushroom', SIR_ROLAND: 'helmet', CHRONO: 'goggles', VESPA: 'crest', BLAZE: 'band' };
   const CLOTHES = { shirt: 'vest', dress: 'collar', robe: 'robe', cape: 'cape', armor: 'armor', stripes: 'jacket' };
   const GIRL = ['CELESTE', 'MARIN', 'NOX_LONG', 'SPORA'], taken = new Set(Object.keys(CHAR));
+  const seedOf = (who) => [...who].reduce((t, ch) => t * 31 + ch.charCodeAt(0) >>> 0, 7);
+  const face = (who, head, C, col) => {
+    const girl = GIRL.includes(head), pick = (l) => l[seedOf(who) % l.length];
+    return { hair: HAIR[head] || 'short', h: C.h, s: C.s, eye: hexMix(C.a, '#181828', 0.5), c: C.c, clothes: CLOTHES[C.body], head: GEAR[head], a: C.a, A: C.A || C.a, bg: col, eyes: girl ? 'girl' : pick(['boy', 'sharp', 'boy']), mouth: pick(['smile', 'grin', 'neutral', 'smirk']), brow: girl ? undefined : pick(['bold', 'angry', undefined]) };
+  };
   const add = ([deck, cols, name, theme, who, hi, look], set, kind) => {
     if (taken.has(who)) throw new Error('two people called ' + who); taken.add(who);
-    const [head, body, h, sk, c, a] = look.split(' '), s = SKIN[sk], seed = [...who].reduce((t, ch) => t * 31 + ch.charCodeAt(0) >>> 0, 7), pick = (l) => l[seed % l.length];
+    const [head, body, h, sk, c, a] = look.split(' '), s = SKIN[sk];
     DECK_INFO[deck] = { col: cols[0], cols: [...cols], name, theme, kind, set };
     HEADS2[who] = HEADS2[head.replace('SIR_ROLAND', 'SIR ROLAND')];
-    CHAR[who] = { glasses: head === 'MARIN' && pick([true, false]), body, h, s, c, p: hexMix(c, '#181420', 0.55), a, A: a, y: '#e8c050', e: '#e8f8ff', o: hexMix(c, '#100c14', 0.8) };
-    const girl = GIRL.includes(head);
-    PORTRAITS[who] = { hair: HAIR[head] || 'short', h, s, eye: hexMix(a, '#181828', 0.5), c, clothes: CLOTHES[body], head: GEAR[head], a, A: a, bg: cols[0], eyes: girl ? 'girl' : pick(['boy', 'sharp', 'boy']), mouth: pick(['smile', 'grin', 'neutral', 'smirk']), brow: girl ? undefined : pick(['bold', 'angry', undefined]) };
-    const n = { deck, name: who, hi }; EXTRA_NPCS.push(n); return n;
+    CHAR[who] = { glasses: head === 'MARIN' && seedOf(who) % 2 === 0, body, h, s, c, p: hexMix(c, '#181420', 0.55), a, A: a, y: '#e8c050', e: '#e8f8ff', o: hexMix(c, '#100c14', 0.8) };
+    PORTRAITS[who] = face(who, head, CHAR[who], cols[0]);    const n = { deck, name: who, hi }; EXTRA_NPCS.push(n); return n;
   };
   for (const set in BLOCK_DUELISTS) {
     const l = BLOCK_DUELISTS[set], own = set === 'ice' || set === 'all';
     SET_FLOOR[set] = { npcs: l.map(x => add(x, set.toUpperCase(), own ? 'club deck' : 'theme deck')), order: l.map(x => x[0]) };
   }
+  // the Mirage and Urza duelists never got a face of their own (they all showed the default one)
+  for (const n of [].concat(NPCS5, NPCS6, NPCS7, NPCS8, NPCS9)) if (!PORTRAITS[n.name]) PORTRAITS[n.name] = face(n.name, Object.keys(HAIR).find(k => HEADS2[k.replace('SIR_ROLAND', 'SIR ROLAND')] === HEADS2[n.name]) || 'FOREMAN', CHAR[n.name], DECK_INFO[n.deck].col);
   for (const t in TOWER_LEADERS) { const x = TOWER_LEADERS[t]; LEADERS[t] = Object.assign(add(x, 'LEADER', 'leader\'s deck'), { leader: t, title: x[7], bye: x[8] }); }
 })();

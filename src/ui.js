@@ -203,7 +203,7 @@ const ArtPrep = {
     ctx.fillStyle = '#48a848'; ctx.fillRect(59, 91, Math.round(202 * got / Math.max(1, tot)), 8);
     const cur = ArtStore.offline ? 'NO CONNECTION: PLACEHOLDERS FOR NOW' : fitMini((ArtStore.current || '').toUpperCase(), 200);
     drawMini(ctx, cur, 160 - miniWidth(cur) / 2, 106, ArtStore.offline ? PAL.red : PAL.mid);
-    drawMini(ctx, 'FIRST LAUNCH ONLY: DOWNLOADS AND PIXELIZES', 160 - miniWidth('FIRST LAUNCH ONLY: DOWNLOADS AND PIXELIZES') / 2, 120, PAL.mid);
+    drawMini(ctx, 'ONCE PER CARD: DOWNLOADS AND PIXELIZES', 160 - miniWidth('ONCE PER CARD: DOWNLOADS AND PIXELIZES') / 2, 120, PAL.mid);
     drawMini(ctx, 'B: SKIP (ART KEEPS LOADING AS YOU PLAY)', 160 - miniWidth('B: SKIP (ART KEEPS LOADING AS YOU PLAY)') / 2, 132, PAL.mid);
   },
 };

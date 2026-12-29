@@ -20,7 +20,9 @@ function poolOf(set) {
   let l;
   if (set === 'tsp') l = Object.keys(C).filter(n => (C[n].set === 'tsp' || C[n].set === 'tsb') && ok(n));
   else if (set === 'start') {
-    const listed = new Set(['tsp'].flatMap(poolOf)); for (const s in DATA.sets) DATA.sets[s].cards.forEach(n => listed.add(n));
+    const listed = new Set(['tsp'].flatMap(poolOf)); for (const s of BINDERS) if (DATA.sets[s]) DATA.sets[s].cards.forEach(n => listed.add(n));
+    // sets whose floor isn't open yet (Future Sight) stay out, except for what the starter decks already play
+    const mine = new Set(['white', 'blue', 'black', 'red', 'green'].flatMap(k => (DATA.decks[k] || []).map(e => e[1]))); for (const s in DATA.sets) if (!BINDERS.includes(s)) DATA.sets[s].cards.forEach(n => { if (!mine.has(n)) listed.add(n); });
     l = Object.keys(C).filter(n => !listed.has(n) && ok(n));
   } else l = [...new Set((DATA.sets[set] || { cards: [] }).cards)].filter(ok);
   const part = (n) => C[n].set === 'tsb' ? 1 : 0;

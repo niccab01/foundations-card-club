@@ -555,7 +555,8 @@ const ArtStore = {
   },
   get loaded() { return this.baked ? this.baked.size : 0; },
   // only cards the game can use: the data also lists whole sets whose cards aren't implemented yet
-  names() { return Object.keys(this.data.cards).filter(n => typeof cardIsReady !== 'function' || cardIsReady(n)); },
+  // (and sets whose floor isn't open: those cards are in no binder)
+  names() { const open = typeof BINDERS !== 'undefined' ? new Set(BINDERS.flatMap(poolOf)) : null; return Object.keys(this.data.cards).filter(n => open ? isBasic(n) || open.has(n) : typeof cardIsReady !== 'function' || cardIsReady(n)); },
   missing() { return this.names().filter(n => !this.baked.has(artKey(n, this.data.cards[n]))); },
   url(rel) { return `${Platform.artBase}/${rel}`; },
   // lookups used by the UI: return the art if it's in memory, otherwise start loading it and return a placeholder
@@ -617,7 +618,9 @@ const ArtStore = {
     return new Promise(res => { (this.waiters[n] = this.waiters[n] || []).push(() => res(this.mem.full[n] || placeholderArt(card, FULL_W, FULL_H))); this.request(n, 'full'); });
   },
   wake(n) { const w = this.waiters[n]; if (w && this.mem.full[n]) { delete this.waiters[n]; w.forEach(f => f()); } },
+  urgent: new Set(), // asked for by a screen: kept in memory once baked; the rest goes straight to disk (thousands of cards don't fit)
   enqueue(n, urgent) {
+    if (urgent) this.urgent.add(n);
     if (this.queue.includes(n)) { if (urgent) { this.queue.splice(this.queue.indexOf(n), 1); this.queue.unshift(n); } }
     else if (urgent) this.queue.unshift(n); else this.queue.push(n);
     if (!this.busy) this.pump();
@@ -625,11 +628,18 @@ const ArtStore = {
   async pump() {
     this.busy = true;
     while (this.queue.length) {
-      const n = this.queue.shift();
-      try { await this.bake(n); } catch (e) { this.failed++; console.warn('art failed', n, e); const w = this.waiters[n]; if (w) { delete this.waiters[n]; w.forEach(f => f()); } }
+      const n = this.queue.shift(); this.lookAhead();
+      try { await this.bake(n); } catch (e) { this.failed++; this.early.delete(n); console.warn('art failed', n, e); const w = this.waiters[n]; if (w) { delete this.waiters[n]; w.forEach(f => f()); } }
       await sleep(0);
     }
     this.busy = false; this.current = '';
+  },
+  // the next few downloads start while the current card is being drawn (the exe spaces out the requests to Scryfall)
+  early: new Map(),
+  download(n) { const card = this.data.cards[n]; return Platform.fetchArt({ name: n, set: card.set || null, num: card.num, key: artKey(n, card) }); },
+  lookAhead() {
+    if (this.offline) return; if (!this.have) this.have = new Set(Platform.listArt('src'));
+    for (const n of this.queue.slice(0, 4)) if (n[0] !== '@' && !this.early.has(n) && !this.have.has(artKey(n, this.data.cards[n]) + '.jpg')) { const p = this.download(n); p.catch(() => {}); this.early.set(n, p); }
   },
   // source JPEG (downloading it the first time) -> 4 pixel-art PNGs on disk + in memory
   async bake(n) {
@@ -637,25 +647,28 @@ const ArtStore = {
     const card = this.data.cards[n], key = artKey(n, card);
     this.current = n;
     let img;
+    const early = this.early.get(n); if (early) await early.catch(() => {}); // already on its way
     try { img = await loadImage(this.url(`src/${key}.jpg`), true); }
     catch (e) {
       if (this.offline) throw new Error('offline');
-      try { await Platform.fetchArt({ name: n, set: card.set || null, num: card.num, key }); this.dlFails = 0; }
+      try { await (early || this.download(n)); this.dlFails = 0; }
       catch (err) { if (++this.dlFails >= 5) this.offline = true; throw err; } // 5 failures in a row: stop trying until next launch
       img = await loadImage(this.url(`src/${key}.jpg`) + '?' + Date.now(), true);
     }
     for (const size of ['big', 'mid', 'thumb', 'full']) {
       const c = bakeArt(img, size);
-      this.mem[size][n] = c;
+      if (this.urgent.has(n)) this.mem[size][n] = c;
       await Platform.writeArt(`baked/${ART_STYLE_ID}/${size}/${key}.png`, await canvasPNG(c));
       await sleep(0);
     }
-    this.baked.add(key);
-    this.wake(n);
+    this.early.delete(n); this.baked.add(key);
+    if (this.urgent.has(n)) for (const size of ['big', 'mid', 'thumb', 'full']) if (!this.mem[size][n]) { delete this.req[size + ':' + n]; this.request(n, size); } // asked for halfway through
+    this.urgent.delete(n); this.wake(n);
   },
   dlFails: 0,
   // bakes everything that's missing (first launch); onTick is called after each card
-  prepareAll() { for (const n of this.missing()) this.enqueue(n, false); },
+  // cards of the theme decks first: they're the ones you meet at the tables
+  prepareAll() { const deck = new Set(Object.values(this.data.decks || {}).flat().map(e => e[1])), l = this.missing(); for (const n of l.filter(n => deck.has(n)).concat(l.filter(n => !deck.has(n)))) this.enqueue(n, false); },
 };
 
 // ---------------- flavor text: downloaded once by the exe into art/flavor.json (never part of the repo) ----------------

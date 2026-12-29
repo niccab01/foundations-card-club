@@ -19,3 +19,17 @@ swap a few slots for cards of the missing sets (see `tools/block_decks.py` for t
   13 Forest, 9 Island, 1 Tarnished Citadel, 4 Aquamoeba, 4 Arrogant Wurm, 4 Basking Rootwalla, 3 Werebear, 4 Wild Mongrel, 4 Circular Logic, 4 Roar of the Wurm, 3 Upheaval, 3 Squirrel Nest, 4 Standstill
 - Onslaught: Goblins, Tomi Walamies, 2nd, Pro Tour Venice 2003 (Onslaught + Legions) - mtgtop8.com/event?e=9207
   18 Mountain, 4 Forgotten Cave, 4 Goblin Burrows, 4 Clickslither, 4 Gempalm Incinerator, 4 Goblin Goon, 4 Goblin Piledriver, 4 Goblin Sledder, 2 Menacing Ogre, 4 Skirk Prospector, 4 Sparksmith, 4 Shock
+
+## What the game uses
+
+The decks in the game (`tools/block_decks.py`) keep the core of these lists and swap slots for cards of the set the event was too early for,
+plus a few choices the AI plays better. Main changes:
+
+- Ice Age: Coldsnap's Skred, Highland Weald, Mouth of Ronom and Stalking Yeti, on snow-covered lands; no Baubles.
+- Mirage: Weatherlight's Bogardan Firefiend and Maraxus of Keld.
+- Tempest: Stronghold's Mogg Flunkies and Shock, Exodus' Cinder Crawler and Sonic Burst; no Giant Strength or Scalding Tongs.
+- Urza: Destiny's Rofellos and Emperor Crocodile, Legacy's Deranged Hermit; no Gaea's Cradle or Crop Rotation.
+- Masques: Prophecy's Chimeric Idol and Mageta the Lion; no Story Circle or Reverent Mantra.
+- Invasion: Apocalypse's Spectral Lynx and Enlistment Officer; fewer Absorbs, Excludes and Facts or Fictions.
+- Odyssey: Judgment's Phantom Centaur, Wonder and Grizzly Fate, Odyssey's Call of the Herd; no Upheaval or Standstill.
+- Onslaught: Scourge's Goblin Warchief and Siege-Gang Commander, Onslaught's Rorix Bladewing; no Menacing Ogre.

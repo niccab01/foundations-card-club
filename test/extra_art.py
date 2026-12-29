@@ -27,7 +27,7 @@ class H(http.server.BaseHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H); PORT=srv.server_port; threading.Thread(target=srv.serve_forever,daemon=True).start()
 env={**os.environ,'FCC_ART_DIR':OUT,'FCC_SCRYFALL':f'http://127.0.0.1:{PORT}','NO_PROXY':'127.0.0.1','no_proxy':'127.0.0.1'}
 run=lambda *a:subprocess.run([sys.executable,'tools/extra_art.py',*a],env=env,capture_output=True,text=True)
-r=run(); print(r.stdout,r.stderr[-600:]); F=sorted(os.listdir(OUT)); check('lotus and 80 lands',len(F)==81 and 'coin_black_lotus.jpg' in F and 'land_usg_forest_340.jpg' in F,len(F))
+r=run(); print(r.stdout,r.stderr[-600:]); F=sorted(os.listdir(OUT)); check('lotus and 200 lands',len(F)==201 and 'coin_black_lotus.jpg' in F and 'land_usg_forest_340.jpg' in F,len(F))
 check('names itself and asks for the right type',all('FoundationsCardClub' in h[1] for h in hits)); n=len(hits); r=run('--lands','mir'); check('second run downloads nothing',not [h for h in hits[n:] if '/img/' in h[0]] and 'new' not in r.stdout,r.stdout.strip())
 check('unknown set refused',run('--lands','xyz').returncode!=0); check('--list',run('--list').stdout.count('4')>=20)
 async def main():
@@ -43,7 +43,7 @@ async def main():
         html=open('dist/Foundations Card Club.html',encoding='utf-8').read(); await pg.route('http://game.test/',lambda r:r.fulfill(status=200,body=html,content_type='text/html'))
         await pg.add_init_script("window.__w=[];let S=null;window.fcc={native:true,loadSave:()=>S,writeSave:t=>{S=t;return true},listArt:r=>r==='src'?%s:[],writeArt:(r)=>{__w.push(r);return Promise.resolve(true)},loadFlavor:()=>'{}',fetchFlavor:()=>Promise.resolve({}),fetchArt:()=>Promise.reject(new Error('off')),artBase:'http://game.test/art'};"%json.dumps(F))
         await pg.goto('http://game.test/'); await pg.wait_for_timeout(1500); ev=pg.evaluate
-        check('files found',await ev("Object.keys(ArtStore.lands).length===20&&ArtStore.lands.mir_plains.length===4")); check('coin art ready',await ev("!!ArtStore.coin"))
+        check('files found',await ev("Object.keys(ArtStore.lands).length===50&&ArtStore.lands.mir_plains.length===4")); check('coin art ready',await ev("!!ArtStore.coin"))
         check('small sets borrow',await ev("['burningsky','airforces','assassin','endless','white'].map(landSetOf).join()")=='mir,mir,usg,tsp,fdn',await ev("['burningsky','airforces','assassin','endless','white'].map(landSetOf).join()"))
         await ev("SAVE.reset();SAVE.deck='junglejam';grantPrecon('junglejam');ArtStore.queue.length=0;setScene(new Duel(NPCS4[0]));scene.intro=null;0"); await pg.wait_for_timeout(900)
         await ev("(()=>{const G=scene.G;for(const p of [0,1])for(const n of ['Plains','Plains','Plains','Forest','Forest']){const c=G.P(p).library.find(x=>x.name===n);if(c)G.rawMove(c,'battlefield',{controller:p});}})()"); await pg.wait_for_timeout(200)

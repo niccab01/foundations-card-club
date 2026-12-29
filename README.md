@@ -69,6 +69,26 @@ loses its own abilities and mana (CR 305.7).
 AI fixes on the way: helpful auras were only cast with two Forests in play (now only Blanchwood Armor cares), sorcery
 drains (Soul Feast) were never cast, Arc Lightning crashed the AI when splitting damage onto a player.
 
+**Island 1 is complete (2026-12-29):** the six empty towers have their duelists. 18 floors, 72 duelists, one theme deck each, with
+a hall, a library, boosters, traders and a binder per set.
+- `src/blocks_people.js`: one line per duelist (deck, colors, theme, name, greeting, look). Sprite, portrait, table and lending
+  counter all come from that line. Mirage and Urza duelists now have portraits of their own too.
+- `src/blocks_floors.js`: per set: booster, colors, tapestries, books. `src/world_planes.js` draws 1F, `src/world_blocks.js` 2F-4F.
+- Theme deck lists come from Forge's precons. Three Odyssey lists were short there and were completed from mtg.wtf. Ice Age and Alliances
+  never had theme decks, on paper or online: their eight are the club's own (`tools/block_decks.py`), and the game calls them club decks.
+- **Tower Leaders (4F):** the stairs open when all 12 duelists of the tower are beaten. Each leader's deck mixes the whole block and
+  starts from a real Pro Tour list, changed to include the third set, which those events were too early for
+  (`data/leader_sources.md`). First win: a medal, a booster of each set and 15 tokens; rematches pay one booster. The
+  book in the room shows the leader's list once you've won.
+- **Medals and ticket:** START > MEDALS. All eight medals give the skyship ticket to Island 2, which is now closed without it. Saves that had
+  already visited the Time Spiral tower keep access (`SAVE.oldPass`). The TEST button opens Island 2 and the leaders' stairs.
+- Leaders against their own tower's precons, AI on both sides: `node test/sim_leaders.js 6`.
+
+**Card translator** (`src/forge*.js`, `src/ai_fx.js`): cards nobody wrote by hand run straight from their Forge script, which
+`tools/forge_block.py` stores in `data/carddata.json` (`fs`, `fk`). It is strict: a script line it doesn't fully understand leaves the card
+out of boosters, binders and downloads instead of guessing. `tools/forge_fill.py` gave the scripts to the sets imported
+before it existed, which completed most of Mirage's and Urza's sets. `node tools/list_missing.js` lists what still can't be played.
+
 **Economy** (numbers at the top of `src/club_logic.js`): the first win against a duelist pays 2 boosters of their set, a
 rematch win 1. A loss pays 2 club tokens and a draw 3, only after 5 turns of your own, and at most 5 tokens between two
 wins. Beating every duelist on a floor pays 10 tokens once (floors cleared before this rule are paid on the next load);
@@ -109,10 +129,10 @@ OPTIONS > SPELL EFFECTS turns them off.
 and comes back when you leave; each tower remembers the deck you last used there. The first time you enter, the receptionist
 walks up and offers the tower's precons, and the inner door stays shut until you take one. The deck desk only shows cards from
 the block. Decks made inside a tower stay tied to it. Saves from before this rule wake up at the tower's entrance.
-**Ground floors without duelists** (`src/world_planes.js`): the other 13 towers of islands 1 and 2 are open to visitors, with an
+**Ground floors without duelists** (`src/world_planes.js`): the towers of island 2 (except Time Spiral) are open to visitors, with an
 entrance, a hall (six tapestries), an empty dueling room and a library (six mechanics, three history books). One spec per
-tower: colors, props, centrepiece, map tower, texts. To bring one to life: its cards, its decks in TOWERS, its NPCs and tables
-in the `_duel` room and `set` in the `_library` room.
+tower: colors, props, centrepiece, map tower, texts. To bring one to life: its cards, then its duelists in `blocks_people.js` and its
+sets in `blocks_floors.js`.
 
 **Screen size:** the window opens at the biggest whole multiple of 576x300 that fits the screen. OPTIONS > SCREEN SCALE:
 SHARP (default) keeps every game pixel the same size, counted in real screen pixels so Windows display scaling (125%, 150%)
@@ -168,6 +188,14 @@ python test/duel_layout.py    # duel layout screenshot: tabs, held cards, log, e
 python test/economy.py        # tokens, vending purchase, new game, dock test button
 python test/coinflip.py       # opening coin flip animation and the play/draw choice
 node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
+node test/unit_fx.js       # card translator
+node test/smoke_fx.js 0/4  # casts and activates every translated card (quarters 0 to 3)
+node test/sim_blocks.js iceage,tempest,home,leaders 2   # AI duels for whole blocks
+node test/sim_leaders.js 6 # Tower Leaders against their tower's precons
+python test/islands.py     # every room of Island 1
+python test/medals.py      # leaders, medals, ticket, skyship gate
+python test/autoplay.py    # whole duels on the real duel screen, AI on both sides
+python test/electron_art.py  # the exe's downloads against a fake Scryfall (Linux build)
 node test/unit_club.js     # rewards, trader odds, binders, flavor downloader
 python test/club.py           # binders, traders and rewards on screen
 python test/urza_upper.py     # Urza's tower 2F/3F stairs, rooms, duelists, boosters
@@ -202,8 +230,7 @@ Never commit card art (`*.jpg`), generated portraits, or build output. `.gitigno
 **Adding a block's cards (2026-12-22):** `python tools/forge_block.py <block>` (blocks are listed in the script) reads a
 Forge checkout (`FORGE=...`, default `/home/claude/forge`; a sparse checkout with the block's edition files, card scripts
 and precons is enough) and adds the sets, every card of them and their theme decks to `data/carddata.json`. Cards stay
-unplayable (out of boosters, no art download) until they're implemented in `src/cards_<set>.js` or are plain keyword
-creatures. It also writes `data/<block>/forge_raw.json` (Forge's script lines, for writing implementations) and
+unplayable (out of boosters, no art download) unless the translator understands their script or they're implemented by hand. It also writes `data/<block>/forge_raw.json` (Forge's script lines, for writing implementations) and
 `data/<block>/decks.json` (deck names and descriptions).
 
 **Mirage tower (2026-12-22):** island 1's Mirage tower (Zhalfir) has 1F MIRAGE: four duelists (ZAHIR, NALA, KAERA, TAU)
@@ -282,7 +309,7 @@ Also fixed: the AI never cast counterspells in response (Essence Scatter, Negate
 - Rewards for challenge mode: to be decided.
 
 **Avatars for clearing a tower:** in the game for Mirage, Urza and Time Spiral (`TOWER_PORTRAITS` in src/art.js), one per
-tower, given when every duelist there has been beaten. Each new tower needs its own.
+tower, given when every duelist there has been beaten. The six towers added on 2026-12-29 still need theirs.
 
 **Combat effects by creature type (later)**
 - Strike effects that match the creature: sword slashes for Soldiers and Knights, claw, tusk or bite marks for Beasts, and so on.
@@ -315,7 +342,7 @@ tower, given when every duelist there has been beaten. Each new tower needs its 
 ## Card art pipeline
 
 **Black Lotus and basic lands:** `python tools/extra_art.py` downloads the coin's Black Lotus and every basic land illustration of
-Foundations, Time Spiral, Mirage and Urza's Saga into `game/art/src/` (never committed). The game finds them on the next start
+Foundations, Time Spiral and the first set of each Island 1 block into `game/art/src/` (never committed). The game finds them on the next start
 or F5. In duels each side's basics show their deck's set, and each copy keeps its own illustration; small sets use the lands
 of their block's first set (`LAND_SET` in src/gfx.js). `--list` shows what you have. New big sets go in `SETS` in the script.
 
