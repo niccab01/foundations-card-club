@@ -89,6 +89,18 @@ a hall, a library, boosters, traders and a binder per set.
 out of boosters, binders and downloads instead of guessing. `tools/forge_fill.py` gave the scripts to the sets imported
 before it existed, which completed most of Mirage's and Urza's sets. `node tools/list_missing.js` lists what still can't be played.
 
+**The rarer cards.** `src/forge_more.js` adds the filters, costs, triggers and rules that only a few cards use, and
+`src/forge_scripts.js` rewrites single cards in terms of the common effects (`patch`, `whole`) or with a short function
+(`X.js`). With them every card of the open floors can be played except four: Amulet of Quoz (ante), Ghostly Flame,
+Shaman's Trance and Torrent of Lava. Future Sight, whose floor isn't open, still lacks 48, and Paradox Haze is missing too.
+Choices worth knowing:
+
+- "Outside the game" (the Wishes) is your collection, minus the cards in the deck you're playing. A duelist wishes from
+  15 random cards of their deck's sets and colors.
+- Lightning Storm asks both players for lands as it resolves, not while it waits on the stack. Fatal Lore picks its
+  creatures as it resolves. Cards that say "before the first combat" only check the step.
+- Duelists never play the word changers (Mind Bend, Sleight of Mind...) or Melee: they can't judge them.
+
 **Economy** (numbers at the top of `src/club_logic.js`): the first win against a duelist pays 2 boosters of their set, a
 rematch win 1. A loss pays 2 club tokens and a draw 3, only after 5 turns of your own, and at most 5 tokens between two
 wins. Beating every duelist on a floor pays 10 tokens once (floors cleared before this rule are paid on the next load);
@@ -189,6 +201,7 @@ python test/economy.py        # tokens, vending purchase, new game, dock test bu
 python test/coinflip.py       # opening coin flip animation and the play/draw choice
 node test/unit_ulg.js      # Urza's Legacy / Destiny card unit tests
 node test/unit_fx.js       # card translator
+node test/unit_more.js     # the rarer cards
 node test/smoke_fx.js 0/4  # casts and activates every translated card (quarters 0 to 3)
 node test/sim_blocks.js iceage,tempest,home,leaders 2   # AI duels for whole blocks
 node test/sim_leaders.js 6 # Tower Leaders against their tower's precons

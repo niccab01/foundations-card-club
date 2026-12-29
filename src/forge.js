@@ -5,6 +5,10 @@
 // and the card stays out of the game. Nothing is ever guessed.
 'use strict';
 const FX = { report: {}, subs: new Set(), names: null };
+// tables the last file (forge_more.js) fills with rarer filters, values, costs and keywords
+FX.X = { script: {}, post: {}, js: {}, fix: {}, vas: {}, dynMana: {}, base: {}, prop: {}, propRx: [], def: {}, val: {}, valRx: [], count: {}, countRx: [], cost: {}, line: {}, stat: {}, repl: {}, kw: () => null };
+const xRx = (l, s, ab, z) => { for (const [rx, f] of l) { const m = rx.exec(s); if (m) { const r = f(m, ab, z); if (r) return r; } } return null; };
+FX.xProp = (r, ab, kind) => FX.X.prop[r] || xRx(FX.X.propRx, r, ab, kind); FX.xVal = (h, ab) => xRx(FX.X.valRx, h, ab); FX.xCount = (w, ab) => FX.X.count[w] || xRx(FX.X.countRx, w, ab);
 class Unsup extends Error {}
 const uns = (r) => { throw new Unsup(r); };
 FX.Unsup = Unsup; FX.uns = uns;
@@ -54,6 +58,7 @@ FX.kw = (k) => {
   if (k === 'Landwalk:YourBasic') return (self) => ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'].filter(t => FX.G && FX.G.lands(self.controller).some(l => l.def.sub.includes(t))).map(t => t.toLowerCase() + 'walk');
   if (k === 'Landwalk:ChosenType') return (self) => { const t = FX.mem(self).type; return t ? t.toLowerCase() + 'walk' : null; };
   if (/^Protection:Card\.ChosenColor:/.test(k)) return (self) => { const t = FX.mem(self).color; return t ? 'pro:' + t : null; };
+  { const x = FX.X.kw(k); if (x) return x; }
   return uns('keyword ' + k.slice(0, 60));
 };
 FX.kws = (list, self) => { const out = []; for (const k of list) { const v = typeof k === 'function' ? k(self) : k; if (Array.isArray(v)) out.push(...v); else if (v) out.push(v); } return out; };
@@ -84,6 +89,7 @@ function baseOf(b) {
   if (['Snow', 'Legendary', 'World'].includes(b)) return ['perm', (G, o) => !!o.def && o.def.super.includes(b)];
   if (b === 'Basic') return ['perm', (G, o) => !!o.def && o.def.super.includes('Basic')];
   if (FX.subs.has(b)) return ['perm', (G, o) => !!o && !isP(o) && G.hasSub(isS(o) ? o.card || o.source : o, b)];
+  { const x = FX.X.base[b]; if (x) return x; }
   return uns('filter type ' + b);
 }
 function validOne(s, ab) {
@@ -146,6 +152,7 @@ function prop(r, ab, kind) {
     attackedLastTurn: null, CanBeEnchantedBy: null, Activator: (G, o, cx) => o.id === cx.pid,
   };
   if (P[r]) return P[r];
+  { const x = FX.xProp(r, ab, kind); if (x) return x; }
   if ((m = /^controls(\S.*)$/.exec(r))) { const v = FX.valid(m[1], ab); return (G, o, cx) => G.battlefield.some(c => c.controller === o.id && v(G, c, cx)); }
   if ((m = /^hasKeywordCARDNAME count as (.+)\.$/.exec(r))) { const n = m[1]; return (G, o) => cardOf(o).im.countsAs === n; }
   if ((m = /^MostProminentColor (\w+)$/.exec(r))) { const col = FXCOL[m[1]]; return (G) => { const n = {}; for (const c of G.battlefield) for (const k of G.colorsOf(c)) n[k] = (n[k] || 0) + 1; return (n[col] || 0) > 0 && Object.values(n).every(x => x <= n[col]); }; }
@@ -203,6 +210,7 @@ FX.defined = (str, ab) => {
   if ((m = /^Valid (.+)$/.exec(str))) { const v = FX.valid(m[1], ab); return (cx) => cx.G.battlefield.filter(c => v(cx.G, c, cx)); }
   if (/^(Player|Opponent|You)\./.test(str)) { const v = FX.valid(str, ab); return (cx) => D.Player(cx).filter(p => v(cx.G, p, cx)); }
   if ((m = /^(Remembered|Targeted|ExiledCards)\.(.+)$/.exec(str))) { const v = FX.valid('Card.' + m[2], ab); return (cx) => D[m[1]](cx).filter(o => v(cx.G, o, cx)); }
+  if (FX.X.def[str]) return FX.X.def[str];
   return uns('defined ' + str);
 };
 
@@ -228,7 +236,7 @@ function expr(raw, ab) {
   let [head, ...ops] = raw.split('/');
   const opf = ops.map(o => {
     const [k, v] = [o.split('.')[0], o.split('.').slice(1).join('.')], n = v ? FX.count(v, ab) : null;
-    const T = { Plus: (x, y) => x + y, Minus: (x, y) => x - y, NMinus: (x, y) => y - x, Times: (x, y) => x * y, LimitMax: (x, y) => Math.min(x, y), LimitMin: (x, y) => Math.max(x, y), Mod: (x, y) => x % y, HalfUp: (x) => Math.ceil(x / 2), HalfDown: (x) => Math.floor(x / 2), Twice: (x) => x * 2, Thrice: (x) => x * 3, Negative: (x) => -x, ThirdUp: (x) => Math.ceil(x / 3) };
+    const T = { Plus: (x, y) => x + y, Minus: (x, y) => x - y, NMinus: (x, y) => y - x, Times: (x, y) => x * y, LimitMax: (x, y) => Math.min(x, y), LimitMin: (x, y) => Math.max(x, y), Mod: (x, y) => x % y, HalfUp: (x) => Math.ceil(x / 2), HalfDown: (x) => Math.floor(x / 2), Twice: (x) => x * 2, Thrice: (x) => x * 3, Negative: (x) => -x, ThirdUp: (x) => Math.ceil(x / 3), Abs: (x) => Math.abs(x), DivideEvenlyDown: (x, y) => Math.floor(x / y) };
     if (!T[k]) uns('math ' + k); return (x, cx) => T[k](x, n ? n(cx) : 0);
   });
   const f = head0(head.trim(), ab);
@@ -250,6 +258,8 @@ const playerNum = (what, ab) => {
 const domain = (G, pid) => ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest'].filter(t => G.lands(pid).some(l => G.hasSub(l, t))).length;
 FX.domain = domain;
 function head0(h, ab) {
+  if (/^Tapped\$CardPower$/.test(h)) return (cx) => ((cx.paid && cx.paid.tapped) || []).reduce((n, c) => n + FX.pow(cx.G, c), 0);
+  if (FX.X.val[h]) return FX.X.val[h];
   let m;
   const i = h.indexOf('$'), src = h.slice(0, i), what = h.slice(i + 1).trim();
   if (src === 'Number') return FX.count(what, ab);
@@ -276,6 +286,7 @@ function head0(h, ab) {
     const cn = cardNum(what, ab); if (cn) return (cx) => sum(d(cx).filter(o => !isP(o)).map(c => cn(cx.G, c)));
     const pn = playerNum(what, ab); if (pn) return (cx) => sum(d(cx).filter(isP).map(p => pn(cx.G, p)));
   }
+  { const x = FX.xVal(h, ab); if (x) return x; }
   return uns('value ' + h);
 }
 const zoneCards = (G, z) => z === 'Battlefield' ? G.battlefield : [].concat(...G.players.map(p => p[z.toLowerCase()]));
@@ -288,6 +299,7 @@ function countOf(w, ab) {
     YourTurns: null, ManaCostPaid: null, AttackersDeclared: null, YourStartingLife: () => 20, CastTotalManaSpent: null,
   };
   if (T[w]) return T[w];
+  { const x = FX.xCount(w, ab); if (x) return x; }
   if ((m = /^LastStateGraveyardWithFallback (.+)$/.exec(w))) w = 'ValidGraveyard ' + m[1];
   if ((m = /^LastStateBattlefieldWithFallback (.+)$/.exec(w))) w = 'Valid ' + m[1];
   if ((m = /^ValidBattlefield,Graveyard (.+)$/.exec(w))) { const v = FX.valid(m[1], ab); return (cx) => [...cx.G.battlefield, ...zoneCards(cx.G, 'Graveyard')].filter(c => v(cx.G, c, cx)).length; }
@@ -330,10 +342,11 @@ FX.cost = (str, ab) => {
     else if (tok === 'Mandatory') out.mandatory = true;
     else if ((m = /^([A-Za-z]+)<([^>]*)>$/.exec(tok))) out.parts.push(costPart(m[1], m[2].split('/'), ab, out));
     else if (tok === 'X' && ab && /^Count\$xPaid/.test(ab.sv.X || '')) { out.x = out.manaX = true; }
+    else if (FX.X.dynMana[tok]) (out.dynM ||= []).push(FX.X.dynMana[tok]);
     else out.dyn = (out.dyn || []).concat(FX.count(tok, ab)); // mana equal to a counted number
   }
   if (out.parts.some(p => p.isX)) out.x = true;
-  out.free = !out.parts.length && !out.x && !out.dyn;
+  out.free = !out.parts.length && !out.x && !out.dyn && !out.dynM;
   return out;
 };
 const xOf = (n, ab) => n === 'X' && ab && /^Count\$xPaid/.test(ab.sv.X || '');
@@ -365,7 +378,7 @@ function costPart(k, a, ab, out) {
     case 'PayLife': return { k, isX, n, life: true, label: `pay ${isX ? 'X' : a[0]} life`, can: (cx, pid) => P(cx, pid).life >= (isX ? 0 : n(cx)), max: (cx, pid) => Math.max(0, P(cx, pid).life), pay: async (cx, pid) => { const q = isX ? cx.x || 0 : n(cx); cx.paid.life = q; await cx.G.loseLife(pid, q); await cx.G.msg(`${P(cx, pid).name} pays ${q} life.`); } };
     case 'DamageYou': return { k, n, life: true, label: `take ${a[0]} damage`, can: () => true, max: () => 99, pay: async (cx, pid) => { await cx.G.damage(cx.self, P(cx, pid), n(cx)); } };
     case 'GainLife': return { k, n, label: `opponent gains ${a[0]} life`, can: () => true, max: () => 99, pay: async (cx, pid) => { await cx.G.gainLife(cx.G.opp(pid), n(cx)); } };
-    case 'Mill': return { k, n, label: `mill ${a[0]}`, can: (cx, pid) => P(cx, pid).library.length >= n(cx), max: (cx, pid) => P(cx, pid).library.length, pay: async (cx, pid) => { await cx.G.mill(pid, n(cx)); } };
+    case 'Mill': return { k, n, label: `mill ${a[0]}`, can: (cx, pid) => P(cx, pid).library.length >= n(cx), max: (cx, pid) => P(cx, pid).library.length, pay: async (cx, pid) => { cx.paid.milled = await cx.G.mill(pid, n(cx)); } };
     case 'tapXType': { const v = valid(what), list = (cx, pid) => cx.G.battlefield.filter(c => (what.includes('EnchantedBy') || c.controller === pid) && !c.tapped && (c !== cx.self || !out.tap) && v(cx, c, pid)); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx, pid), num, `Tap: ${desc}`, 'tapCost')) { cx.G.tap(c); cx.paid.tapped.push(c); } }, `tap ${desc}`); }
     case 'Return': { if (what === 'CARDNAME') return { k, self: true, n, label: 'return it to hand', can: (cx) => cx.self.zone === 'battlefield', max: () => 1, pay: async (cx) => { await cx.G.bounce(cx.self); } }; const v = valid(what), list = (cx, pid) => cx.G.perms(pid).filter(c => v(cx, c, pid)); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx, pid), num, `Return to hand: ${desc}`, 'returnLand')) await cx.G.bounce(c); }, `return ${desc}`); }
     case 'Exile': { if (what === 'CARDNAME') return { k, self: true, n, label: 'exile it', can: (cx) => cx.self.zone === 'battlefield', max: () => 1, pay: async (cx) => { await cx.G.exile(cx.self); } }; const v = valid(what), list = (cx, pid) => cx.G.perms(pid).filter(c => v(cx, c, pid)); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx, pid), num, `Exile: ${desc}`)) { cx.paid.exiled.push(c); await cx.G.exile(c); } }, `exile ${desc}`, { value: true }); }
@@ -379,19 +392,20 @@ function costPart(k, a, ab, out) {
     case 'PutCardToLibFromGrave': { const v = valid(a[2] || 'Card'), bot = a[1] === '-1', list = (cx, pid) => P(cx, pid).graveyard.filter(c => v(cx, c, pid)); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx, pid), num, 'Put a card from your graveyard on the bottom', 'exileCost')) await cx.G.move(c, 'library', { bottom: bot }); }, 'put cards from your graveyard on the bottom'); }
     case 'PutCardToLibFromHand': { const v = valid(a[2] || 'Card'), bot = a[1] === '-1', list = (cx, pid) => P(cx, pid).hand.filter(c => c !== cx.self && v(cx, c, pid)); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx, pid), num, 'Put a card from your hand on your library', 'fxDiscard')) await cx.G.move(c, 'library', { bottom: bot }); }, 'put cards from hand on your library'); }
     case 'ExileAnyGrave': { if (what !== 'Card.TriggeredNewCard') uns('cost ' + k); return { k, self: true, n, label: 'exile it from the graveyard', can: (cx) => cx.self.zone === 'graveyard', max: () => 1, pay: async (cx) => { await cx.G.move(cx.self, 'exile'); } }; }
-    case 'ExiledMoveToGrave': { const list = (cx) => FX.mem(cx.self).exiled.filter(c => c.zone === 'exile'); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx), num, 'Put an exiled card into its graveyard', 'exileCost')) await cx.G.move(c, 'graveyard'); }, 'put a card exiled with it into the graveyard'); }
+    case 'ExiledMoveToGrave': { const list = (cx) => FX.mem(cx.self).exiled.filter(c => c.zone === 'exile'); return mk(list, async (cx, pid, num) => { for (const c of await pick(cx, pid, list(cx), num, 'Put an exiled card into its graveyard', 'exileCost')) { cx.paid.exiled.push(c); await cx.G.move(c, 'graveyard'); } }, 'put a card exiled with it into the graveyard'); }
     case 'PutCardToLibFromSameGrave': { const gy = (cx) => cx.G.players.filter(p => p.graveyard.length >= n(cx)); return { k, n, label: `put ${a[0]} cards from one graveyard on the bottom of the library`, can: (cx) => gy(cx).length > 0, max: () => 99, pay: async (cx, pid) => { const l = gy(cx).flatMap(p => p.graveyard); if (!l.length) return; const f = await cx.G.ask(pid, { type: 'card', prompt: 'Put on the bottom of the library (all from one graveyard)', options: l, kind: 'exileCost' }), c0 = l.includes(f) ? f : l[0], own = c0.owner; await cx.G.move(c0, 'library', { bottom: true }); for (const c of await cx.G.chooseN(pid, cx.G.P(own).graveyard, n(cx) - 1, 'Put on the bottom', 'exileCost')) await cx.G.move(c, 'library', { bottom: true }); } }; }
     case 'Reveal': { if (what === 'Hand') return { k, n, label: 'reveal your hand', can: () => true, max: () => 1, pay: async (cx, pid) => { await cx.G.msg(`${P(cx, pid).name} reveals: ${P(cx, pid).hand.filter(c => c !== cx.self).map(c => c.name).join(', ') || 'an empty hand'}.`); } }; const v = valid(what), list = (cx, pid) => P(cx, pid).hand.filter(c => c !== cx.self && v(cx, c, pid)); return mk(list, async (cx, pid, num) => { const l = await pick(cx, pid, list(cx, pid), num, 'Reveal a card', 'revealCost'); cx.paid.revealed = l; if (l.length) await cx.G.msg(`${P(cx, pid).name} reveals ${l.map(c => c.name).join(', ')}.`); }, `reveal ${desc}`); }
   }
+  if (FX.X.cost[k]) return FX.X.cost[k](a, ab, { isX, n, valid, mk, pick, desc, P });
   return uns('cost ' + k);
 }
 FX.paid = () => ({ sac: [], disc: [], exiled: [], tapped: [], revealed: [], life: 0, ctr: 0 });
-FX.manaOf = (cost, cx) => { const m = { ...cost.mana }; for (const d of cost.dyn || []) m.g += Math.max(0, d(cx)); return m; };
-FX.canPay = (cost, cx, pid, opts = {}) => cost.parts.every(p => p.can(cx, pid)) && !!cx.G.planPayment(pid, opts.mana || FX.manaOf(cost, cx), { exclude: cost.tap ? cx.self.id : null, card: opts.card });
+FX.manaOf = (cost, cx) => { const m = { ...cost.mana }; for (const d of cost.dyn || []) m.g += Math.max(0, d(cx)); for (const d of cost.dynM || []) { const k = d(cx) || {}; for (const q in k) if (q === 'g' || /^[WUBRG]$/.test(q)) m[q] = (m[q] || 0) + k[q]; } return m; };
+FX.canPay = (cost, cx, pid, opts = {}) => cost.parts.every(p => p.can(cx, pid)) && !!cx.G.planPayment(pid, opts.mana || FX.manaOf(cost, cx), { exclude: cost.tap ? cx.self.id : null, card: opts.card, why: opts.why || (cx.self && { ability: cx.self }) });
 FX.pay = async (cost, cx, pid, opts = {}) => {
   cx.paid = cx.paid || FX.paid();
-  const plan = cx.G.planPayment(pid, opts.mana || FX.manaOf(cost, cx), { exclude: cost.tap ? cx.self.id : null }); if (!plan) return false;
-  await cx.G.payPlan(plan);
+  const plan = cx.G.planPayment(pid, opts.mana || FX.manaOf(cost, cx), { exclude: cost.tap ? cx.self.id : null, why: opts.why || (cx.self && { ability: cx.self }) }); if (!plan) return false;
+  await cx.G.payPlan(plan); cx.paid.cols = (cx.G.lastPaid || []).slice();
   if (cost.tap) cx.G.tap(cx.self);
   if (cost.untap) cx.self.tapped = false;
   for (const p of cost.parts) await p.pay(cx, pid);

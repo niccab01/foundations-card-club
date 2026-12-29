@@ -1,8 +1,9 @@
-// casts and activates every translated card on a busy board and reports errors: node test/smoke_fx.js [name filter]
+// casts and activates every translated card on a busy board and reports errors: node test/smoke_fx.js [name filter | i/n | @file with names]
 const { mk, data, IMPL } = require('./unit_fx.js'); const errs = {}, note = (n, w, e) => { const k = w + ': ' + String(e && e.stack || e).split('\n').slice(0, 3).map(s => s.trim()).join(' | ').slice(0, 330); (errs[k] = errs[k] || []).push(n); };
 console.error = (...a) => note(cur, 'AI', a[1] || a[0]); let cur = '';
 (async () => {
-  const names = Object.keys(data.cards).filter(n => IMPL[n] && IMPL[n].fxCard && (!process.argv[2] || (/^\d+\/\d+$/.test(process.argv[2]) ? true : n.includes(process.argv[2])))).filter((n, i) => { const m = /^(\d+)\/(\d+)$/.exec(process.argv[2] || ''); return !m || i % +m[2] === +m[1]; }); let done = 0, uncast = [];
+  const LIST = (process.argv[2] || '')[0] === '@' ? new Set(require('fs').readFileSync(process.argv[2].slice(1), 'utf8').split('\n')) : null;
+  const names = LIST ? [...LIST].filter(n => IMPL[n]) : Object.keys(data.cards).filter(n => IMPL[n] && IMPL[n].fxCard && (!process.argv[2] || (/^\d+\/\d+$/.test(process.argv[2]) ? true : n.includes(process.argv[2])))).filter((n, i) => { const m = /^(\d+)\/(\d+)$/.exec(process.argv[2] || ''); return !m || i % +m[2] === +m[1]; }); let done = 0, uncast = [];
   const wd = process.argv[3]; for (const n of names) { cur = n; if (wd) require('fs').writeFileSync(wd, n); try {
     const g = mk(), { G } = g; const race = async () => {
       for (const l of ['Plains', 'Island', 'Swamp', 'Mountain', 'Forest']) { await g.lands(4, l); await g.lands(2, l, 1); }

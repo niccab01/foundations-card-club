@@ -776,6 +776,8 @@ class Duel {
         fx: (type, d) => this.onFx(type, d),
       });
     [SAVE.deck, npc.deck].forEach((k, pid) => { const set = landSetOf(k); for (const c of this.G.P(pid).library.concat(this.G.P(pid).hand)) if (isBasic(c.name)) c.artSet = set; }); // basic lands show their set's art
+    // "outside the game" (the Wishes): the cards of your collection that aren't in this deck
+    { const inDeck = {}; for (const [q, n] of DATA.decks[me]) inDeck[n] = (inDeck[n] || 0) + q; this.G.players[0].outsideNames = Object.keys(SAVE.coll || {}).filter(n => DATA.cards[n] && SAVE.coll[n] > (inDeck[n] || 0)); }
     this.intro = { t: 0 };
     this.wide = true;
     this.res = [576, 300];
@@ -1939,7 +1941,7 @@ class AttackView {
 }
 class BlockView {
   constructor(d, req) { this.d = d; this.req = req; this.sel = 0; this.blocks = new Map(); this.picking = null; this.warn = 0; }
-  list() { return this.d.rowItems(0).map(x => x.c).filter(c => this.req.candidates.includes(c)); }
+  list() { return [0, 1].flatMap(p => this.d.rowItems(p)).map(x => x.c).filter(c => this.req.candidates.includes(c)); }
   picks() { return this.picking ? this.picking.opts : this.list(); }
   picked() { return this.picking ? this.picking.opts[this.picking.sel] : this.list()[this.sel]; }
   pairs() { const out = []; for (const [b, as] of this.blocks) for (const a of as) out.push([b, a]); return out; }

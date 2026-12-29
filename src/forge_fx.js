@@ -29,7 +29,7 @@ const yes = (cx, pid, prompt, kind = 'fxmay', card) => cx.G.ask(pid, { type: 'ye
 const def = (nm, keys, make) => { for (const n of nm.split(' ')) API[n] = { keys: new Set(keys.split(' ')), make }; };
 
 // ---- how long something lasts ----
-const DURS = new Set([undefined, 'UntilHostLeavesPlayOrEOT', 'EndOfTurn', 'Permanent', 'AsLongAsInPlay', 'UntilUntaps', 'UntilHostLeavesPlay', 'AsLongAsControl', 'UntilTheEndOfYourNextUntap', 'UntilYourNextUpkeep', 'UntilYourNextTurn', 'UntilTheEndOfYourNextTurn', 'UntilEndOfCombat']);
+const DURS = new Set([undefined, 'UntilHostLeavesPlayOrEOT', 'EndOfTurn', 'Permanent', 'AsLongAsInPlay', 'UntilUntaps', 'UntilHostLeavesPlay', 'AsLongAsControl', 'UntilTheEndOfYourNextUntap', 'UntilYourNextUpkeep', 'UntilYourNextTurn', 'UntilTheEndOfYourNextTurn', 'UntilEndOfCombat', 'ThisTurnAndNextTurn']);
 const chkDur = (p) => { if (!DURS.has(p.Duration)) uns('duration ' + p.Duration); };
 FX.dur = (p, cx) => {
   const d = p.Duration, h = cx.self.host || cx.self, v = h.ver, t = cx.G.turn, pid = cx.pid;
@@ -37,6 +37,7 @@ FX.dur = (p, cx) => {
   if (d === 'Permanent' || d === 'AsLongAsInPlay') return { perm: true };
   if (d === 'UntilUntaps') h.flags.holding = true;
   if (d === 'UntilUntaps') return { perm: true, until: () => h.zone === 'battlefield' && h.ver === v && h.tapped };
+  if (d === 'ThisTurnAndNextTurn') return { perm: true, until: (G) => G.turn <= t || (G.turn === t + 1 && G.step !== 'cleanup') };
   if (d === 'UntilHostLeavesPlay' || d === 'AsLongAsControl') return { perm: true, until: () => h.zone === 'battlefield' && h.ver === v };
   if (d === 'UntilTheEndOfYourNextTurn') return { perm: true, until: (G) => !(G.turn > t && (G.active === pid ? G.step === 'cleanup' : G.turn > t + 1)) };
   if (d === 'UntilEndOfCombat') { const c = cx.G.combat; return { perm: true, until: (G) => !!G.combat && G.combat === c }; }
@@ -337,7 +338,7 @@ def('ChangeZone', 'Reorder ForgetOtherRemembered ThisDefinedAndTgts StaticEffect
     return { time: dest === 'battlefield' ? 'main' : 'removal', bounce: dest === 'hand', run: async (cx) => {
       const G = cx.G, done = [];
       for (const c of (also ? who(cx).concat(also(cx)) : who(cx)).filter(o => !isP(o))) {
-        if (c === cx.replaced && dest === 'battlefield') continue; const z = isS(c) ? 'stack' : c.zone, real = isS(c) ? c.card || c.source : c; if (!origin.includes('any') && !origin.includes('all') && !origin.includes(z)) continue; if (z === dest && dest !== 'library' && dest !== 'battlefield') continue;
+        if (c === cx.replaced && dest === 'battlefield') continue; const z = isS(c) ? 'stack' : c.zone || 'stack', real = isS(c) ? c.card || c.source : c; if (!origin.includes('any') && !origin.includes('all') && !origin.includes(z)) continue; if (z === dest && dest !== 'library' && dest !== 'battlefield') continue;
         if (p.Optional && !await yes(cx, cx.pid, `${c.name}: ${dest === 'battlefield' ? 'put it onto the battlefield' : dest === 'hand' ? 'return it to hand' : 'move it to the ' + dest}?`, 'fxmay', real)) continue;
         const ctl = gc ? (toPlayers(cx, gc(cx))[0] || G.P(real.owner)).id : p.GainControl ? cx.pid : real.owner;
         if (await FX.moveTo(cx, c, dest, p, { controller: ctl, host: att ? att(cx)[0] : undefined, nctr: cty ? cty(cx) : 1, shuffle: p.Shuffle === 'True' && dest === 'library' })) { done.push(real); await G.msg(`${real.name} ${dest === 'library' ? (p.Shuffle === 'True' ? "is shuffled into its owner's library" : p.LibraryPosition === '-1' ? "goes to the bottom of its owner's library" : "goes on top of its owner's library") : WHERE[dest]}.`); }
@@ -353,6 +354,7 @@ def('ChangeZone', 'Reorder ForgetOtherRemembered ThisDefinedAndTgts StaticEffect
     const cp = chooser ? (toPlayers(cx, chooser(cx))[0] || q).id : node.tgt ? cx.pid : q.id, pool = [];
     for (const z of origin) { const src = z === 'battlefield' ? G.battlefield.filter(c => scoped || c.controller === q.id) : z === 'any' || z === 'all' ? [...q.hand, ...q.graveyard, ...q.library] : q[z]; for (const c of src || []) if (v(G, c, cx) && !pool.includes(c)) pool.push(c); }
     if (p.Optional && !await yes(cx, q.id, `${lib ? 'Search your library for' : 'Choose'} ${desc}?`)) continue;
+    if (lib && cp === q.id) await G.whileSearching(q.id);
     let picks = []; const max = all || anyN ? pool.length : Math.min(pool.length, n(cx)), must = p.Mandatory === 'True' && !anyN && !lib || (!lib && !p.Mandatory && !p.Optional && !anyN && p.Hidden === 'True' && origin[0] === 'battlefield');
     const score = (o) => { const mine = (o.zone === 'battlefield' ? o.controller : o.owner) === cp, inP = o.zone === 'battlefield'; const val = G.isLand(o) && !G.isCreature(o) ? (inP ? 2 : (G.lands(cp).length < 5 ? 4 : 1) + ((G.P(cp).deckColors || []).includes(typeof o.im.mana === 'string' ? o.im.mana : '') && !G.lands(cp).some(x => x.name === o.name) ? 1 : 0)) : FXV(G, o) - (dest === 'hand' && !inP && G.cmc(o) > G.lands(cp).length + 3 ? 3 : 0); if (dest === 'battlefield') return mine || p.GainControl ? val : -val; if (dest === 'hand') return inP ? (mine ? -val : val) : mine ? val : -val; if (dest === 'graveyard' && lib) return val; return mine ? -val : val; };
     if (all) picks = pool.slice(); else if (p.AtRandom) { const l = pool.slice(); G.shuffle(l); picks = l.slice(0, max); }
@@ -490,13 +492,13 @@ FX.ctrName = (k) => k === 'p1' ? '+1/+1' : k === 'm1' ? '-1/-1' : /^[pm]\d[pm]\d
 const ptCtr = (key) => /^[pm]1$|^[pm]\d[pm]\d$/.test(key);
 const ctrTV = (cx, o, key, k) => { if (isP(o) || !onBF(o)) return 0.5; if (!ptCtr(key)) return 0.9 * (o.controller === cx.pid ? 1 : -0.2); const good = key[0] === 'p'; if (!good && key !== 'm1m0' && need(cx.G, o) <= k) return side(cx, o) * V(cx, o); return (good ? -1 : 1) * side(cx, o) * k * 2; };
 def('PutCounter', 'RemovePhase CounterType CounterNum ETB Choices ChoiceTitle ChoiceOptional UpTo DividedAsYouChoose RememberCards RememberPut Optional', (p, ab, node) => {
-  if (p.RemovePhase && p.RemovePhase !== 'Cleanup') uns('remove phase'); if (!p.CounterType || /,|EACHTYPE/.test(p.CounterType)) uns('counter type ' + p.CounterType); const key = FX.ctrKey(p.CounterType), n = FX.count(p.CounterNum || '1', ab), who = objsOf(p, ab, node, 'Self'), chv = p.Choices && !node.tgt ? FX.valid(p.Choices, ab) : null;
+  if (p.RemovePhase && !['Cleanup', 'End of Turn'].includes(p.RemovePhase)) uns('remove phase'); if (!p.CounterType || /,|EACHTYPE/.test(p.CounterType)) uns('counter type ' + p.CounterType); const key = FX.ctrKey(p.CounterType), n = FX.count(p.CounterNum || '1', ab), who = objsOf(p, ab, node, 'Self'), chv = p.Choices && !node.tgt ? FX.valid(p.Choices, ab) : null;
   return { time: 'main', run: async (cx) => {
     const G = cx.G; let l = cardsOnly(who(cx)).filter(c => onBF(c) || c.suspended), k = n(cx); if (k <= 0) return;
     if (chv) { const o = G.battlefield.filter(c => chv(G, c, cx)), c = o.length ? await G.ask(cx.pid, { type: 'card', prompt: 'Put the counter on what?', options: o, optional: !!p.ChoiceOptional, kind: 'fxpick', fxScore: (x) => ctrTV(cx, x, key, k) }) : null; l = c && o.includes(c) ? [c] : p.ChoiceOptional ? [] : o.slice(0, 1); }
     if (p.Optional && l.length && !await yes(cx, cx.pid, `Put a counter on ${names(l)}?`)) return;
     if (p.UpTo) { k = await G.ask(cx.pid, { type: 'number', prompt: 'How many counters?', min: 0, max: k, card: cx.self, kind: 'fxmax' }); k = Math.max(0, Math.min(n(cx), k | 0)); }
-    let left = k; for (let i = 0; i < l.length; i++) { let q = k; if (p.DividedAsYouChoose) { q = left; if (i < l.length - 1) { q = await G.ask(cx.pid, { type: 'number', prompt: `Counters on ${l[i].name} (${left} left)`, min: 1, max: Math.max(1, left - (l.length - 1 - i)), card: cx.self, kind: 'fxshare', share: Math.ceil(k / l.length) }); q = Math.max(0, Math.min(left, q | 0)); } left -= q; } if (q > 0) { await FX.putCtr(G, l[i], key, q); if (p.RemovePhase) { const c = l[i], ver = c.ver; G.fxDelayed.push({ step: 'cleanup', ok: () => true, make: () => ({ source: cx.self, controller: cx.pid, text: `Remove the counters from ${c.name}.`, immediate: true, resolve: async (G2) => { if (onBF(c) && c.ver === ver) G2.removeCtr(c, key, q); } }) }); } await G.msg(`${l[i].name} gets ${q === 1 ? 'a' : q} ${FX.ctrName(key)} counter${q > 1 ? 's' : ''}.`); } }
+    let left = k; for (let i = 0; i < l.length; i++) { let q = k; if (p.DividedAsYouChoose) { q = left; if (i < l.length - 1) { q = await G.ask(cx.pid, { type: 'number', prompt: `Counters on ${l[i].name} (${left} left)`, min: 1, max: Math.max(1, left - (l.length - 1 - i)), card: cx.self, kind: 'fxshare', share: Math.ceil(k / l.length) }); q = Math.max(0, Math.min(left, q | 0)); } left -= q; } if (q > 0) { await FX.putCtr(G, l[i], key, q); if (p.RemovePhase) { const c = l[i], ver = c.ver; G.fxDelayed.push({ step: p.RemovePhase === 'Cleanup' ? 'cleanup' : 'end', ok: () => true, make: () => ({ source: cx.self, controller: cx.pid, text: `Remove the counters from ${c.name}.`, immediate: true, resolve: async (G2) => { if (onBF(c) && c.ver === ver) G2.removeCtr(c, key, q); } }) }); } await G.msg(`${l[i].name} gets ${q === 1 ? 'a' : q} ${FX.ctrName(key)} counter${q > 1 ? 's' : ''}.`); } }
     if (p.RememberCards || p.RememberPut) pushRem(cx, l);
   }, tv: (cx, o) => ctrTV(cx, o, key, Math.max(0, n(cx))) };
 });
@@ -524,7 +526,7 @@ def('CopyPermanent', 'NumCopies Controller AtEOT RememberTokens PumpKeywords', (
 def('Attach', 'ItemX Object Choices ChoiceTitle Optional', (p, ab, node) => {
   const obj = FX.defined(p.Object || 'Self', ab), who = objsOf(p, ab, node, 'Self'), chv = p.Choices ? FX.valid(p.Choices, ab) : null, bad = (a) => !!(a && a.im.ai && a.im.ai.fxBad);
   return { run: async (cx) => { const G = cx.G; for (const a of cardsOnly(obj(cx))) {
-    let h; if (chv) { const l = G.battlefield.filter(c => c !== a.attachedTo && c !== a && chv(G, c, cx)); if (!l.length) continue; h = await G.ask(cx.pid, { type: 'card', prompt: `Attach ${a.name} to what?`, options: l, optional: !!p.Optional, kind: 'fxpick', fxScore: (o) => (o.controller === cx.pid ? (bad(a) ? -1 : 1) : (bad(a) ? 1 : -1)) * FXV(G, o) }); if (!l.includes(h)) h = p.Optional ? null : l[0]; } else h = cardsOnly(who(cx))[0];
+    let h; if (chv) { const l = G.battlefield.filter(c => c !== a.attachedTo && c !== a && chv(G, c, cx) && (!a.im.enchantFx || a.im.enchantFx(G, c, a))); if (!l.length) continue; h = await G.ask(cx.pid, { type: 'card', prompt: `Attach ${a.name} to what?`, options: l, optional: !!p.Optional, kind: 'fxpick', fxScore: (o) => (o.controller === cx.pid ? (bad(a) ? -1 : 1) : (bad(a) ? 1 : -1)) * FXV(G, o) }); if (!l.includes(h)) h = p.Optional ? null : l[0]; } else h = cardsOnly(who(cx))[0];
     if (!h || !onBF(h) || !onBF(a) || h === a) continue; a.attachedTo = h; await G.msg(`${a.name} is attached to ${h.name}.`); G.onUpdate();
   } }, tv: (cx, o) => { const a = obj(cx)[0]; return isP(o) ? 0 : (bad(a) ? 1 : -1) * side(cx, o) * V(cx, o) * 0.3; } };
 });
@@ -553,7 +555,7 @@ FX.animInfo = (p, ab) => {
   if (p.RemoveTypes && p.RemoveTypes !== 'Snow') uns('remove types ' + p.RemoveTypes); const licid = p.RemoveThisAbility ? FX.cost(p.RevertCost || uns('licid'), ab) : null; if (licid && (licid.parts.length || licid.x)) uns('revert cost');
   const cols = p.Colors ? p.Colors.split(',').map(s => s.trim()) : null; for (const c of cols || []) if (!['ChosenColor', 'Colorless', 'All'].includes(c) && !FXCOL[c.toLowerCase()]) uns('color ' + c);
   const im = {}, each = (k, f) => { for (const a of p[k] ? p[k].split(',') : []) f(ab.sv[a.trim()] || uns('svar ' + a), ab, im); };
-  each('Abilities', FX.addAbility); each('Triggers', FX.addTrigger); each('staticAbilities', FX.addStatic); each('Replacements', FX.addRepl); if (im.static || im.cda || im.manaFor || im.modes) uns('animate static'); FX.finish(im);
+  each('Abilities', FX.addAbility); each('Triggers', FX.addTrigger); each('staticAbilities', FX.addStatic); each('Replacements', FX.addRepl); if (im.static || im.cda || im.modes) uns('animate static'); FX.finish(im); if (im.fxMana) for (const m of im.fxMana) m.granted = true;
   return (cx, c, dur) => {
     const G = cx.G, m = FX.mem(cx.self), ty = types.map(t => t === 'ChosenType' ? m.type : t).filter(Boolean), mod = { kw: FX.kws(kws, cx.self) }, land = ty.filter(t => LANDT.includes(t)), T = ty.filter(t => FXTYPES.includes(t)), S = ty.filter(t => !FXTYPES.includes(t) && !SUPERT.includes(t) && !LANDT.includes(t));
     if (noKw) mod.noKw = noKw; if (pw || tg) { const b = G.basePT(c); mod.base = { p: pw ? pw(cx) : b.p, t: tg ? tg(cx) : b.t }; }
@@ -561,7 +563,7 @@ FX.animInfo = (p, ab) => {
     if (land.length) { if (p.RemoveLandTypes) mod.landType = land[0]; else mod.addSub = land.slice(); }
     if (T.length) { mod.addTypes = T; if (p.RemoveCardTypes) mod.onlyTypes = true; } if (S.length || p.RemoveCreatureTypes) { mod.addSub = (mod.addSub || []).concat(S); if (p.RemoveCreatureTypes) mod.noSubs = true; }
     if (ty.includes('Snow')) mod.snow = true; if (p.RemoveAllAbilities) mod.blank = true;
-    for (const k of ['abilities', 'triggers', 'rules', 'repl', 'mana']) if (im[k]) mod[k] = im[k];
+    for (const k of ['abilities', 'triggers', 'rules', 'repl', 'fxMana']) if (im[k]) mod[k] = im[k];
     if (p.RemoveTypes) mod.noSnow = true;
     if (licid) { mod.licid = true; mod.abilities = [{ fx: true, licid: true, fcost: licid, key: 'licidEnd', zone: 'battlefield', cost: licid.mana, label: `${FX.costText(licid)}: End this effect (it becomes a creature again).`, abm: {}, root: { api: 'EndLicid', p: {}, kids: [], sub: null, run: async (cx2) => { const h = cx2.self; h.mods = h.mods.filter(m2 => !m2.licid); h.attachedTo = null; await cx2.G.msg(`${h.name} is a creature again.`); }, gv: () => 0 } }]; }
     FX.addMod(G, c, mod, dur);
@@ -678,7 +680,7 @@ def('Branch', 'BranchConditionSVar BranchConditionSVarCompare TrueSubAbility Fal
 def('ImmediateTrigger', 'Execute TriggerDescription RememberObjects', (p, ab, node) => { const sub = FX.chain(ab.sv[p.Execute], ab), rem = p.RememberObjects ? FX.defined(p.RememberObjects, ab) : null; node.kids = [sub]; return { quiet: true, run: async (cx) => { cx.G.pending.push(FX.trigItem(cx.G, cx.self, cx.pid, sub, { t: cx.t, delRem: rem ? rem(cx) : [], x: cx.x, paid: cx.paid }, p.TriggerDescription)); }, gv: (cx) => FX.evalChain(sub, cx) }; });
 const STEP = { Upkeep: 'upkeep', Draw: 'draw', Main1: 'main1', BeginCombat: 'begincombat', 'End of Turn': 'end', 'End Of Turn': 'end', EndCombat: 'endcombat', Cleanup: 'cleanup', Main2: 'main2', Untap: 'untap' };
 FX.STEP = STEP;
-def('DelayedTrigger', 'Mode Phase Execute TriggerDescription RememberObjects NextTurn ValidPlayer ThisTurn ValidCard Origin Destination TriggerZones OptionalDecider DelayedTriggerDefinedPlayer', (p, ab, node) => {
+def('DelayedTrigger', 'ValidOriginalController Mode Phase Execute TriggerDescription RememberObjects NextTurn ValidPlayer ThisTurn ValidCard Origin Destination TriggerZones OptionalDecider DelayedTriggerDefinedPlayer', (p, ab, node) => {
   const sub = FX.chain(ab.sv[p.Execute], ab), rem = p.RememberObjects ? FX.defined(p.RememberObjects, ab) : null; node.kids = [sub]; const vp = p.ValidPlayer ? FX.defined(p.ValidPlayer, ab) : null, whoT = p.DelayedTriggerDefinedPlayer ? FX.defined(p.DelayedTriggerDefinedPlayer, ab) : null;
   const worth = (cx, k) => { try { const r = rem ? rem(cx) : []; return k * FX.evalChain(sub, { ...cx, delRem: r, own: null }); } catch (e) { return 0; } };
   const snap = (cx) => ({ ...FX.mem(cx.self), rem: FX.mem(cx.self).rem.slice(), imp: FX.mem(cx.self).imp.slice(), chosen: FX.mem(cx.self).chosen.slice(), sv: { ...FX.mem(cx.self).sv } });
@@ -692,6 +694,7 @@ def('DelayedTrigger', 'Mode Phase Execute TriggerDescription RememberObjects Nex
     return { quiet: true, run: async (cx) => { const G = cx.G, r = rem ? rem(cx) : [], { pid, self, x } = cx; let done = false; const g = FX.ghost(self, snap(cx));
       G.watchers.push({ source: self, controller: pid, untilEOT: !!p.ThisTurn, fn: (G2, ev) => { if (done || ev.type !== 'leaves' || (dest !== 'any' && ev.to !== dest)) return null; if (!v(G2, ev.card, { G: G2, self: g, pid, delRem: r, t: { card: ev.card } })) return null; done = true; return FX.trigItem(G2, g, pid, sub, { delRem: r, t: { card: ev.card, player: G2.P(ev.lki.controller) }, x }, p.TriggerDescription, p.OptionalDecider); } }); }, gv: (cx) => worth(cx, 0.4) };
   }
+  if (p.Mode === 'ChangesController') { const v = FX.valid(p.ValidCard, ab); return { quiet: true, run: async (cx) => { const G = cx.G, r = rem ? rem(cx) : [], { pid, self, x } = cx, g = FX.ghost(self, snap(cx)); let done = false; G.watchers.push({ source: self, controller: pid, fn: (G2, ev) => { if (done || ev.type !== 'control' || ev.card.controller === pid || !v(G2, ev.card, { G: G2, self: g, pid, delRem: r, t: { card: ev.card } })) return null; done = true; return FX.trigItem(G2, g, pid, sub, { delRem: r, t: { card: ev.card }, x }, p.TriggerDescription); } }); }, gv: () => 0 }; }
   return uns('delayed ' + p.Mode);
 });
 // a stand-in for a card that keeps what the effect remembered, for things that happen later

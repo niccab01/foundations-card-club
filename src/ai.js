@@ -52,7 +52,7 @@ class AI {
       case 'priority': return this.priority(G, pid, req.actions);
       case 'target': return this.target(G, pid, req);
       case 'attackers': return this.attackers(G, pid, req.candidates, req.planeswalkers);
-      case 'blockers': return this.blockers(G, pid, req.attackers, req.candidates);
+      case 'blockers': return req.candidates.some(c => c.controller !== pid) ? [] : this.blockers(G, pid, req.attackers, req.candidates); // choosing the opponent's blocks (Melee): none
       case 'yesno': return this.yesno(G, pid, req);
       case 'card': return this.card(G, pid, req);
       case 'color': return (req.kind === 'paladin' || req.kind === 'runes') ? this.oppMainColor(G, pid) : (G.P(pid).deckColor || 'W');

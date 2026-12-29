@@ -9,7 +9,7 @@ FX.clean = (s, c) => String(s || '').replace(/CARDNAME|EFFECTSOURCE/g, c ? c.nam
 // ---- conditions: IsPresent / CheckSVar on abilities and triggers, Condition... on effects ----
 FX.namedCond = (c) => {
   let m; if (c === 'Threshold') return (cx) => cx.G.threshold(cx.pid); if (c === 'Hellbent') return (cx) => !cx.G.P(cx.pid).hand.length;
-  if (c === 'Kicked') return (cx) => FX.kicked(cx); if (c === 'PlayerTurn') return (cx) => cx.G.active === cx.pid; if (c === 'NotPlayerTurn') return (cx) => cx.G.active !== cx.pid;
+  if (c === 'Kicked') return (cx) => FX.kicked(cx); if (c === 'NotKicked') return (cx) => !FX.kicked(cx); if (c === 'PlayerTurn') return (cx) => cx.G.active === cx.pid; if (c === 'NotPlayerTurn') return (cx) => cx.G.active !== cx.pid;
   if ((m = /^Kicked (\d)$/.exec(c))) { const i = +m[1] - 1; return (cx) => { const k = cx.item && cx.item.kind === 'spell' ? cx.item.v.k : cx.self.flags.k; return !!k && !!k[i]; }; }
   return uns('condition ' + c);
 };
@@ -21,6 +21,8 @@ FX.presence = (p, ab, eff) => {
   } else if (defd) uns('condition defined alone');
   if (sv) { const x = FX.count(sv, ab), c = FX.compare((eff ? p.ConditionSVarCompare : p.SVarCompare) || 'GE1', ab); tests.push((cx) => c(x(cx), cx)); }
   if (named) tests.push(FX.namedCond(named));
+  if (!eff && p.LifeTotal) { const c = FX.compare(p.LifeAmount, ab); if (p.LifeTotal !== 'You') uns('life total of'); tests.push((cx) => c(cx.G.P(cx.pid).life, cx)); }
+  if (!eff && p.IsPresent2) { const v = FX.valid(p.IsPresent2, ab), c = FX.compare(p.PresentCompare2 || 'GE1', ab); tests.push((cx) => c(cx.G.battlefield.filter(o => v(cx.G, o, cx)).length, cx)); }
   if (!eff) for (const k of ['CheckSecondSVar', 'CheckThirdSVar']) if (p[k]) { const x = FX.count(p[k], ab); tests.push((cx) => x(cx) >= 1); }
   if (eff && p.ConditionPhases) { const l = p.ConditionPhases.split(',').map(x => FX.STEP[x.trim()] || uns('condition phases')); tests.push((cx) => l.includes(cx.G.step)); }
   if (eff && p.ConditionNoDifferentColors) { const d = FX.defined(p.ConditionNoDifferentColors, ab); tests.push((cx) => { const l = d(cx).map(c => cx.G.colorsOf(c).slice().sort().join('')); return l.every(x => x === l[0]); }); }
@@ -33,7 +35,7 @@ FX.presence = (p, ab, eff) => {
 FX.chain = (raw, ab) => {
   if (raw === undefined) uns('missing ability'); const p = typeof raw === 'string' ? FX.parse(raw) : raw, api = p.DB || p.AB || p.SP || p.ST || uns('no effect in: ' + String(raw).slice(0, 40));
   if ((ab.guard || 0) > 40) uns('ability loop'); ab = { ...ab, guard: (ab.guard || 0) + 1 };
-  const A = API[api]; if (!A) uns('effect ' + api);
+  const A = API[api]; if (!A) uns('effect ' + api); if (FX.X.fix[api]) { const q = { ...p }; FX.X.fix[api](q, ab); for (const k in p) if (!(k in q)) delete p[k]; Object.assign(p, q); }
   for (const k in p) if (!['DB', 'AB', 'SP', 'ST', '__act'].includes(k) && !COMMON.has(k) && !A.keys.has(k)) uns(`${api} parameter ${k}`);
   const node = { api, p, kids: [] };
   if (p.PresentPlayer && p.PresentPlayer !== 'You') uns('present player'); if (p.DB && p.Cost) uns('cost on a follow-up effect');
@@ -41,7 +43,7 @@ FX.chain = (raw, ab) => {
     const v = FX.valid(p.ValidTgts, ab), kinds = [...v.kinds], playerOnly = kinds.every(k => k === 'player');
     const z = p.TgtZone || (api === 'Counter' || p.TargetType ? 'Stack' : /^ChangeZone/.test(api) && p.Hidden !== 'True' && !playerOnly ? (p.Origin || 'Battlefield') : 'Battlefield'), zones = z.split(',').map(s => s.trim().toLowerCase());
     for (const w of zones) if (!['battlefield', 'graveyard', 'stack', 'exile'].includes(w)) uns('target zone ' + z); if (p.TargetMin === 'OneEach') uns('one of each');
-    const twd = p.TargetsWithDefinedController ? FX.defined(p.TargetsWithDefinedController, ab) : null, own = (o) => isP(o) ? o.id : o.zone === 'battlefield' ? o.controller : o.owner; let vas = null; if (p.ValidAfterStack) { const m = /^Ability\.IsTargeting Player\.HasCardsInHand_Card_GE(\w+)$/.exec(p.ValidAfterStack) || uns('valid after stack'), y = FX.count(m[1], ab); vas = (G, o, cx) => o.hand.length >= y(cx); }
+    const twd = p.TargetsWithDefinedController ? FX.defined(p.TargetsWithDefinedController, ab) : null, own = (o) => isP(o) ? o.id : o.zone === 'battlefield' ? o.controller : o.owner; let vas = null; if (p.ValidAfterStack) { const m = /^Ability\.IsTargeting Player\.HasCardsInHand_Card_GE(\w+)$/.exec(p.ValidAfterStack) || (FX.X.vas[p.ValidAfterStack] ? null : uns('valid after stack')), y = m ? FX.count(m[1], ab) : null; vas = m ? (G, o, cx) => o.hand.length >= y(cx) : FX.X.vas[p.ValidAfterStack](ab); }
     node.tgt = { extra: (G, o, cx, chosen) => (!twd || twd(cx).some(q => own(o) === own(q))) && (!vas || vas(G, o, cx)) && (!p.TargetsWithSameController || !chosen || !chosen.length || own(chosen[0]) === own(o)), by: p.TargetingPlayer ? FX.defined(p.TargetingPlayer, ab) : null, v, tt: p.TargetType ? FX.valid(p.TargetType, ab) : null, min: p.TargetMin !== undefined ? FX.count(p.TargetMin, ab) : () => 1, max: p.TargetMax !== undefined ? FX.count(p.TargetMax, ab) : () => 1, zones, playerOnly, kinds,
       prompt: p.TgtPrompt ? FX.clean(p.TgtPrompt).replace(/^Select /, 'Choose ') : 'Choose ' + (p.ValidTgts.split(',').map(s => s.split('.')[0].toLowerCase()).join(' or ').replace(/^any$/, 'any target')) };
   }
@@ -53,7 +55,7 @@ FX.chain = (raw, ab) => {
     if (p.UnlessResolveSubs && !['WhenPaid', 'WhenNotPaid'].includes(p.UnlessResolveSubs)) uns('unless subs'); node.unless = { cost, who, sw: p.UnlessSwitched === 'True', subs: p.UnlessResolveSubs };
   }
   // an effect of a trigger that starts with a cost: "you may pay {1}. If you do, ..."
-  if (p.AB && !p.__act && p.Cost && p.Cost !== '0') { if (p.UnlessCost) uns('two costs'); const cost = FX.cost(p.Cost, ab); if (cost.tap || cost.untap || cost.x) uns('trigger cost ' + p.Cost); node.unless = { cost, who: FX.defined('You'), sw: true, subs: 'WhenPaid' }; }
+  if (p.AB && !p.__act && p.Cost && p.Cost !== '0') { if (p.UnlessCost) uns('two costs'); const cost = FX.cost(p.Cost, ab); if (cost.tap || cost.untap || (cost.x && (!cost.manaX || cost.parts.length))) uns('trigger cost ' + p.Cost); node.unless = { x: cost.manaX, cost, who: FX.defined('You'), sw: true, subs: 'WhenPaid' }; }
   if (p.SubAbility) { if (ab.sv[p.SubAbility] === undefined) uns('svar ' + p.SubAbility); node.sub = FX.chain(ab.sv[p.SubAbility], ab); }
   return node;
 };
@@ -64,7 +66,7 @@ FX.hasTgt = (n) => { let r = false; FX.each(n, x => { if (x.tgt) r = true; }); r
 // the target slots of a chain, in the shape the engine expects
 const slotCx = (cx, G, pid, ctx, chosen) => {
   const d = (ctx && ctx.data) || {}, s = (ctx && (ctx.source || ctx.card || ctx.self)) || cx.self;
-  return { G, self: cx.self && (cx.self.host || cx.self.im && cx.self.zone === 'command') ? cx.self : s, pid, item: ctx && ctx.id ? ctx : null, t: d.t || cx.t, x: d.x !== undefined ? d.x : ctx && ctx.x !== undefined ? ctx.x : cx.x, paid: d.paid || cx.paid, delRem: cx.delRem, chooser: cx.chooser, targeted: (chosen || []).filter(Boolean).map(t => t.o) };
+  return { G, self: cx.self && (cx.self.host || cx.self.im && cx.self.zone === 'command') ? cx.self : s, pid, item: ctx && ctx.id ? ctx : null, t: d.t || cx.t, x: d.x !== undefined ? d.x : ctx && ctx.x !== undefined ? ctx.x : cx.x, paid: d.paid || cx.paid, delRem: cx.delRem, chooser: cx.chooser, targeted: (chosen && chosen.length ? chosen : (ctx && ctx.targets) || []).filter(Boolean).map(t => t.o) };
 };
 FX.slots = (root, cx, v) => {
   const out = [];
@@ -101,6 +103,10 @@ FX.run = async (root, cx) => {
     let own = null; if (n.tgt) { own = (cx.bound && cx.bound.get(n)) || []; parent = last; last = own; }
     const c = { ...cx, own, targeted: last, parentTarget: n.tgt ? parent : parent.length ? parent : last }; let stop = false;
     if (n.cond && !n.cond(c)) continue;
+    if (n.unless && n.unless.x) { // "you may pay {X}"
+      const base = n.unless.cost.mana; let mx = 0; while (mx < 40 && G.planPayment(c.pid, { ...base, g: base.g + mx + 1 })) mx++; const k = mx ? await G.ask(c.pid, { type: 'number', prompt: `${c.self.name}: pay {X}? (0 = no)`, min: 0, max: mx, card: c.self.host || c.self, kind: 'fxX', fxEval: (q) => q ? FX.evalNode(n, { ...c, x: q }) - q * 0.05 : 0 }) | 0 : 0; if (k <= 0 || k > mx) return;
+      await G.payPlan(G.planPayment(c.pid, { ...base, g: base.g + k })); await G.msg(`${G.P(c.pid).name} pays {${k}}.`); c.x = cx.x = k; await n.run(c); continue;
+    }
     if (n.unless) {
       let paid = false;
       for (const q of FX.toPlayers(c, n.unless.who(c))) {

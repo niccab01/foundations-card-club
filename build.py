@@ -43,7 +43,7 @@ def page():
     parts.append('<script>window.FLOW_ART=' + json.dumps(flow) + ';</script>')
     for f in FILES:
         if f == 'FORGE':   # the card translator: four files in one private scope
-            parts.append('<script>\nwindow.FX = (function(){' + '\n'.join(read(f'src/{x}.js') for x in ['forge', 'forge_fx', 'forge_chain', 'forge_card']) + '\nreturn FX; })(); if (window.CARD_DATA) FX.init(IMPL, window.CARD_DATA);\n</script>')
+            parts.append('<script>\nwindow.FX = (function(){' + '\n'.join(read(f'src/{x}.js') for x in ['forge', 'forge_fx', 'forge_chain', 'forge_card', 'forge_more', 'forge_scripts']) + '\nreturn FX; })(); if (window.CARD_DATA) FX.init(IMPL, window.CARD_DATA);\n</script>')
             continue
         parts.append('<script>\n' + read(f'src/{f}.js') + '\n</script>')
     return read('src/shell.html').replace('<!--SCRIPTS-->', '\n'.join(parts))
