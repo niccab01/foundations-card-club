@@ -61,9 +61,10 @@ function propPalm(x, px, py) { // potted palm, 16x32 (stands on the cell below i
   shade(x, px + 8, py + 30, 7, 2);
   outlineRect(x, px + 3, py + 22, 10, 9, '#b0603a'); hline(x, '#d08050', px + 4, py + 23, 8);
   R(x, INK, px + 7, py + 8, 3, 15); R(x, '#8a6438', px + 8, py + 8, 1, 14);
-  for (const [dx, dy, l] of [[-7, -1, 8], [6, -2, 8], [-5, -5, 6], [5, -6, 6], [0, -7, 5]]) for (let i = 0; i < l; i++) {
+  // outline first, then the green on top: in one pass each step's outline covered the leaf before it
+  for (const leaf of [false, true]) for (const [dx, dy, l] of [[-7, -1, 8], [6, -2, 8], [-5, -5, 6], [5, -6, 6], [0, -7, 5]]) for (let i = 0; i < l; i++) {
     const fx = px + 8 + Math.round(dx * i / l), fy = py + 8 + Math.round(dy * i / l + (i * i) / (l * 2));
-    R(x, INK, fx - 1, fy - 1, 3, 3); R(x, i % 2 ? '#3a9848' : '#58b860', fx, fy, 1, 1);
+    if (leaf) R(x, i % 2 ? '#3a9848' : '#58b860', fx, fy, 2, 2); else R(x, INK, fx - 1, fy - 1, 4, 4);
   }
 }
 function propBrazier(x, px, py) { // 16x16 bronze bowl on a tripod (flame animated in-room)
@@ -105,7 +106,7 @@ function drawMirEntranceBg() {
   propBanner(x, 98, 0, '#1a8078', emblemSpiral); propBanner(x, 210, 0, '#1a8078', emblemEye);
   sideEdges(x, MIRPAL.edge);
   propReception(x, 32, 48, 48); propDirectory(x, 240, 64);
-  propPalm(x, 32, 48); propPalm(x, 272, 48);
+  propPalm(x, 0, 48); propPalm(x, 272, 48);
   propBrazier(x, 96, 96); propBrazier(x, 208, 96);
   propVase(x, 32, 128); propVase(x, 272, 128);
   propBench(x, 0, 144); propBench(x, 288, 144);
@@ -184,7 +185,7 @@ function drawMirageTower(x, cx, by) {
 // ---------- rooms ----------
 const MIR_ENTRANCE = {
   id: 'mir_entrance', name: 'MIRAGE TOWER', music: 'tower',
-  map: ['#########DD#########', '....................', '....................', '..WWW...............', '..K............GGK..', '....................', '......b......b......', '....................', '..p..............p..', 'UU................UU', '....................', '.........EE.........'],
+  map: ['#########DD#########', '....................', '....................', '..WWW...............', 'K..............GGK..', '....................', '......b......b......', '....................', '..p..............p..', 'UU................UU', '....................', '.........EE.........'],
   doors: [{ cell: [9, 0], to: 'mir_hall', px: 9, py: 10, dir: 'up' }, { cell: [10, 0], to: 'mir_hall', px: 10, py: 10, dir: 'up' }, { cell: [9, 11], to: 'world', node: 'mir' }, { cell: [10, 11], to: 'world', node: 'mir' }],
   people: [{ name: 'GATEKEEPER', x: 3, y: 2, dir: 'down', talk: () => gateTalk('mir', 'Mirage Tower', ['MIRAGE', 'VISIONS', 'WEATHERLIGHT']) }],
   drawBg: () => drawMirEntranceBg(),
@@ -335,7 +336,7 @@ const VISPAL = { wall: ['#7a6890', '#584870', '#9a88b0', '#e8c040'], floor: ['#d
 const WTHPAL = { wall: ['#6a7888', '#4a5868', '#8a98a8', '#c8a040'], floor: ['#c8b898', '#a89878', '#dccca8'], edge: ['#283038', '#c8a040'], carpet: ['#284868', '#183048', '#c8a040', '#3870a0'], acc: ['#284868', '#3870a0', '#183048'] };
 function stairsDown(x, label, cols) { R(x, INK, 142, 176, 36, 16); for (let s2 = 0; s2 < 3; s2++) { R(x, '#8a7858', 144 + s2, 178 + s2 * 4, 32 - s2 * 2, 3); hline(x, '#b8a888', 144 + s2, 178 + s2 * 4, 32 - s2 * 2); } drawMini(x, label, 152, 168, cols); }
 function drawUpperHallBg(pal, motifs, top, upLabel = '3F WTH', downLabel = '1F') {
-  const c = mkCanvas(320, 192), x = c.getContext('2d');
+  const c = mkCanvas(320, 192), x = c.getContext('2d'), { tall = propPalm, small = propVase } = pal;
   floorFlag(x, 16, pal.floor);
   for (let r = 6; r < 46; r += 5) for (let i = 0; i < r * 6; i++) { const a = i / (r * 6) * Math.PI * 2; x.fillStyle = r % 2 ? pal.carpet[3] : '#e8c040'; x.fillRect(Math.round(160 + Math.cos(a) * r * 1.4), Math.round(112 + Math.sin(a) * r * 0.8), 1, 1); }
   carpet(x, 144, 112, 32, 64, pal.carpet);
@@ -348,32 +349,32 @@ function drawUpperHallBg(pal, motifs, top, upLabel = '3F WTH', downLabel = '1F')
   sideEdges(x, pal.edge, [{ side: 'left', row: 6 }, { side: 'right', row: 6 }]);
   sideDoor(x, 'left', 6, pal.carpet.slice(0, 2)); sideDoor(x, 'right', 6, pal.carpet.slice(0, 2));
   drawMini(x, 'DUELS', 6, 82, '#f8f0d8'); drawMini(x, 'LIBRARY', 286, 82, '#f8f0d8');
-  propPalm(x, 32, 64); propPalm(x, 272, 64);
-  propVase(x, 32, 144); propVase(x, 272, 144);
+  tall(x, 32, 64); tall(x, 272, 64);
+  small(x, 32, 144); small(x, 272, 144);
   if (top !== 'stairs') { R(x, INK, 126, 18, 68, 30); R(x, '#283848', 127, 19, 66, 28); for (let i = 0; i < 30; i++) R(x, '#d8e0f0', 128 + ((i * 37) % 64), 20 + ((i * 11) % 26), 1, 1); drawSkyship(x, 160, 30); drawMini(x, 'WEATHERLIGHT', 134, 50, '#f8f0d8'); }
   propBrazier(x, 152, 88);
   stairsDown(x, downLabel, '#f8f0d8');
   return c;
 }
 function drawUpperDuelBg(pal, room, order) {
-  const c = mkCanvas(320, 192), x = c.getContext('2d');
+  const c = mkCanvas(320, 192), x = c.getContext('2d'), { tall = propPalm, small = propVase } = pal;
   floorParquet(x, 16, ['#d0a070', '#a87848', '#e8c090']);
   for (let k = 192; k < 320; k += 16) { R(x, pal.carpet[0], k, 98, 16, 12); R(x, pal.carpet[3], k, 99, 16, 1); R(x, '#e8c040', k, 98, 16, 1); R(x, '#e8c040', k, 109, 16, 1); }
   R(x, pal.carpet[0], 160, 34, 16, 46); R(x, '#e8c040', 160, 34, 1, 46); R(x, '#e8c040', 175, 34, 1, 46);
   wallTop(x, [pal.wall[1], '#e8c040', pal.edge[0], pal.wall[0]]);
   for (const wx of [40, 248]) archWindow(x, wx, 1, ['#58c8d8', '#b8f0f0']);
   sideEdges(x, pal.edge, [{ side: 'right', row: 6 }]);
-  propPalm(x, 0, 0); propPalm(x, 304, 0);
+  tall(x, 0, 0); tall(x, 304, 0);
   propDeckCounter(x, room.shelfX * 16, 16, order, pal.acc);
   for (const t of room.tables) propDuelTable(x, t.x * 16, t.row * 16, pal.acc, ['#6a3a20', '#9a6030', '#2a1808']);
   propBrazier(x, 152, 72);
   sideDoor(x, 'right', 6, pal.carpet.slice(0, 2));
   drawMini(x, 'HALL', 300, 82, '#f8f0d8');
-  propVase(x, 0, 160); propVase(x, 304, 160);
+  small(x, 0, 160); small(x, 304, 160);
   return c;
 }
 function drawUpperLibraryBg(pal, label) {
-  const c = mkCanvas(320, 192), x = c.getContext('2d');
+  const c = mkCanvas(320, 192), x = c.getContext('2d'), { tall = propPalm, small = propVase } = pal;
   floorParquet(x, 16, ['#c09060', '#9a6c40', '#dcb080']);
   carpet(x, 40, 52, 240, 40, pal.carpet);
   wallStone(x, [pal.wall[1], pal.edge[0], pal.wall[0], '#e8c040']);
@@ -384,7 +385,7 @@ function drawUpperLibraryBg(pal, label) {
   propChalkboard(x, 128, 16, label);
   lightBeam(x, 292, 16, 12, 70);
   propShelfRow(x, 32, 128, 4, 17); propShelfRow(x, 192, 128, 4, 21);
-  propVase(x, 32, 64); propPalm(x, 272, 48); propBrazier(x, 272, 112);
+  small(x, 32, 64); tall(x, 272, 48); propBrazier(x, 272, 112);
   propReadingTable(x, 80, 64); propReadingTable(x, 176, 64);
   propCatalog(x, 0, 144); propDeckDesk(x, 32, 144); propReadingTable(x, 208, 144);
   propCandelabra(x, 128, 160); propPlantTall(x, 288, 160);
@@ -394,6 +395,7 @@ function drawUpperLibraryBg(pal, label) {
 
 // ---------- rooms (2F and 3F share one layout) ----------
 function upperFloor(o) {
+  const [tallIs, smallIs] = o.pal.names || ['A potted palm.', 'An amphora.'];
   const hall = {
     id: o.id + '_hall', name: o.floor + '  ' + o.setName, music: 'tower',
     map: o.top === 'stairs'
@@ -409,7 +411,7 @@ function upperFloor(o) {
       '^': () => [o.upText || 'The staircase up to 3F, WEATHERLIGHT.'],
       S: () => o.window || ['A WINDOW ONTO THE SKY', 'A model of the skyship WEATHERLIGHT hangs in front of a painted night sky.', 'This is the top of the Mirage Tower.'],
       o: () => o.brazier,
-      g: () => ['A potted palm.'], A: () => ['An amphora.'], V: () => ['An amphora.'],
+      g: () => [tallIs], A: () => [smallIs], V: () => [smallIs],
     }, Object.fromEntries(o.story.map((s2, i) => [String(i + 1), () => bookDialog(s2, 'A tapestry: ')]))),
   };
   const duel = {
@@ -420,7 +422,7 @@ function upperFloor(o) {
     doors: [{ cell: [19, 6], to: o.id + '_hall', px: 1, py: 6, dir: 'right' }],
     anim: (g, t) => { drawBrazierFlame(g, 152, 72, t); },
     welcome: () => [o.floor + ' DUELING COURT.', 'The duelists here play the four ' + o.setName + ' theme decks. You can borrow any of them from the counter at the back.'],
-    look: { g: 'A potted palm.', b: 'A brazier on a plinth.', p: 'An amphora.', K: 'An amphora.' },
+    look: { g: tallIs, b: 'A brazier on a plinth.', p: smallIs, K: smallIs },
   };
   duel.drawBg = () => drawUpperDuelBg(o.pal, duel, o.order);
   const library = {
@@ -435,9 +437,9 @@ function upperFloor(o) {
         if (fy === 1) { const i = fx <= 7 ? fx - 1 : fx - 3; return bookDialog(o.mech[Math.max(0, Math.min(o.mech.length - 1, i))]); }
         const i = fx <= 5 ? fx - 2 : 4 + fx - 12; return bookDialog(o.lore[Math.max(0, Math.min(o.lore.length - 1, i))]);
       },
-      c: (fx, fy) => fy === 1 ? [o.chalk] : ['A potted palm.'],
+      c: (fx, fy) => fy === 1 ? [o.chalk] : [tallIs],
       Q: () => new DeckMenu(), Y: () => new CollectionView(),
-      w: () => ['An amphora.'], v: () => ['A brazier.'], t: () => ['A reading table.'], n: () => ['A brass candelabra.'],
+      w: () => [smallIs], v: () => ['A brazier.'], t: () => ['A reading table.'], n: () => ['A brass candelabra.'],
     },
     look: { P: 'A potted fern by the window.' },
   };

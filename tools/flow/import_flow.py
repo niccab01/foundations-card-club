@@ -10,6 +10,8 @@ Put each result in tools/flow/sources/ under the name of the reference it was pa
     towers_1.png, towers_2.png ...     six towers on magenta -> assets/flow/tower_<id>.png (80x67, see sheets.json)
     chars_<group>.png                  a character sheet    -> assets/flow/char_<id>.png (six 20x20 poses, see sheets.json)
     chars_player_<avatar>.png          the player's sheet, painted as one avatar -> assets/flow/char_player_<avatar>.png
+    faces_<group>.png                  eight portraits      -> tools/portraits/sources/<name>.png, then make_assets.py
+    props_1.png, medals_1.png          objects on magenta   -> assets/flow/prop_<id>.png (40x67), medal_<tower>.png (48x54)
     room_<room id>.png                 a room, no text      -> assets/flow/room_<room id>.png (320x192)
 
 The references come from tools/flow/make_refs.py. Whatever has no image keeps its code-drawn art, so sheets can arrive in
@@ -22,7 +24,8 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC, OUT, MAPS = os.path.join(HERE, 'sources'), os.path.join(ROOT, 'assets', 'flow'), os.path.join(ROOT, 'tools', 'maps')
-sys.path.insert(0, MAPS)
+FACES = os.path.join(ROOT, 'tools', 'portraits', 'sources')
+sys.path[:0] = [MAPS, os.path.dirname(FACES)]
 CELL_W, CELL_H, SCALE = 80, 67, 8         # tower cell in game px; the sheets are drawn at 8x (1920x1080)
 INK = (32, 24, 36)
 
@@ -44,7 +47,7 @@ def island(path, n):       # reference: 1280x800 centred on 1422x800
 def home(path):            # reference: 320x176 at 5x, centred on 320x180
     crisp(load(path, (1600, 900)).crop((0, 10, 1600, 890)).resize((320, 176), Image.LANCZOS)).save(os.path.join(OUT, 'map_home.png'))
 
-def towers(path, ids):
+def towers(path, ids, grid=(3, 2), z=SCALE, prefix='tower'):
     t = np.array(load(path, (1920, 1080))).astype(int)
     r, g, b = t[..., 0], t[..., 1], t[..., 2]
     key = (np.minimum(r, b) > 200) & (g < 80) & (abs(r - b) < 45)                          # the flat background
@@ -52,17 +55,17 @@ def towers(path, ids):
     blend = (np.minimum(r, b) - g > 45) & (abs(r - b) < 50)
     grow = lambda m, n: np.array(Image.fromarray((m * 255).astype('uint8')).filter(ImageFilter.MaxFilter(n))) > 0
     for _ in range(4): key |= grow(key, 3) & blend
-    key = grow(key, 3)
+    key = grow(key, 3); (c, r), (w, h) = grid, (1920 // grid[0], 1080 // grid[1]); CELL_W, CELL_H = w // z, h // z
     for i, tid in enumerate(ids):
-        x0, y0 = (i % 3) * 640, (i // 3) * 540
-        rgb, solid = t[y0:y0 + 536, x0:x0 + 640].astype('float32'), ~key[y0:y0 + 536, x0:x0 + 640]
+        x0, y0 = (i % c) * w, (i // c) * h
+        rgb, solid = t[y0:y0 + CELL_H * z, x0:x0 + CELL_W * z].astype('float32'), ~key[y0:y0 + CELL_H * z, x0:x0 + CELL_W * z]
         shrink = lambda ch: np.array(Image.fromarray(ch.astype('float32')).resize((CELL_W, CELL_H), Image.BOX))
         a = shrink(solid * 1.0); col = np.dstack([shrink(rgb[..., k] * solid) for k in range(3)]) / np.maximum(a, 1e-3)[..., None]
         on = a > 0.4; p = np.pad(on, 1); ring = (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]) & ~on   # one-pixel dark outline
         col[ring] = INK
         out = np.dstack([col, (on | ring) * 255.0]).clip(0, 255).astype('uint8')
         if not on.any(): print(f'  ! nothing found for {tid}'); continue
-        Image.fromarray(out, 'RGBA').save(os.path.join(OUT, f'tower_{tid}.png'))
+        Image.fromarray(out, 'RGBA').save(os.path.join(OUT, f'{prefix}_{tid}.png'))
 
 POSES = ['down', 'down+', 'up', 'up+', 'side', 'side+']
 def squares(t, x0, y0, z):
@@ -108,6 +111,13 @@ def chars(path, sheet, who=None, touchups={}):
         for x, y, *rgb in touchups.get(name, []): px[y, x] = [*rgb, 255]          # squares fixed by hand (sheets.json)
         Image.fromarray(px, 'RGBA').save(os.path.join(OUT, f'char_{name}.png'))
 
+def faces(path, sheet):     # eight 432 px squares in 480x540 cells; 6 px off each side in case the grey gutter moved
+    im = Image.open(path).convert('RGB'); k = im.width / 1920; os.makedirs(FACES, exist_ok=True)
+    if abs(im.width / im.height - 16 / 9) > 0.03: print(f'  ! {os.path.basename(path)} is {im.width}x{im.height}, not 16:9: positions may be off')
+    for i, who in enumerate(sheet['cells']):
+        x, y = i % 4 * 480 + 30, i // 4 * 540 + 60
+        im.crop([round(v * k) for v in (x, y, x + 420, y + 420)]).save(os.path.join(FACES, who.lower().replace(' ', '_') + '.png'))
+
 def room(path, rid, patches):   # reference: 320x192 at 5x, centred on 342x192
     im = load(path, (1710, 960))
     for x0, y0, x1, y1, dx, dy in patches: im.paste(im.crop((x0, y0, x1, y1)), (x0 + dx, y0 + dy))   # copy a good part over a bad one
@@ -115,7 +125,7 @@ def room(path, rid, patches):   # reference: 320x192 at 5x, centred on 342x192
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    cfg, isl = json.load(open(os.path.join(HERE, 'sheets.json'), encoding='utf-8')), False
+    cfg, isl, face = json.load(open(os.path.join(HERE, 'sheets.json'), encoding='utf-8')), False, False
     for f in sorted(os.listdir(SRC)):
         name, ext = os.path.splitext(f); path = os.path.join(SRC, f)
         if ext.lower() not in ('.png', '.jpg', '.jpeg', '.webp'): continue
@@ -123,10 +133,14 @@ def main():
         if name.startswith('map_island'): island(path, int(name[10:])); isl = True
         elif name == 'map_home': home(path)
         elif name in cfg and name.startswith('towers_'): towers(path, cfg[name])
+        elif name in cfg and name.startswith('faces_'): faces(path, cfg[name]); face = True
+        elif name in cfg and name.startswith('props_'): towers(path, cfg[name]['cells'], cfg[name]['grid'], 8, 'prop')
+        elif name in cfg and name.startswith('medals_'): towers(path, cfg[name]['cells'], cfg[name]['grid'], 10, 'medal')
         elif name.startswith('chars_player_'): chars(path, cfg['chars_player'], name[6:], cfg['char_touchups'])
         elif name in cfg and name.startswith('chars_'): chars(path, cfg[name], None, cfg['char_touchups'])
         elif name.startswith('room_') and name != 'room_patches': room(path, name[5:], cfg['room_patches'].get(name[5:], []))
         else: print('  ? no rule for this name')
     if isl: import make_game_map; make_game_map.main()
+    if face: import make_assets; make_assets.main()
 
 if __name__ == '__main__': main()

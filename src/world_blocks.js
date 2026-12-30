@@ -60,6 +60,7 @@ const MEDALS = {
 // 40x44: ribbon, scalloped rim, enamel centre with the tower's emblem at double size. Not won yet: a dark blank
 const _medals = {};
 function medalArt(t, won = true) {
+  const im = won && FlowArt.img['medal_' + t]; if (im) { const k = 'painted ' + t; if (!_medals[k]) (_medals[k] = mkCanvas(40, 44)).getContext('2d').drawImage(im, -4, -5); return _medals[k]; }
   const key = t + won; if (_medals[key]) return _medals[key];
   const c = mkCanvas(40, 44), x = c.getContext('2d'), M = MEDALS[t], rim = won ? M.rim : ['#585460', '#6c6874', '#3c3844'], col = won ? M.col : ['#48444f', '#524e5a'];
   for (const s of [-1, 1]) for (let i = 0; i < 14; i++) { R(x, INK, 20 + s * (5 + (i >> 2)) - 5, i, 10, 1); R(x, won ? (s < 0 ? M.col[0] : M.col[1]) : '#48444f', 20 + s * (5 + (i >> 2)) - 4, i, 8, 1); if (won) R(x, '#f8f0d8', 20 + s * (5 + (i >> 2)) - 1, i, 2, 1); }

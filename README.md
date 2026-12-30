@@ -177,8 +177,12 @@ It uses `island1_art.png` when it exists (otherwise the sketch), shrinks it to 6
 Island 2 works the same way: `make_layout2.py` makes `island2_layout.png`, and Forge's version goes in `island2_art.png`.
 Roads between towers are in `WORLD_ROADS` in `src/world.js`.
 
-**Painted art from Google Flow** (`tools/flow/`): references in `refs/`, prompts in `PROMPTS.md`, results in `sources/` under the
-same file name. `python tools/flow/import_flow.py` cuts them back onto the game's grid (`assets/flow/`, and `assets/maps/` for
+**Painted art from Google Flow** (`tools/flow/`): open `checklist.html` for everything still to paint, by type, with the pictures to
+attach and a button that copies the prompt (`PROMPTS.md` is the same list as text; both are written by `make_prompts.py`, people are
+described in `people.json`). References are in `refs/`, results go in `sources/` under the same file name, avatar portraits straight in
+`tools/portraits/sources/`. `faces_*` sheets become portraits, `props_1` and `medals_1` single objects. `room_kit_duel` and
+`room_kit_library` are uncolored rooms meant for the dueling rooms and libraries of all eight towers; the code that colors them is
+written once those paintings exist. `python tools/flow/import_flow.py` cuts them back onto the game's grid (`assets/flow/`, and `assets/maps/` for
 the islands). Anything without an image keeps its code-drawn version, so pieces can arrive in any order. Text on painted rooms
 (CLOSED, DUELS, mana symbols...) is put back by the game: it notes every label the code version draws and repeats it over the
 painting, unless the room has its own `signs`. Card traders are still code-drawn, because they switch on and off. Check with `python test/flow_art.py`.

@@ -207,7 +207,7 @@ function drawUsgEntranceBg() {
   doubleDoor(x, 144);
   for (const wx of [56, 250]) archWindow(x, wx, 1, ['#88c8f8', '#c8e8ff']);
   sideEdges(x, USGPAL.edge);
-  propGolem(x, 32, 64); propGolem(x, 272, 64);
+  propGolem(x, 0, 64); propGolem(x, 272, 64);
   propTimeBubble(x, 96, 96); propTimeBubble(x, 208, 96);
   propPowerstone(x, 32, 128); propPowerstone(x, 272, 128);
   propReception(x, 32, 48, 48); propDirectory(x, 240, 64);

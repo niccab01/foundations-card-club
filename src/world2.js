@@ -197,7 +197,7 @@ const USG_STORY = [
 // ---------- Urza's tower rooms ----------
 const USG_ENTRANCE = {
   id: 'usg_entrance', name: 'URZA\'S TOWER', music: 'tower',
-  map: ['#########DD#########', '....................', '....................', '..WWW...............', '..K............GGK..', '....................', '......b......b......', '....................', '..p..............p..', 'UU................UU', '....................', '.........EE.........'],
+  map: ['#########DD#########', '....................', '....................', '..WWW...............', 'K..............GGK..', '....................', '......b......b......', '....................', '..p..............p..', 'UU................UU', '....................', '.........EE.........'],
   doors: [{ cell: [9, 0], to: 'usg_hall', px: 9, py: 10, dir: 'up' }, { cell: [10, 0], to: 'usg_hall', px: 10, py: 10, dir: 'up' }, { cell: [9, 11], to: 'world', node: 'usg' }, { cell: [10, 11], to: 'world', node: 'usg' }],
   people: [{ name: 'GATEKEEPER', x: 3, y: 2, dir: 'down', talk: () => NPCS4.every(n => SAVE.beaten[n.deck]) ? ['You have beaten every duelist here! 2F and 3F will open when the workshop is finished.'] : ['Welcome to Urza\'s Tower, modeled on the Tolarian Academy.', 'Only 1F, URZA\'S SAGA, is open. Duelists are west of the hall, the Library is east.', 'Mind the time bubbles. Stand too close and you\'ll be late for everything.'] }],
   drawBg: () => drawUsgEntranceBg(),

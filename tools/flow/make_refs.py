@@ -1,9 +1,9 @@
 """Draws the reference images to attach in Google Flow, straight from the game's own code-drawn art.
 
-    python build.py --test && python tools/flow/make_refs.py [room_id ...]      (needs Playwright and Chrome)
+    python build.py --test && python tools/flow/make_refs.py [room_id ... | rooms]      (needs Playwright and Chrome)
 
-Writes tools/flow/refs/: chars_<group>.png, map_island<N>.png, map_home.png, towers_<n>.png (see sheets.json) and room_<id>.png for the rooms you
-name. No text and no characters, always 16:9, padded so import_flow.py can cut the painted version back onto the game's grid.
+Writes tools/flow/refs/: chars_<group>.png, faces_<group>.png, props_1.png, medals_1.png, map_island<N>.png, map_home.png, towers_<n>.png (see sheets.json) and room_<id>.png for the rooms you
+name ("rooms" = every room on the to-do list in make_prompts.py). No text and no characters, always 16:9, padded so import_flow.py can cut the painted version back onto the game's grid.
 """
 import asyncio, base64, io, json, os, sys
 from PIL import Image
@@ -46,9 +46,25 @@ async def main():
                 im = await grab("(()=>{const c=mkCanvas(16,16),x=c.getContext('2d');x.fillStyle='#ff00ff';x.fillRect(0,0,16,16);x.drawImage(charSprite(%s,'%s',%s,false),0,0);return c.toDataURL()})()" % (json.dumps(who), pose.strip('+'), 'true' if '+' in pose else 'false'))
                 w.paste(im.resize((16 * z, 16 * z), Image.NEAREST), (i % c * cw + (cw - 16 * z) // 2, i // c * ch + (ch - 16 * z) // 2))
             w.save(os.path.join(OUT, name + '.png'))
+        for name, sh in cfg.items():      # portraits on grey, props and medals on magenta: one per cell
+            kind = name.split('_')[0]
+            if kind not in ('faces', 'props', 'medals'): continue
+            (c, r), z = sh['grid'], {'faces': 9, 'props': 8, 'medals': 10}[kind]; cw, ch = 1920 // c, 1080 // r; w = Image.new('RGB', (1920, 1080), (128, 128, 128) if kind == 'faces' else (255, 0, 255))
+            for i, who in enumerate(sh['cells']):
+                n, m = (48, 48) if kind == 'faces' else (cw // z, ch // z)
+                draw = {'faces': "PORTRAITS['%s'] ? drawPortraitBig(x,'%s','normal',0,0,48) : (x.fillStyle='#707888',x.fillRect(0,0,48,48),x.drawImage(charSprite('%s','down',false,false),0,0,16,16,0,2,48,48))" % (who, who, who),
+                        'props': "({palm:propPalm,vase:(x,a,b)=>propVase(x,a,b+16),brazier:(x,a,b)=>propBrazier(x,a,b+16),clockwork:(x,a,b)=>propClockwork(x,a,b+16),powerstone:(x,a,b)=>propPowerstone(x,a,b+16)}['%s']||PROP['%s'])(x,12,18)" % (who, who),
+                        'medals': "x.drawImage(medalArt('%s'),4,5)" % who}[kind]
+                im = await grab("(()=>{const c=mkCanvas(%d,%d),x=c.getContext('2d'),sh=shade,im=PortraitPNG.img;PortraitPNG.img={};shade=()=>{};x.imageSmoothingEnabled=false;x.fillStyle='#ff00ff';x.fillRect(0,0,%d,%d);%s;shade=sh;PortraitPNG.img=im;return c.toDataURL()})()" % (n, m, n, m, draw))
+                w.paste(im.resize((n * z, m * z), Image.NEAREST), (i % c * cw + (cw - n * z) // 2, i // c * ch + (ch - m * z) // 2))
+            w.save(os.path.join(OUT, name + '.png'))
         im = await grab("drawHomeBg().toDataURL()"); w = Image.new('RGB', (320, 180), (56, 104, 200)); w.paste(im, (0, 2)); w.resize((1600, 900), Image.NEAREST).save(os.path.join(OUT, 'map_home.png'))
-        for rid in sys.argv[1:]:
-            im = await grab("ROOMS['%s'].drawBg().toDataURL()" % rid); w = Image.new('RGB', (342, 192), (16, 14, 24)); w.paste(im, (11, 0)); w.resize((1710, 960), Image.NEAREST).save(os.path.join(OUT, f'room_{rid}.png'))
+        import make_prompts
+        for rid in [r for a in sys.argv[1:] for r in (make_prompts.room_ids() if a == 'rooms' else [a])]:
+            # kit rooms: the dueling room and the library every tower shares, uncoloured and without the tower's own props
+            kit = "(()=>{const w=['#ececec','#c4c4c4','#ffffff','#f4f4f4'],P={wall:w,floor:w,edge:['#505050','#f4f4f4'],carpet:['#dcdcdc','#b0b0b0','#f8f8f8','#ececec'],acc:['#dcdcdc','#ececec','#b0b0b0'],wood:['#c89868','#a07848','#e0b888'],glass:['#d8d8d8','#ffffff']};PROP.none=()=>{};const o={pal:P,a:'none',short:''};return %s})().toDataURL()"
+            js = {'kit_duel': kit % "planeDuelBg(o,ROOMS.ice_duel.tables,Array(4).fill('kjeldorslegion'))", 'kit_library': kit % "planeLibraryBg(o,['#dcdcdc','#ececec','#b0b0b0','#f8f8f8'])"}.get(rid, "ROOMS['%s'].drawBg().toDataURL()" % rid)
+            im = await grab(js); w = Image.new('RGB', (342, 192), (16, 14, 24)); w.paste(im, (11, 0)); w.resize((1710, 960), Image.NEAREST).save(os.path.join(OUT, f'room_{rid}.png'))
         await b.close()
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'maps')); import make_layout, make_layout2
     flat = os.path.join(OUT, 'map_island2.png'); make_layout2.main(flat)      # plain colours: blotches get painted as camouflage

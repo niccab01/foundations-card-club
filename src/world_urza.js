@@ -82,8 +82,9 @@ const UDS_STORY = [
   ['THE WAIT', ['Now Dominaria waits. The skyship\'s crew will carry the story on, in the Mirage tower\'s WEATHERLIGHT floor.']],
   ['TO BE CONTINUED', ['Urza\'s war against Phyrexia comes at last in the Invasion block.']],
 ];
-const ULGPAL = { wall: ['#5a6a90', '#3a4a70', '#7a8ab0', '#d0a848'], floor: ['#d8d0c0', '#b8b0a0', '#ece4d4'], edge: ['#1c2c50', '#d0a848'], carpet: ['#284a8a', '#18305a', '#d0a848', '#4870c0'], acc: ['#284a8a', '#4870c0', '#18305a'] };
-const UDSPAL = { wall: ['#4a5a48', '#2e3a2c', '#6a7a64', '#b89040'], floor: ['#c8c0a8', '#a8a088', '#dcd4bc'], edge: ['#1a2418', '#b89040'], carpet: ['#3a5a28', '#243a18', '#b89040', '#5a8040'], acc: ['#3a5a28', '#5a8040', '#243a18'] };
+const urzaProps = { tall: (x, px, py) => propClockwork(x, px, py + 16), small: propPowerstone, names: ['A brass orrery of gears, still ticking.', 'A glowing Thran powerstone.'] };
+const ULGPAL = { ...urzaProps, wall: ['#5a6a90', '#3a4a70', '#7a8ab0', '#d0a848'], floor: ['#d8d0c0', '#b8b0a0', '#ece4d4'], edge: ['#1c2c50', '#d0a848'], carpet: ['#284a8a', '#18305a', '#d0a848', '#4870c0'], acc: ['#284a8a', '#4870c0', '#18305a'] };
+const UDSPAL = { ...urzaProps, wall: ['#4a5a48', '#2e3a2c', '#6a7a64', '#b89040'], floor: ['#c8c0a8', '#a8a088', '#dcd4bc'], edge: ['#1a2418', '#b89040'], carpet: ['#3a5a28', '#243a18', '#b89040', '#5a8040'], acc: ['#3a5a28', '#5a8040', '#243a18'] };
 
 Object.assign(ROOMS, upperFloor({ id: 'ulg', floor: '2F', setName: 'URZA\'S LEGACY', set: 'ulg', short: 'ULG', pal: ULGPAL, top: 'stairs', up: 'uds_hall', down: 'usg_hall', upLabel: '3F UDS',
   upText: 'The staircase up to 3F, URZA\'S DESTINY.',

@@ -617,7 +617,9 @@ function roomBg(id) {
 // Falls back to the code-drawn portrait for anyone who has no image yet.
 const PORTRAIT_COLORS = ['white', 'blue', 'black', 'red', 'green'];
 // avatars won by clearing a tower: { id (player_<id>.png), tower, name }
-const TOWER_PORTRAITS = [{ id: 'mirage', tower: 'mir', name: 'DESERT MAGE' }, { id: 'urza', tower: 'usg', name: 'ARTIFICER' }, { id: 'timespiral', tower: 'tsp', name: 'RIFT WANDERER' }];
+const TOWER_PORTRAITS = [{ id: 'mirage', tower: 'mir', name: 'DESERT MAGE' }, { id: 'urza', tower: 'usg', name: 'ARTIFICER' }, { id: 'timespiral', tower: 'tsp', name: 'RIFT WANDERER' },
+  { id: 'iceage', tower: 'ice', name: 'SNOW SCOUT' }, { id: 'tempest', tower: 'tmp', name: 'HONORARY SLIVER' }, { id: 'masques', tower: 'mmq', name: 'MASKED REBEL' }, { id: 'invasion', tower: 'inv', name: 'COALITION KNIGHT' },
+  { id: 'odyssey', tower: 'ody', name: 'PIT FIGHTER' }, { id: 'onslaught', tower: 'ons', name: 'GOBLIN IN DISGUISE' }].filter((p, i) => i < 3 || (window.PORTRAITS_PNG || {})['player_' + p.id]); // the last six wait for their portrait
 const PortraitPNG = {
   idx: window.PORTRAITS_PNG || {}, img: {},
   init() {
