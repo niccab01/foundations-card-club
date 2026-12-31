@@ -7,53 +7,67 @@ Attach the pictures in the order given, set the format, paste the prompt, and sa
 # Player
 How you look, on the map and in duels. Portraits are square (1:1).
 
+## player_iceage.png
+Portrait, Ice Age Tower: KJELDOR SKYKNIGHT. The Skyknights of Kjeldor rode giant birds called aesthir; this one is still in training, and so is his bird.
+Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
+```
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a knight of a frozen kingdom who rides giant birds: an open steel helmet with two white feathered wings on the sides, his brown fringe showing under the rim, polished silver shoulder plates over a dark blue quilted coat, a thick white fur collar, a plain white shield with a silver rim on one arm. A fluffy white bird chick, as big as his head, sits on his shoulder and looks at the viewer. A few snowflakes. Plain pale ice blue background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+```
+
+## player_mirage.png
+Portrait, Mirage Tower: ZHALFIRIN KNIGHT. Replaces the desert mage; same boy, now one of the askari, the knights of Zhalfir, who wore lizard-skin armor.
+Attach: `tools/portraits/sources/player_mirage.png`. Format 1:1. Save in `tools/portraits/sources/`.
+```
+Use the young man in the attached portrait: same person, same face, same age, same skin, same brown eyes, same dark locs with golden beads, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his clothes and the background, and give him a small confident smile. He is a young cavalry knight of a proud savanna kingdom: a chest piece and shoulder guards made of overlapping green-gold lizard scales, a broad golden collar with fine geometric engraving, a deep teal cloak with a cream and gold woven border, the shaft of a long spear with a red tassel behind his shoulder. Plain warm orange background. His face must stay fully visible. No text, no border. Square image.
+```
+
+## player_tempest.png
+Portrait, Tempest Tower: EVINCAR OF RATH. Evincar is the title of the ruler of Rath. Volrath held it, and shaped the flowstone at will.
+Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
+```
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as the evil overlord of an artificial world of living stone: huge pointed shoulder pieces of black jagged rock with thin glowing orange cracks, clearly too big for him, a high spiked collar, a long dark red robe with bone-colored clasps, a crooked homemade crown of black stone spikes over his brown hair. One hand is raised like a claw, and small black stones float in a ring above it. He tries to look menacing but cannot hide the smile. Plain dark crimson background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+```
+
 ## player_urza.png
-Portrait, Urza's Tower: ARTIFICER. Replaces the current one, which looks like an old man.
+Portrait, Urza's Tower: MASTER MALZRA. Replaces the red-haired boy with goggles. Master Malzra is the name Urza used as headmaster of the Tolarian Academy.
 Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
 ```
 Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background: he is dressed up as a legendary old wizard and inventor. He wears a big, wild, unkempt white wig, with some of his own brown fringe peeking out underneath, and a short pointed fake white beard tied on with a thin string, so it is clearly a boy in a costume and not an old man. Brass inventor's goggles are pushed up on his forehead, one lens a glowing red gem and the other a glowing green gem. He wears a deep blue robe with purple lining, a high collar and small brass gear clasps. Beside him he holds a brass staff with a gear at the top. Plain steel blue background. His face must stay fully visible. No text, no border. Square image.
 ```
 
-## player_iceage.png
-Portrait, Ice Age Tower: SNOW SCOUT.
-Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
-```
-Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a snow scout: a thick white and grey fur hood over his brown hair, wooden snow goggles with narrow slits pushed up on his forehead, a dark blue quilted coat with white fur trim and a silver snowflake clasp, a small lantern with a pale blue flame in one hand. A few snowflakes in the air. Plain pale ice blue background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
-```
-
-## player_tempest.png
-Portrait, Tempest Tower: HONORARY SLIVER.
-Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
-```
-Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a strange insect-like monster: a homemade hood of dark red and brown leather plates shaped like a long pointed beak-like crest that rises over his forehead, his brown fringe visible underneath, a brown segmented armor vest with bone-colored spikes on the shoulders, one glove with a single long toy claw raised in greeting. Plain dark red background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
-```
-
 ## player_masques.png
-Portrait, Mercadian Tower: MASKED REBEL.
+Portrait, Mercadian Tower: MERCADIAN MERCHANT. Mercadia's merchants wore layer over layer of yellow robes in a cloud of perfume; the mask is the set's own theme.
 Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
 ```
-Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a rebel from a masked carnival: a white and gold carnival mask pushed up on top of his head, a crimson hooded cloak with golden trim, a teal scarf around his neck, a small round golden pin on the chest. Plain warm golden background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a rich merchant from a corrupt market city: far too many layers of yellow and golden silk robes with crimson lining, a big soft yellow turban-like hat with a teal gem and his brown fringe below it, golden rings, a white and gold carnival mask on a stick held next to his face, not covering it, a fat coin purse on a chain around his neck, a small wisp of pink perfume smoke from a tiny bottle on his belt. Plain deep teal background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
 ```
 
 ## player_invasion.png
-Portrait, Invasion Tower: COALITION KNIGHT.
+Portrait, Invasion Tower: CAPASHEN KNIGHT. The tower with seven windows is the crest of Clan Capashen of Benalia, Gerrard's family.
 Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
 ```
-Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a knight: slightly too big silver plate armor with golden edges, a royal blue cape, an open helmet tucked under one arm, a small round shield striped in five colors (cream, blue, black, red, green) in the other hand. Plain royal blue background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a young noble knight: slightly too big white and silver plate armor with golden edges and small inlaid panes of colored glass that catch the light, a red cape with a white border, and a tall shield held in front of one shoulder, painted with a simple white tower with seven small windows, each window a different color of stained glass. Plain royal blue background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
 ```
 
 ## player_odyssey.png
-Portrait, Odyssey Tower: PIT FIGHTER.
+Portrait, Odyssey Tower: CABAL DEMENTIST. The Cabal ran Otaria's fighting pits in black, red and gold; its dementia casters pulled their nightmares out into the arena.
 Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
 ```
-Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as an arena fighter: a red headband over his brown hair, one stripe of dust on the cheek, a leather shoulder guard with brass studs over a sand-colored tunic, wrapped hands, and in one hand a perfect shining silver sphere the size of an apple. Plain burnt orange background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a dark summoner of an arena syndicate: a black hooded robe with red lining and heavy golden trim, the hood down, a thick golden chain, a red sash, black gloves. A small creature made of violet smoke, with too many tiny teeth and big round yellow eyes, sits in his open palm like a pet, and they both grin. Plain dark violet background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
 ```
 
 ## player_onslaught.png
-Portrait, Onslaught Tower: GOBLIN IN DISGUISE.
+Portrait, Onslaught Tower: KROSAN DRUID. The Mirari made the Krosan Forest and its beasts grow out of control. The red belt is for Kamahl, the mountain barbarian who became a druid there.
 Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
 ```
-Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a goblin: a homemade green cloth hood with two big pointed goblin ears, his brown fringe visible underneath, a paper goblin nose hanging loose on a string around his neck, a patched brown leather vest with a bone necklace, a small wooden toy club over the shoulder. Plain forest green background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a druid from a forest where everything grows far too big: a mantle of thick green moss and leaves, one of them larger than his head, over a brown fur vest, a red woven belt worn across the chest like a mountain warrior, a circlet of twisted roots over his brown hair, a gnarled wooden staff with a glowing green sprout, and a huge friendly green beetle the size of a cat climbing over his shoulder. Plain warm golden background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
+```
+
+## player_timespiral.png
+Portrait, Time Spiral Tower: TOLARIAN PRANKSTER. Replaces the hooded wanderer. Teferi was the prankster of the Tolarian Academy before its time machine blew up and left bubbles of fast and slow time.
+Attach: `tools/portraits/sources/player_red.png`. Format 1:1. Save in `tools/portraits/sources/`.
+```
+Use the boy in the attached portrait: same person, same face, same age, same brown eyes, same confident little smile, same pixel art style, same framing (head and shoulders, facing the viewer, centered). Change only his costume and the background. He is dressed up as a cheeky student of an academy of time magic: a blue and white school robe with silver trim and a stiff collar, one sleeve brand new and the other centuries old, faded and torn, as if time had passed only there. Over his open palm floats a clear bubble in which the pieces of a broken hourglass and its golden sand hang frozen in the air. He winks. Plain pale violet background. It is clearly a boy in a costume. His face must stay fully visible. No text, no border. Square image.
 ```
 
 ## chars_player_red.png
@@ -70,65 +84,65 @@ Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_gree
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```
 
-## chars_player_mirage.png
-Walking sprite, DESERT MAGE.
-Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_mirage.png`. Format 16:9. Save in `tools/flow/sources/`.
-```
-The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
-```
-
-## chars_player_timespiral.png
-Walking sprite, RIFT WANDERER.
-Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_timespiral.png`. Format 16:9. Save in `tools/flow/sources/`.
-```
-The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
-```
-
-## chars_player_urza.png
-Walking sprite, ARTIFICER. Needs its portrait first.
-Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_urza.png`. Format 16:9. Save in `tools/flow/sources/`.
-```
-The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
-```
-
 ## chars_player_iceage.png
-Walking sprite, SNOW SCOUT. Needs its portrait first.
+Walking sprite, KJELDOR SKYKNIGHT. Make its new portrait first.
 Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_iceage.png`. Format 16:9. Save in `tools/flow/sources/`.
 ```
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```
 
+## chars_player_mirage.png
+Walking sprite, ZHALFIRIN KNIGHT. Make its new portrait first.
+Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_mirage.png`. Format 16:9. Save in `tools/flow/sources/`.
+```
+The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
+```
+
 ## chars_player_tempest.png
-Walking sprite, HONORARY SLIVER. Needs its portrait first.
+Walking sprite, EVINCAR OF RATH. Make its new portrait first.
 Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_tempest.png`. Format 16:9. Save in `tools/flow/sources/`.
 ```
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```
 
+## chars_player_urza.png
+Walking sprite, MASTER MALZRA. Make its new portrait first.
+Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_urza.png`. Format 16:9. Save in `tools/flow/sources/`.
+```
+The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
+```
+
 ## chars_player_masques.png
-Walking sprite, MASKED REBEL. Needs its portrait first.
+Walking sprite, MERCADIAN MERCHANT. Make its new portrait first.
 Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_masques.png`. Format 16:9. Save in `tools/flow/sources/`.
 ```
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```
 
 ## chars_player_invasion.png
-Walking sprite, COALITION KNIGHT. Needs its portrait first.
+Walking sprite, CAPASHEN KNIGHT. Make its new portrait first.
 Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_invasion.png`. Format 16:9. Save in `tools/flow/sources/`.
 ```
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```
 
 ## chars_player_odyssey.png
-Walking sprite, PIT FIGHTER. Needs its portrait first.
+Walking sprite, CABAL DEMENTIST. Make its new portrait first.
 Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_odyssey.png`. Format 16:9. Save in `tools/flow/sources/`.
 ```
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```
 
 ## chars_player_onslaught.png
-Walking sprite, GOBLIN IN DISGUISE. Needs its portrait first.
+Walking sprite, KROSAN DRUID. Make its new portrait first.
 Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_onslaught.png`. Format 16:9. Save in `tools/flow/sources/`.
+```
+The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
+```
+
+## chars_player_timespiral.png
+Walking sprite, TOLARIAN PRANKSTER. Make its new portrait first.
+Attach: `refs/chars_player_model.png`, then `tools/portraits/sources/player_timespiral.png`. Format 16:9. Save in `tools/flow/sources/`.
 ```
 The first image is a finished sprite sheet of a small RPG hero, six poses. The second image is the portrait of a different hero. Make the same sprite sheet for the hero in the portrait: replace the person completely (hair, face, hat or hood, clothes and colors all come from the portrait, nothing stays from the white hooded boy) and keep everything else from the first image: the six poses, their positions, the size of the body, the way the eyes are drawn and the thick black outline. The most important rule is the pixel size: the first image is built from big squares, and yours must use exactly the same big squares on the same grid, one flat color per square, never half squares or finer details. The body is 16 squares tall and at most 16 wide; a hat or antlers may rise 2 squares above that. Simplify the portrait to what fits: one square is the smallest detail possible, so leave out glasses, small ornaments and anything held in the hands, and keep the face clear: skin, not black, around and below the eyes. All six poses are the same person in the same clothes. Top row, standing still: front, back, side facing right. Bottom row, the same three views in the middle of a walking step. Flat pure magenta background, no shadows, no ground, no text.
 ```

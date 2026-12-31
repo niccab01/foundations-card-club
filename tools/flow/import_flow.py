@@ -141,6 +141,7 @@ def main():
         elif name.startswith('room_') and name != 'room_patches': room(path, name[5:], cfg['room_patches'].get(name[5:], []))
         else: print('  ? no rule for this name')
     if isl: import make_game_map; make_game_map.main()
-    if face: import make_assets; make_assets.main()
+    out = lambda f: os.path.join(ROOT, 'assets', 'portraits', f[:-4] + '_96.png')      # avatar portraits are saved straight into the portrait sources
+    if face or any(f.endswith('.png') and (not os.path.exists(out(f)) or os.path.getmtime(os.path.join(FACES, f)) > os.path.getmtime(out(f))) for f in os.listdir(FACES)): import make_assets; make_assets.main()
 
 if __name__ == '__main__': main()
